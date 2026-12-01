@@ -12,13 +12,15 @@
     "minimal"
   ],
   "timezone": "browser",
-  "refresh": "30s",
+  "refresh": "15s",
   "time": {
     "from": "now-1h",
     "to": "now"
   },
   "timepicker": {
     "refresh_intervals": [
+      "10s",
+      "15s",
       "30s",
       "1m",
       "5m"

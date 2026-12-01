@@ -3,9 +3,13 @@
 Hai dashboard chính giữ nguyên UID và đường dẫn:
 
 - **System Overview** (`traffic-system-overview`): trạng thái nền tảng, node,
-  tám thành phần ứng dụng, tài nguyên cao nhất và cảnh báo cần xem.
+  tám thành phần ứng dụng, tài nguyên từng node, Website service (sẵn sàng,
+  thời gian trả lời, lỗi, hạn mức ngrok) và cảnh báo cần xem.
 - **Nodes** (`traffic-rke2-nodes`): ba cột cho ba node, thanh Processing/Memory/
   Storage và dung lượng còn dùng được. Lịch sử mặc định thu gọn.
+
+Tự làm mới mỗi **15 s** (khớp nhịp thu số đo request; số node/pod đến mỗi 30 s),
+chọn được 10 s–5 phút trên thanh công cụ.
 
 Nhãn tiếng Anh, chữ ngắn, trạng thái bằng cả chữ và màu. Định nghĩa nằm trong
 tooltip, không đặt đoạn hướng dẫn dài trên màn hình. Chi tiết cảnh báo/lịch
@@ -41,18 +45,29 @@ metric thực đang có; số liệu độ trễ/lỗi request có từ khi API 
 
 ## Website service (sẵn sàng và số đo request)
 
-Hàng thứ tư của System Overview trả lời "người dùng có được phục vụ tốt không",
-theo thực nghiệm [E4](../../experiments/E4-san-sang-chiu-loi-chiu-tai.md):
+Mục **Website service** của System Overview trả lời "người dùng có được phục vụ
+tốt không", theo thực nghiệm [E4](../../experiments/E4-san-sang-chiu-loi-chiu-tai.md).
+Mỗi câu hỏi dùng một dạng hiển thị hợp với nó (27/11: người dùng yêu cầu bớt ô
+số thuần, dễ nhìn nhanh):
 
-| Ô | Ý nghĩa | Màu |
-| --- | --- | --- |
-| Prediction API · available (7 days) | % thời gian 7 ngày có ít nhất 1 pod API sẵn sàng (readiness 5 s). Là sẵn sàng, chưa phải mọi request thành công. | Xanh ≥ 99,5%, cam ≥ 99%, đỏ thấp hơn |
-| Response time · 95% of requests (1 h) | 95% request của người dùng trong 1 giờ được trả lời trong thời gian này (bỏ health check). | Cam từ 1 s, đỏ từ 2,5 s |
-| Failed requests (1 h) | % request trả lỗi máy chủ (5xx), gồm cả phản hồi "busy" khi pod đã đầy hàng chờ dự báo. 4xx (nhập sai, chưa đăng nhập) không tính. | Cam từ 1%, đỏ từ 5% |
-| Website requests · last 24 h | Request từ website tới API trong 24 giờ. Mọi request này đi qua ngrok miễn phí (20.000/tháng ≈ 667/ngày). | Cam khi vượt phần của một ngày |
+| Ô | Dạng | Ý nghĩa | Màu |
+| --- | --- | --- | --- |
+| Available · last 7 days | Số, nền màu | % thời gian 7 ngày có ít nhất 1 pod API sẵn sàng (readiness 5 s). Là sẵn sàng, chưa phải mọi request thành công. | Xanh ≥ 99,5%, cam ≥ 99%, đỏ thấp hơn |
+| Website requests · last 24 h | Đồng hồ 0–667 | Request từ website tới API trong 24 giờ; mọi request này đi qua ngrok miễn phí (20.000/tháng ≈ 667/ngày). | Cam từ 80% phần một ngày, đỏ khi vượt |
+| Response time · 95% of requests | Số + đường xu hướng | 95% request của người dùng (cửa sổ 15 phút, bỏ health check) được trả lời trong thời gian này. | Cam từ 1 s, đỏ từ 2,5 s |
+| Failed requests | Số + đường xu hướng | % request trả lỗi máy chủ (5xx), gồm cả phản hồi "busy" khi pod đã đầy hàng chờ dự báo. 4xx không tính. Không có 5xx là 0%. | Cam từ 1%, đỏ từ 5% |
+| Response time | Biểu đồ đường | Thời gian trả lời 50% và 95% request theo thời gian; vạch đứt nét ở 1 s và 2,5 s. | Xanh dương 50%, cam 95% |
+| Requests by origin | Cột chồng mỗi 5 phút | Website (qua ngrok), Inside the cluster (Airflow, worker), Private network (qua Nginx không ngrok, ví dụ kiểm tải). | Xanh dương, xanh ngọc, tím |
 
-Không có request trong giờ thì hai ô giữa hiện **No requests** (không phải 0). Mục
-thu gọn **Request details** có biểu đồ độ trễ 50%/95% và request/giây theo nguồn.
+Không có request thì các ô hiện **No requests** (không phải 0). Mục thu gọn
+**Request details**: thanh ngang 6 trang chậm nhất (95%, 1 giờ) và vòng tròn
+loại phản hồi 24 giờ (thành công / lỗi do request 4xx / lỗi máy chủ 5xx).
+Màu xanh lá/cam/đỏ chỉ dùng cho trạng thái; màu nguồn request lấy theo bảng màu
+phân loại đã kiểm cho người mù màu.
+
+Hàng tài nguyên phía trên (Processing / Memory / Storage) là **thanh ngang cho
+cả ba node, node bận nhất ở đầu**, màu theo cùng ngưỡng 80% và 90–95%; bấm vào
+để mở dashboard Nodes.
 
 Số đo request do backend tự ghi (`backend/app/core/metrics.py`): số request,
 thời gian trả lời (histogram) và request đang xử lý, gắn nhãn theo mẫu route
@@ -63,7 +78,9 @@ Pod API phục vụ số đo ở **cổng riêng 9464**; đường public (ngrok
 NodePort 30080) chỉ tới cổng 8000 nên `/metrics` không lộ ra ngoài. Đặt
 `TRAFFIC_METRICS_PORT=0` để tắt. Prometheus lấy số đo qua PodMonitor
 [`api-podmonitor.yaml`](../../deployment/observability/api-podmonitor.yaml)
-(mỗi 15 s, chọn cả hai slot blue/green theo `traffic.mlops/role=api`). PodMonitor
+(mỗi 15 s, chọn cả hai slot blue/green theo `traffic.mlops/role=api`). Operator
+chỉ giữ pod **có khai báo** cổng được chọn, mà pod API chỉ khai báo 8000, nên
+PodMonitor chọn cổng 8000 rồi đổi địa chỉ thu sang `IP-pod:9464` (relabel). PodMonitor
 không đi qua CI/CD; **người dùng áp dụng một lần sau khi bản có cổng 9464 đã
 chạy** (áp dụng trước sẽ làm cảnh báo TargetDown bật):
 

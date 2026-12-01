@@ -127,55 +127,127 @@ def rising(steps):
         {"color": color, "value": value} for color, value in steps]}
 
 
+def falling(orange, red):
+    """Thresholds where a lower value is better."""
+    return {"mode": "absolute", "steps": [{"color": "green", "value": None},
+                                          {"color": "orange", "value": orange}, {"color": "red", "value": red}]}
+
+
+# Series identity uses the validated categorical order (dark-surface steps). Green/orange/red stay
+# reserved for status thresholds, so the three request origins use blue, aqua and violet.
+ORIGINS = (("web", "Website", "#338ced"), ("cluster", "Inside the cluster", "#00a888"), ("proxy", "Private network", "#9887ef"))
+P50, P95 = "#338ced", "#e76624"
+
+
+def graph(identifier, title, x, y, width, height, description, unit):
+    result = panel(identifier, title, "timeseries", x, y, width, height, description)
+    result["fieldConfig"]["defaults"].update({"unit": unit, "decimals": 2, "min": 0, "color": {"mode": "fixed"},
+        "custom": {"lineWidth": 2, "fillOpacity": 10, "gradientMode": "opacity", "showPoints": "never",
+                   "spanNulls": False, "axisGridShow": True, "axisSoftMin": 0, "stacking": {"mode": "none", "group": "A"}}})
+    result["options"] = {"legend": {"showLegend": True, "displayMode": "list", "placement": "bottom"},
+                         "tooltip": {"mode": "multi", "sort": "desc"}}
+    result["maxDataPoints"] = 240
+    return result
+
+
+def colour(name, value):
+    return {"matcher": {"id": "byName", "options": name},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": value}}]}
+
+
 def service_quality(y):
-    """Website service row (E4): availability, response time, failures and ngrok use; request-level metrics."""
-    availability = stat(50, "Prediction API · available (7 days)",
-        f"100 * avg_over_time((sum({API_PODS}) >= bool 1)[7d:1m])", 0, y, 6, 5,
+    """Website service section (E4): one visual form per question, readable at a glance.
+
+    Tiles: availability (coloured number), ngrok budget (gauge), response time and failures (number with
+    trend line). Charts: response time with threshold lines, requests by origin as stacked bars.
+    """
+    header = {"id": 49, "title": "Website service", "type": "row", "collapsed": False,
+              "gridPos": {"x": 0, "y": y, "w": 24, "h": 1}, "panels": []}
+    y += 1
+    availability = stat(50, "Available · last 7 days",
+        f"100 * avg_over_time((sum({API_PODS}) >= bool 1)[7d:1m])", 0, y, 6, 6,
         description="Share of the last 7 days with at least one Prediction API pod ready to answer (checked every 5 seconds by Kubernetes). Prometheus keeps 7 days. This is readiness, not the success of every request; see Failed requests.")
     availability["fieldConfig"]["defaults"].update({"unit": "percent", "decimals": 2, "thresholds": rising([("orange", 99), ("green", 99.5)])})
-    p95 = stat(51, "Response time · 95% of requests (1 h)",
-        f"histogram_quantile(0.95, sum by (le) (rate({DURATION}[1h]))) >= 0", 6, y, 6, 5,
-        description="95% of user requests in the last hour were answered within this time (health checks excluded). No requests in the hour shows No requests. Review at 1 s, high at 2.5 s.")
-    p95["fieldConfig"]["defaults"].update({"unit": "s", "decimals": 2, "noValue": "No requests", "thresholds": {
-        "mode": "absolute", "steps": [{"color": "green", "value": None}, {"color": "orange", "value": 1}, {"color": "red", "value": 2.5}]}})
-    failed = stat(52, "Failed requests (1 h)",
-        f'100 * sum(rate({REQUESTS[:-1]},status=~"5.."}}[1h])) / sum(rate({REQUESTS}[1h])) >= 0', 12, y, 6, 5,
-        description="Share of user requests in the last hour answered with a server error (5xx), including 'busy' replies when a pod already has a full prediction queue. Wrong input or sign-in errors (4xx) are not failures. Review at 1%, high at 5%.")
-    failed["fieldConfig"]["defaults"].update({"unit": "percent", "decimals": 1, "noValue": "No requests", "thresholds": {
-        "mode": "absolute", "steps": [{"color": "green", "value": None}, {"color": "orange", "value": 1}, {"color": "red", "value": 5}]}})
-    web = stat(53, "Website requests · last 24 h",
-        'round(sum(increase(traffic_api_requests_total{source="web"}[24h])))', 18, y, 6, 5,
-        description=f"Requests from the website that reached the API in the last 24 hours. Every one passes through ngrok, whose free plan allows 20,000 a month (about {NGROK_DAILY} a day); above that the website loses the API until the next month. Turns orange at the daily share.")
-    web["fieldConfig"]["defaults"].update({"unit": f"suffix: / {NGROK_DAILY}", "noValue": "0", "thresholds": {
-        "mode": "absolute", "steps": [{"color": "green", "value": None}, {"color": "orange", "value": NGROK_DAILY}, {"color": "red", "value": 2 * NGROK_DAILY}]}})
-    return [availability, p95, failed, web]
+    availability["options"].update(colorMode="background", text={"valueSize": 40})
+
+    web = panel(53, "Website requests · last 24 h", "gauge", 6, y, 6, 6,
+        f"Requests from the website that reached the API in the last 24 hours. Every one passes through ngrok, whose free plan allows 20,000 a month (about {NGROK_DAILY} a day); above that the website loses the API until the next month. Orange from 80% of the daily share, red above it.")
+    web["targets"] = [target('round(sum(increase(traffic_api_requests_total{source="web"}[24h])))')]
+    web["fieldConfig"]["defaults"].update({"unit": "none", "min": 0, "max": NGROK_DAILY, "noValue": "0",
+        "color": {"mode": "thresholds"}, "thresholds": falling(round(0.8 * NGROK_DAILY), NGROK_DAILY)})
+    web["options"] = {"showThresholdMarkers": True, "showThresholdLabels": False, "minVizHeight": 75, "minVizWidth": 75,
+                      "sizing": "auto", "orientation": "auto", "reduceOptions": {"values": False, "calcs": ["last"], "fields": ""}}
+
+    p95 = stat(51, "Response time · 95% of requests",
+        f"histogram_quantile(0.95, sum by (le) (rate({DURATION}[15m]))) >= 0", 12, y, 6, 6,
+        description="95% of user requests were answered within this time (15-minute window; health checks excluded). The small line shows the trend over the selected time range. Review at 1 s, high at 2.5 s.")
+    p95["targets"][0].update(instant=False, range=True)
+    p95["fieldConfig"]["defaults"].update({"unit": "s", "decimals": 2, "noValue": "No requests", "thresholds": falling(1, 2.5)})
+    p95["options"].update(graphMode="area", reduceOptions={"values": False, "calcs": ["lastNotNull"], "fields": ""})
+
+    failed = stat(52, "Failed requests",
+        # No 5xx series yet means 0 failures, not "no data": default the numerator to 0.
+        f'100 * (sum(rate({REQUESTS[:-1]},status=~"5.."}}[15m])) or vector(0)) / sum(rate({REQUESTS}[15m])) >= 0', 18, y, 6, 6,
+        description="Share of user requests answered with a server error (5xx), 15-minute window, including 'busy' replies when a pod already has a full prediction queue. Wrong input or sign-in errors (4xx) are not failures. The small line shows the trend. Review at 1%, high at 5%.")
+    failed["targets"][0].update(instant=False, range=True)
+    failed["fieldConfig"]["defaults"].update({"unit": "percent", "decimals": 1, "noValue": "No requests", "thresholds": falling(1, 5)})
+    failed["options"].update(graphMode="area", reduceOptions={"values": False, "calcs": ["lastNotNull"], "fields": ""})
+
+    y += 6
+    latency = graph(61, "Response time", 0, y, 12, 8,
+        "Time within which 50% and 95% of user requests were answered (5-minute windows, health checks excluded). Dashed lines: review at 1 s, high at 2.5 s.", "s")
+    latency["targets"] = [target(f"histogram_quantile({q}, sum by (le) (rate({DURATION}[5m])))", chr(65 + i),
+                                 legend=label, trend=True) for i, (q, label) in enumerate(((0.5, "50% of requests"), (0.95, "95% of requests")))]
+    latency["fieldConfig"]["defaults"]["thresholds"] = falling(1, 2.5)
+    latency["fieldConfig"]["defaults"]["custom"]["thresholdsStyle"] = {"mode": "dashed"}
+    latency["fieldConfig"]["overrides"] = [colour("50% of requests", P50), colour("95% of requests", P95)]
+
+    volume = graph(62, "Requests by origin", 12, y, 12, 8,
+        "User requests per 5 minutes, stacked by where they came from. Website: the site through ngrok. Inside the cluster: Airflow and training workers. Private network: requests through Nginx without ngrok (for example a load test).", "none")
+    volume["targets"] = [target(f"sum by (source) (round(increase({REQUESTS}[5m])))", trend=True, legend="{{source}}")]
+    volume["targets"][0]["interval"] = "5m"
+    volume["fieldConfig"]["defaults"]["decimals"] = 0
+    volume["fieldConfig"]["defaults"]["custom"].update(drawStyle="bars", fillOpacity=80, gradientMode="none", lineWidth=1,
+                                                       stacking={"mode": "normal", "group": "A"})
+    volume["fieldConfig"]["overrides"] = [
+        {"matcher": {"id": "byName", "options": key}, "properties": [
+            {"id": "displayName", "value": label}, {"id": "color", "value": {"mode": "fixed", "fixedColor": hue}}]}
+        for key, label, hue in ORIGINS]
+    return [header, availability, web, p95, failed, latency, volume]
 
 
 def request_details(y):
-    """Collapsed charts for diagnosis: response time and request rate over time."""
-    latency = panel(61, "Response time over time", "timeseries", 0, y + 1, 12, 8,
-        "Time within which 50% and 95% of user requests were answered, over 5-minute windows. Health checks excluded.")
-    latency["targets"] = [target(f"histogram_quantile({q}, sum by (le) (rate({DURATION}[5m])))", chr(65 + i),
-                                 legend=label, trend=True) for i, (q, label) in enumerate(((0.5, "50% of requests"), (0.95, "95% of requests")))]
-    rate = panel(62, "Requests per second by origin", "timeseries", 12, y + 1, 12, 8,
-        "web: the website through ngrok; proxy: other requests through Nginx (for example a load test); cluster: Airflow and workers.")
-    rate["targets"] = [target(f"sum by (source) (rate({REQUESTS}[5m]))", trend=True, legend="{{source}}")]
-    for graph, unit in ((latency, "s"), (rate, "reqps")):
-        graph["fieldConfig"]["defaults"].update({"unit": unit, "decimals": 2, "min": 0, "color": {"mode": "palette-classic"},
-            "custom": {"lineWidth": 2, "fillOpacity": 0, "showPoints": "never", "spanNulls": False, "axisGridShow": False,
-                       "stacking": {"mode": "none", "group": "A"}}})
-        graph["options"] = {"legend": {"showLegend": True, "displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "multi"}}
-        graph["maxDataPoints"] = 240
+    """Collapsed diagnosis: slowest pages and the kinds of answers."""
+    slowest = panel(63, "Slowest pages · 95% of requests (1 h)", "bargauge", 0, y + 1, 12, 8,
+        "The six API routes with the longest 95% response time in the last hour (health checks excluded). Same thresholds as Response time.")
+    slowest["targets"] = [target(f"topk(6, histogram_quantile(0.95, sum by (le, route) (rate({DURATION}[1h]))) >= 0)",
+                                 legend="{{route}}")]
+    slowest["fieldConfig"]["defaults"].update({"unit": "s", "decimals": 2, "min": 0, "color": {"mode": "thresholds"},
+                                               "thresholds": falling(1, 2.5), "noValue": "No requests"})
+    slowest["options"] = {"orientation": "horizontal", "displayMode": "basic", "showUnfilled": True, "valueMode": "color",
+                          "namePlacement": "top", "sizing": "auto", "minVizHeight": 16,
+                          "reduceOptions": {"values": False, "calcs": ["last"], "fields": ""}}
+    kinds = panel(64, "Kinds of answers (24 h)", "piechart", 12, y + 1, 12, 8,
+        "User requests in the last 24 hours by result: answered, refused because of the request (4xx: wrong input, not signed in, rate limit) and server errors (5xx, including busy).")
+    groups = (("Answered", '"[23].."', "green"), ("Request problem (4xx)", '"4.."', "orange"), ("Server error (5xx)", '"5.."', "red"))
+    kinds["targets"] = [target(f'round(sum(increase({REQUESTS[:-1]},status=~{regex}}}[24h]))) or vector(0)', chr(65 + i), legend=label)
+                        for i, (label, regex, _) in enumerate(groups)]
+    kinds["fieldConfig"]["defaults"].update({"unit": "none", "decimals": 0, "color": {"mode": "fixed"}})
+    kinds["fieldConfig"]["overrides"] = [colour(label, hue) for label, _, hue in groups]
+    kinds["options"] = {"pieType": "donut", "displayLabels": ["percent"], "legend": {"showLegend": True, "displayMode": "table",
+                        "placement": "right", "values": ["value", "percent"]}, "tooltip": {"mode": "single"},
+                        "reduceOptions": {"values": False, "calcs": ["last"], "fields": ""}}
     return {"id": 60, "title": "Request details", "type": "row", "collapsed": True,
-            "gridPos": {"x": 0, "y": y, "w": 24, "h": 1}, "panels": [latency, rate]}
+            "gridPos": {"x": 0, "y": y, "w": 24, "h": 1}, "panels": [slowest, kinds]}
 
 
 def document(uid, title, panels, peer_uid, peer_title):
     return {"id": None, "uid": uid, "title": title, "schemaVersion": 42, "version": 0,
         "description": "Kubernetes readiness and resource usage. Unknown means missing or stale metrics. Open panel info for definitions.",
         "editable": True, "tags": ["traffic-mlops", "rke2", "minimal"], "timezone": "browser",
-        "refresh": "30s", "time": {"from": "now-1h", "to": "now"},
-        "timepicker": {"refresh_intervals": ["30s", "1m", "5m"]},
+        # 15 s matches the API metrics scrape; node/pod metrics arrive every 30 s (27/11: 30 s felt slow).
+        "refresh": "15s", "time": {"from": "now-1h", "to": "now"},
+        "timepicker": {"refresh_intervals": ["10s", "15s", "30s", "1m", "5m"]},
         "annotations": {"list": []}, "templating": {"list": []},
         "links": [{"title": peer_title, "type": "link", "url": "/d/" + peer_uid,
                    "targetBlank": False, "keepTime": True}], "panels": panels}
@@ -223,16 +295,22 @@ def build_system():
         panels.append(service)
     metrics = resources()
     for index, name in enumerate(("Processing", "Memory", "Storage")):
-        result = stat(20 + index, name + " • busiest node", "topk(1," + metrics[name] + ")", index * 8, 11, 8, 5,
-            description="Highest measured node usage; the node name is shown. Missing nodes are excluded here; Resources above requires all nodes. CPU is a five-minute mean; storage is the root filesystem.")
-        result["fieldConfig"]["defaults"].update({"unit": "percent", "min": 0, "max": 100, "thresholds": thresholds(95 if index == 0 else 90)})
-        result["targets"][0]["legendFormat"] = "{{nodename}}"
-        result["options"].update(textMode="value_and_name", text={"valueSize": 36, "titleSize": 16})
-        result["fieldConfig"]["defaults"]["links"] = [{"title": "View nodes", "url": "/d/traffic-rke2-nodes"}]
+        # One bar per node, busiest first: the top bar answers "which node is busiest", the others compare.
+        result = panel(20 + index, name + " · nodes, busiest first", "bargauge", index * 8, 11, 8, 5,
+            "Usage of each node, highest first; bar colour follows the thresholds (review at 80%, high at "
+            + ("95%" if index == 0 else "90%") + "). A missing node is not shown here; Resources above requires all nodes. "
+            "CPU is a five-minute mean; storage is the root filesystem. Open a bar for the Nodes dashboard.")
+        result["targets"] = [target("sort_desc(" + metrics[name] + ")", legend="{{nodename}}")]
+        result["fieldConfig"]["defaults"].update({"unit": "percent", "decimals": 0, "min": 0, "max": 100,
+            "color": {"mode": "thresholds"}, "thresholds": thresholds(95 if index == 0 else 90),
+            "links": [{"title": "View nodes", "url": "/d/traffic-rke2-nodes"}]})
+        result["options"] = {"orientation": "horizontal", "displayMode": "basic", "showUnfilled": True,
+            "valueMode": "color", "namePlacement": "left", "sizing": "auto", "minVizHeight": 16,
+            "reduceOptions": {"values": False, "calcs": ["last"], "fields": ""}}
         panels.append(result)
     panels.extend(service_quality(16))
-    panels.append(request_details(21))
-    details = panel(31, "Alerts to review", "table", 0, 23, 24, 7,
+    panels.append(request_details(31))
+    details = panel(31, "Alerts to review", "table", 0, 33, 24, 7,
         "Warning/critical alerts reported by Prometheus. No rows may mean no matching alerts; check Monitoring above for collection state.")
     details["targets"] = [target('ALERTS{alertstate="firing",severity=~"warning|critical"}', table=True)]
     details["options"] = {"showHeader": True, "cellHeight": "lg", "footer": {"show": False}}
@@ -241,7 +319,7 @@ def build_system():
     details["fieldConfig"]["overrides"] = [{"matcher": {"id": "byName", "options": "What to review"}, "properties": [{"id": "mappings", "value": [
         {"type": "value", "options": {"PrometheusNotConnectedToAlertmanagers": {"text": "Alert delivery is not connected"}}}]}]}]
     panels.append({"id": 30, "title": "Alert details", "type": "row", "collapsed": True,
-                   "gridPos": {"x": 0, "y": 22, "w": 24, "h": 1}, "panels": [details]})
+                   "gridPos": {"x": 0, "y": 32, "w": 24, "h": 1}, "panels": [details]})
     return document("traffic-system-overview", "System Overview", panels, "traffic-rke2-nodes", "Nodes")
 
 

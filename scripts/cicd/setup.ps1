@@ -12,6 +12,8 @@ $privateDirectory = Join-Path $projectRoot 'results\cicd\private'
 $runnerDirectory = Join-Path $projectRoot 'results\cicd\actions-runner'
 $runnerWorkDirectory = Join-Path ([IO.Path]::GetPathRoot($projectRoot)) 'traffic-cd-work'
 $deliveryConfig = Join-Path $privateDirectory 'kubeconfig.json'
+# Not secret: only when the delivery token expires, so Check can warn before releases fail.
+$deliveryExpiry = Join-Path $privateDirectory 'kubeconfig.expiry.json'
 $repository = 'Phuctt205dev/adaptive-mlops-traffic-forecast-self-research-NT114.Q21'
 $apiRoot = 'https://api.github.com/repos/' + $repository
 $script:GitHubHeaders = $null
@@ -79,7 +81,48 @@ function New-PrivateDirectory([string]$Directory) {
     $acl.SetAccessRuleProtection($true, $false)
     $rule = New-Object Security.AccessControl.FileSystemAccessRule($identity, 'FullControl', 'ContainerInherit,ObjectInherit', 'None', 'Allow')
     $acl.AddAccessRule($rule)
-    Set-Acl -LiteralPath $Directory -AclObject $acl
+    # The Set-Acl cmdlet fails with SeSecurityPrivilege on an already-protected folder (renewal, 11/12).
+    (Get-Item -LiteralPath $Directory).SetAccessControl($acl)
+}
+
+function Get-TokenExpiryUnix([string]$Token) {
+    # Reads only the JWT 'exp' claim; the token is never printed or written here.
+    $parts = $Token.Split('.')
+    if ($parts.Count -ne 3) { return $null }
+    $payload = $parts[1].Replace('-', '+').Replace('_', '/')
+    $payload += '=' * ((4 - $payload.Length % 4) % 4)
+    $claims = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload)) | ConvertFrom-Json
+    if (-not $claims.exp) { return $null }
+    return [long]$claims.exp
+}
+
+function Get-AccessExpiry {
+    if (-not (Test-Path -LiteralPath $deliveryExpiry)) {
+        return @{ known = $false; note = 'No expiry record (access created before 11/12/2026): kubeconfig date + 30 days.' }
+    }
+    $record = Get-Content -LiteralPath $deliveryExpiry -Raw | ConvertFrom-Json
+    $expires = [DateTimeOffset]::FromUnixTimeSeconds([long]$record.expires_unix)
+    $days = [Math]::Floor(($expires - [DateTimeOffset]::UtcNow).TotalDays)
+    return @{ known = $true; expires_at = $expires.ToLocalTime().ToString('yyyy-MM-dd HH:mm zzz'); days_left = $days;
+              renew_now = ($days -lt 7) }
+}
+
+function Test-DeliveryAccess {
+    # Every permission role delivery uses; a renewed token without them fails mid-release.
+    $checks = @(@('get', 'namespace/traffic-mlops', $false), @('patch', 'deployment/traffic-api', $true),
+                @('patch', 'deployment/api-next', $true), @('patch', 'deployment/tree-next', $true),
+                @('patch', 'deployment/neural-next', $true), @('patch', 'service/traffic-api', $true),
+                @('get', 'endpoints/api-preview', $true), @('create', 'configmaps', $true), @('create', 'jobs.batch', $true))
+    $cli = Get-Cli
+    $missing = @()
+    foreach ($check in $checks) {
+        $arguments = @('--kubeconfig', $deliveryConfig, 'auth', 'can-i', $check[0], $check[1])
+        if ($check[2]) { $arguments += @('-n', 'traffic-mlops') }
+        $answer = (& $cli @arguments) -join ''
+        Write-Output ('can-i ' + $check[0] + ' ' + $check[1] + ': ' + $answer)
+        if ($answer.Trim() -ne 'yes') { $missing += ($check[0] + ' ' + $check[1]) }
+    }
+    if ($missing.Count) { throw ('The new delivery access lacks: ' + ($missing -join ', ') + '. Do not re-run a release; review delivery-rbac.yaml.') }
 }
 
 function Initialize-RunnerWorkDirectory {
@@ -105,6 +148,7 @@ try {
         $runners = Invoke-GitHub GET ($apiRoot + '/actions/runners')
         $enabled = Invoke-GitHub GET ($apiRoot + '/actions/variables/RKE2_CD_ENABLED') -AllowMissing
         @{ approval_configured = (Check-Gate); dedicated_kubeconfig = (Test-Path -LiteralPath $deliveryConfig);
+           delivery_access = (Get-AccessExpiry);
            cd_enabled = [bool]($enabled -and $enabled.value -eq 'true');
            registered_runners = @($runners.runners | Select-Object name,status,busy) } | ConvertTo-Json -Depth 5
     }
@@ -181,14 +225,20 @@ try {
         $cluster = $metadata.clusters[0].cluster
         $metadata = $null
         $token = Invoke-Kube -Arguments @('-n', 'traffic-mlops', 'create', 'token', 'traffic-delivery', '--duration=720h')
+        $expiresUnix = Get-TokenExpiryUnix $token.Trim()
+        if (-not $expiresUnix) { $expiresUnix = [DateTimeOffset]::UtcNow.AddHours(720).ToUnixTimeSeconds() }
         New-PrivateDirectory $privateDirectory
         $config = @{ apiVersion = 'v1'; kind = 'Config'; 'current-context' = 'traffic-delivery';
             clusters = @(@{ name = 'rke2'; cluster = $cluster }); users = @(@{ name = 'traffic-delivery'; user = @{ token = $token.Trim() } });
             contexts = @(@{ name = 'traffic-delivery'; context = @{ cluster = 'rke2'; user = 'traffic-delivery'; namespace = 'traffic-mlops' } }) }
         [IO.File]::WriteAllText($deliveryConfig, ($config | ConvertTo-Json -Depth 10), (New-Object Text.UTF8Encoding($false)))
         $token = $null; $config = $null
-        Invoke-Kube -Arguments @('--kubeconfig', $deliveryConfig, 'auth', 'can-i', 'patch', 'deployment/traffic-api', '-n', 'traffic-mlops') | Write-Output
-        Write-Output 'Dedicated access created privately. Token lifetime may be capped by the API server; renew before its actual expiry.'
+        $expires = [DateTimeOffset]::FromUnixTimeSeconds($expiresUnix)
+        $record = @{ expires_unix = $expiresUnix; expires_at = $expires.ToLocalTime().ToString('yyyy-MM-dd HH:mm zzz');
+                     created_at = [DateTimeOffset]::Now.ToString('yyyy-MM-dd HH:mm zzz'); requested_duration = '720h' }
+        [IO.File]::WriteAllText($deliveryExpiry, ($record | ConvertTo-Json), (New-Object Text.UTF8Encoding($false)))
+        Test-DeliveryAccess
+        Write-Output ('Dedicated access created privately. It expires ' + $record.expires_at + '; renew it before then (Check shows days_left).')
     }
     elseif ($Action -eq 'RegisterRunner') {
         if (Test-Path -LiteralPath (Join-Path $runnerDirectory '.runner')) { throw 'This directory already contains a registered runner; do not replace it.' }

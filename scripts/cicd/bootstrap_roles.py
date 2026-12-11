@@ -19,6 +19,14 @@ from scripts.cicd.role_manifests import render, SLOTS
 COHORTS=SLOTS
 
 
+def delivery_extra_rules():
+    """Role-delivery rules on top of delivery-rbac.yaml; the reviewed file must keep them."""
+    return [{'apiGroups':['apps'],'resources':['deployments'],'resourceNames':[name for group in COHORTS.values() for name in group],'verbs':['patch']},
+            {'apiGroups':[''],'resources':['services'],'resourceNames':list(SERVICES),'verbs':['get','patch']},
+            {'apiGroups':[''],'resources':['endpoints'],'resourceNames':list(SERVICES),'verbs':['get']},
+            {'apiGroups':[''],'resources':['configmaps'],'verbs':['get','create']}]
+
+
 def bootstrap(cluster, directory, binding, *, apply=False):
     release=verify(directory)
     bound=json.loads(Path(binding).read_text(encoding='utf-8-sig'))
@@ -46,11 +54,7 @@ def bootstrap(cluster, directory, binding, *, apply=False):
         created.append(name)
     role=cluster.call('get','role','traffic-delivery','-o','json')
     rules=copy.deepcopy(role['rules'])
-    extra=[{'apiGroups':['apps'],'resources':['deployments'],'resourceNames':[name for group in COHORTS.values() for name in group],'verbs':['patch']},
-           {'apiGroups':[''],'resources':['services'],'resourceNames':list(SERVICES),'verbs':['get','patch']},
-           {'apiGroups':[''],'resources':['endpoints'],'resourceNames':list(SERVICES),'verbs':['get']},
-           {'apiGroups':[''],'resources':['configmaps'],'verbs':['get','create']}]
-    for rule in extra:
+    for rule in delivery_extra_rules():
         if rule not in rules:
             rules.append(rule)
     if rules!=role['rules']:

@@ -29,6 +29,23 @@ rules:
   - apiGroups: [batch]
     resources: [jobs]
     verbs: [create, get, list, watch]
+  # Role-scoped blue/green delivery (added on the cluster by scripts/cicd/bootstrap_roles.py
+  # on 06/11; kept here so CreateAccess re-applies them instead of removing them).
+  - apiGroups: [apps]
+    resources: [deployments]
+    resourceNames: [api, api-next, train-tree, tree-next, train-neural, neural-next]
+    verbs: [patch]
+  - apiGroups: ['']
+    resources: [services]
+    resourceNames: [traffic-api, traffic-api-training, api-peers, api-preview, traffic-training-tree, traffic-training-worker]
+    verbs: [get, patch]
+  - apiGroups: ['']
+    resources: [endpoints]
+    resourceNames: [traffic-api, traffic-api-training, api-peers, api-preview, traffic-training-tree, traffic-training-worker]
+    verbs: [get]
+  - apiGroups: ['']
+    resources: [configmaps]
+    verbs: [get, create]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding

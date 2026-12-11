@@ -52,3 +52,12 @@ test("while Kaggle GPU is locked (11/12) every request trains LSTM and GRU on CP
   assert.equal(normalizeTrainingConfiguration({ ...form, neural_accelerator: "cpu" }).neural_accelerator, "cpu");
   assert.throws(() => normalizeTrainingConfiguration({ ...form, neural_accelerator: "tpu" }), /GPU or CPU/);
 });
+
+test("Local is usable only when it is ready and not locked by the admin", async () => {
+  const { localTrainingUsable } = await import("../src/trainingConfiguration.js");
+  assert.equal(localTrainingUsable({ local_training: true, local_training_locked: true }), false);
+  assert.equal(localTrainingUsable({ local_training: true, local_training_locked: false }), true);
+  assert.equal(localTrainingUsable({ local_training: true }), true); // an older API without the lock field
+  assert.equal(localTrainingUsable({ local_training: false, local_training_locked: false }), false);
+  assert.equal(localTrainingUsable(null), false);
+});

@@ -458,6 +458,74 @@ class KaggleExecutionTests(unittest.TestCase):
         self.assertTrue(self.provider.cleanup())
         self.assertTrue(self.provider.ledger["notebook_cleaned"])
 
+    def _fail_deletes(self, kind, times, *, delete_first=False, category="connect_timeout", status=None):
+        """Make the first `times` deletes of one resource kind lose their reply (11/12 run 33c2596f)."""
+        original, failures, sleeps = self.transport.call, [0], []
+        def flaky(operation, **values):
+            if operation == "cleanup" and values.get(kind) and failures[0] < times:
+                failures[0] += 1
+                if delete_first:
+                    original(operation, **values)  # Kaggle deleted it; only the reply was lost.
+                else:
+                    self.transport.calls.append((operation, values))
+                raise ProviderError("Kaggle operation could not be confirmed.", status,
+                                    operation="cleanup", category=category)
+            return original(operation, **values)
+        self.transport.call = flaky
+        self.provider.sleep = sleeps.append
+        return sleeps
+
+    def _deletes(self, kind):
+        return [values for op, values in self.transport.calls if op == "cleanup" and values.get(kind)]
+
+    def test_dataset_delete_is_retried_after_one_connect_timeout(self):
+        # 11/12: a completed, verified tree branch failed the whole run because one
+        # dataset delete hit connect_timeout and deletes were never retried.
+        self.provider.submit()
+        self.provider.save(remote_stopped=True, terminal="COMPLETE")
+        sleeps = self._fail_deletes("dataset", 1)
+        self.assertTrue(self.provider.cleanup())
+        self.assertTrue(self.provider.ledger["dataset_cleaned"])
+        self.assertFalse(any(self.transport.resources.values()))
+        self.assertEqual(len(self._deletes("dataset")), 2)
+        self.assertEqual(len(sleeps), 1)
+        self.assertEqual(sum(1 for op, _ in self.transport.calls if op == "kernel_push"), 1)
+
+    def test_delete_whose_reply_was_lost_is_not_sent_again(self):
+        self.provider.submit()
+        self.provider.save(remote_stopped=True, terminal="COMPLETE")
+        self._fail_deletes("dataset", 1, delete_first=True)
+        self.assertTrue(self.provider.cleanup())
+        self.assertTrue(self.provider.ledger["dataset_cleaned"])
+        self.assertEqual(len(self._deletes("dataset")), 1)
+
+    def test_notebook_delete_is_retried_after_one_connect_timeout(self):
+        self.provider.submit()
+        self.provider.save(remote_stopped=True, terminal="COMPLETE")
+        self._fail_deletes("notebook", 1)
+        self.assertTrue(self.provider.cleanup())
+        self.assertTrue(self.provider.ledger["notebook_cleaned"])
+        self.assertEqual(len(self._deletes("notebook")), 2)
+
+    def test_delete_retries_are_bounded(self):
+        self.provider.submit()
+        self.provider.save(remote_stopped=True, terminal="COMPLETE")
+        sleeps = self._fail_deletes("dataset", 99)
+        with self.assertRaises(ProviderError):
+            self.provider.cleanup()
+        self.assertEqual(len(self._deletes("dataset")), 3)
+        self.assertLessEqual(sum(sleeps), 60)
+        self.assertFalse(self.provider.ledger["dataset_cleaned"])
+
+    def test_refused_delete_is_not_retried(self):
+        self.provider.submit()
+        self.provider.save(remote_stopped=True, terminal="COMPLETE")
+        sleeps = self._fail_deletes("dataset", 99, category="http_error", status=403)
+        with self.assertRaises(ProviderError):
+            self.provider.cleanup()
+        self.assertEqual(len(self._deletes("dataset")), 1)
+        self.assertEqual(sleeps, [])
+
     def test_completed_output_requires_manifest_and_binds_all_downloads(self):
         self.provider.submit()
         self.provider.save(remote_stopped=True, terminal="COMPLETE")

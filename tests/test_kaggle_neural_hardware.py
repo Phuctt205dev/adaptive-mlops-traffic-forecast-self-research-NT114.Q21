@@ -53,9 +53,11 @@ class ConfigurationTests(unittest.TestCase):
         self.assertEqual(again["neural_accelerator"], "cpu")
 
     def test_automatic_retrain_keeps_an_explicit_choice_and_otherwise_uses_cpu(self):
+        # With the GPU lock reopened; while it is on, retrain is always CPU (test_training_locks).
         import pandas as pd
+        from backend.app.services import training_policy
         for previous, expected in (({}, "cpu"), ({"neural_accelerator": "cpu"}, "cpu"), ({"neural_accelerator": "gpu"}, "gpu")):
-            with self.subTest(previous=previous):
+            with self.subTest(previous=previous), patch.object(training_policy, "GPU_TRAINING_LOCKED", False):
                 run = SimpleNamespace(configuration_json={"selected_models": ["lstm", "gru"], **previous})
                 config = drift_monitoring._training_configuration(run, pd.Timestamp("2026-06-01"))
                 self.assertEqual(config["neural_accelerator"], expected)

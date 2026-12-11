@@ -22,6 +22,7 @@ from backend.app.db.models import (
 )
 from backend.app.services import airflow_client, model_registry, drift_settings
 from backend.app.services.predictions import _production_frame
+from backend.app.services.training_policy import allowed_accelerator
 from backend.app.services.storage import get_s3_client
 from src.feature_drift import calculate_feature_drift, calculate_traffic_drift
 
@@ -248,7 +249,7 @@ def _training_configuration(training_run: TrainingRun, current_end_at: pd.Timest
         "recurrent_sequence_length": int(previous.get("recurrent_sequence_length") or 72),
         "recurrent_epochs": int(previous.get("recurrent_epochs") or 3),
         "recurrent_batch_size": int(previous.get("recurrent_batch_size") or 32),
-        "neural_accelerator": "gpu" if previous.get("neural_accelerator") == "gpu" else "cpu",
+        "neural_accelerator": allowed_accelerator("gpu" if previous.get("neural_accelerator") == "gpu" else "cpu"),
         "final_test_ratio": float(previous.get("final_test_ratio") or 0.15),
         "trigger_source": DRIFT_TRIGGER_SOURCE,
         "drift_current_end": str(current_end_at),

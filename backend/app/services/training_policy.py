@@ -3,6 +3,28 @@ import re
 
 from backend.app.core.application_error import ApplicationError
 
+# Admin decision 11/12/2026: only Kaggle CPU trains reliably today. Kaggle GPU notebooks
+# wait in Kaggle's queue and Local jobs wait for node memory, so NEW runs may not ask for
+# either. Runs already admitted are not touched. Reopen by setting a lock to False here
+# and GPU_TRAINING_LOCKED in frontend/src/trainingConfiguration.js, in one release.
+GPU_TRAINING_LOCKED = True
+LOCAL_TRAINING_LOCKED = True
+GPU_LOCKED_REASON = "Kaggle GPU training is temporarily disabled. LSTM and GRU train on a Kaggle CPU."
+LOCAL_LOCKED_REASON = "Local training is temporarily disabled. Models train on Kaggle CPU."
+
+
+def require_unlocked(configuration):
+    """Refuse a new run that asks for a locked training option."""
+    if LOCAL_TRAINING_LOCKED and configuration.get("training_backend", "kaggle") == "local":
+        raise ApplicationError("local_training_locked", LOCAL_LOCKED_REASON, 409)
+    if GPU_TRAINING_LOCKED and configuration.get("neural_accelerator") == "gpu":
+        raise ApplicationError("gpu_training_locked", GPU_LOCKED_REASON, 409)
+
+
+def allowed_accelerator(value):
+    """Hardware a system-built run (retry, automatic retrain) may ask for."""
+    return "cpu" if GPU_TRAINING_LOCKED else value
+
 
 def cloud_configuration(configuration):
     backend = configuration.get("training_backend", "kaggle")

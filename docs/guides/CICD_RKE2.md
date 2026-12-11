@@ -101,9 +101,19 @@ Bước quyền Kubernetes do chủ cụm thực hiện theo quy tắc vận hà
 ./scripts/cicd/setup.ps1 -Action CreateAccess
 ```
 
-Action này apply **chỉ** `deployment/rke2/delivery-rbac.yaml`, tạo ServiceAccount `traffic-delivery`, quyền patch đúng năm Deployment ứng dụng, quyền đọc/exec pod và tạo Job bảo trì trong namespace. Không cấp quyền đọc Secret, patch dịch vụ dữ liệu hoặc node proxy. Quyền exec/tạo Job vẫn có khả năng truy cập ứng dụng trong namespace; chỉ dùng credential này cho job phát hành đã duyệt.
+Action này apply **chỉ** `deployment/rke2/delivery-rbac.yaml`, tạo ServiceAccount `traffic-delivery`, quyền patch đúng năm Deployment ứng dụng cũ và sáu Deployment blue/green (`api/api-next`, `train-tree/tree-next`, `train-neural/neural-next`), get/patch sáu Service phát hành, đọc Endpoints, get/create ConfigMap, quyền đọc/exec pod và tạo Job bảo trì trong namespace. Không cấp quyền đọc Secret, patch dịch vụ dữ liệu hoặc node proxy. Quyền exec/tạo Job vẫn có khả năng truy cập ứng dụng trong namespace; chỉ dùng credential này cho job phát hành đã duyệt.
 
-Sau đó action lấy TokenRequest có thời hạn và ghi kubeconfig riêng với ACL cho tài khoản Windows hiện tại. Không sao chép user/key quản trị từ kubeconfig cá nhân. Thời hạn token có thể bị API server giới hạn; cần theo dõi và cấp lại riêng trước khi hết hạn. Chưa có cơ chế tự gia hạn token trong bản đầu.
+> Các quyền blue/green từng chỉ được `scripts/cicd/bootstrap_roles.py` thêm trực tiếp lên cụm (06/11) mà không có trong tệp, nên `CreateAccess` chạy lại sẽ gỡ mất chúng. Từ 11/12 tệp đã chứa đủ (test `tests/test_delivery_access.py` giữ hai nơi khớp nhau). Trước khi chạy lại `CreateAccess`, kiểm `kubectl diff -f deployment/rke2/delivery-rbac.yaml` không có khác biệt.
+
+Sau đó action lấy TokenRequest có thời hạn (`--duration=720h`, 30 ngày) và ghi kubeconfig riêng với ACL cho tài khoản Windows hiện tại. Không sao chép user/key quản trị từ kubeconfig cá nhân. Action ghi thêm `results/cicd/private/kubeconfig.expiry.json` (chỉ ngày hết hạn, không chứa token) và kiểm bằng chính credential mới mọi quyền phát hành cần (`auth can-i`); thiếu quyền nào thì dừng với lỗi, không re-run release.
+
+**Gia hạn khi token sắp hoặc đã hết hạn** (token hết hạn làm job `deploy` lỗi ngay pha `plan` với `unauthorized`, ví dụ run 135):
+
+1. `./scripts/cicd/setup.ps1 -Action Check` → xem `delivery_access.days_left` (`renew_now: true` khi còn dưới 7 ngày).
+2. Đổi tên tệp cũ, ví dụ `Rename-Item results\cicd\private\kubeconfig.json kubeconfig.expired-<ngày>.json` (action từ chối ghi đè tệp đang có).
+3. `./scripts/cicd/setup.ps1 -Action CreateAccess` → mọi dòng `can-i … : yes` và dòng ngày hết hạn mới.
+4. Nếu một release đã lỗi vì token: **90 CD Control** = Manual → mở run lỗi → **Re-run all jobs** → Approve → kiểm sau CD → Auto ([CD_MODES](CD_MODES.md)).
+5. Sau khi phát hành đạt, xóa tệp `kubeconfig.expired-*` cũ (token đã hết hạn, không còn dùng được).
 
 ```powershell
 ./scripts/cicd/setup.ps1 -Action RegisterRunner

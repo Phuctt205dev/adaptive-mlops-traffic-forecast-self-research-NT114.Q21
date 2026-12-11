@@ -1,5 +1,6 @@
 import React, { useId, useState } from "react";
 import AppDialog from "./AppDialog.jsx";
+import { GPU_TRAINING_LOCKED } from "./trainingConfiguration.js";
 
 export default function TrainingConfiguration({ value, onChange }) {
   const [advanced, setAdvanced] = useState(false);
@@ -53,14 +54,18 @@ export default function TrainingConfiguration({ value, onChange }) {
             {numberField("recurrent_batch_size", "Batch size")}
             <label htmlFor={`${prefix}-neural-accelerator`}>
               Kaggle hardware
-              <select id={`${prefix}-neural-accelerator`} value={value.neural_accelerator ?? "cpu"}
+              <select id={`${prefix}-neural-accelerator`} value={GPU_TRAINING_LOCKED ? "cpu" : value.neural_accelerator ?? "cpu"}
                 onChange={(event) => update("neural_accelerator", event.target.value)}>
                 <option value="cpu">CPU (default · starts right away)</option>
-                <option value="gpu">GPU (may wait in Kaggle's queue)</option>
+                <option value="gpu" disabled={GPU_TRAINING_LOCKED}>
+                  {GPU_TRAINING_LOCKED ? "GPU (temporarily disabled)" : "GPU (may wait in Kaggle's queue)"}
+                </option>
               </select>
             </label>
           </div>
-          <p className="training-config-hint">Applies to Kaggle only. Local training always uses the CPU, and tree models never need a GPU.</p>
+          <p className="training-config-hint">{GPU_TRAINING_LOCKED
+            ? "Kaggle GPU training is temporarily disabled, so LSTM and GRU train on a Kaggle CPU. Tree models never need a GPU."
+            : "Applies to Kaggle only. Local training always uses the CPU, and tree models never need a GPU."}</p>
           <p className="training-config-hint">Each CV fold can stop before this limit. Final training uses the median of the best epoch counts from CV.</p>
         </fieldset>
         <fieldset className="training-config-managed">

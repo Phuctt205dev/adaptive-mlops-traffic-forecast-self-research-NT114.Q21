@@ -6,7 +6,11 @@ const integerFields = [
   ["recurrent_batch_size", "Batch size", 1],
 ];
 
-export function normalizeTrainingConfiguration(form) {
+// Admin decision 11/12/2026: Kaggle GPU is locked; LSTM and GRU train on a Kaggle CPU.
+// The API refuses GPU too (backend/app/services/training_policy.py); reopen both together.
+export const GPU_TRAINING_LOCKED = true;
+
+export function normalizeTrainingConfiguration(form, { gpuLocked = GPU_TRAINING_LOCKED } = {}) {
   const result = { ...form };
   for (const key of ["train_start_date", "train_end_date"]) {
     const value = result[key];
@@ -31,6 +35,7 @@ export function normalizeTrainingConfiguration(form) {
   if (!["gpu", "cpu"].includes(result.neural_accelerator)) {
     throw new Error("Choose GPU or CPU for LSTM and GRU on Kaggle.");
   }
+  if (gpuLocked) result.neural_accelerator = "cpu";
   const ratio = Number(form.final_test_ratio);
   if (!Number.isFinite(ratio) || ratio <= 0 || ratio >= 0.5) {
     throw new Error("Final test ratio must be greater than 0 and less than 0.5.");

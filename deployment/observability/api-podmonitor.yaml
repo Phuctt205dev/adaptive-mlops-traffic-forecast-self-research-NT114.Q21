@@ -1,6 +1,9 @@
 # Prometheus scrapes the API request metrics (backend/app/core/metrics.py) from each API pod.
 # Port 9464 is private: the public path (ngrok -> Nginx -> NodePort 30080) only reaches port 8000.
 # Selects both blue/green slots by role; `slot` keeps which one served (api or api-next).
+# The operator keeps only targets whose container DECLARES the selected port, and the API pod
+# spec declares only 8000 (no manifest change here). So the endpoint selects port 8000 and the
+# first relabeling points the scrape address at the same pod's private port 9464.
 # Apply once, after a release whose API pods serve port 9464 (otherwise TargetDown fires):
 #   kubectl apply -f deployment/observability/api-podmonitor.yaml
 # Remove: kubectl -n traffic-mlops delete podmonitor traffic-api-requests
@@ -19,11 +22,14 @@ spec:
     matchNames:
       - traffic-mlops
   podMetricsEndpoints:
-    - portNumber: 9464
+    - portNumber: 8000
       path: /metrics
       interval: 15s
       scrapeTimeout: 5s
       relabelings:
+        - sourceLabels: [__meta_kubernetes_pod_ip]
+          targetLabel: __address__
+          replacement: "$1:9464"
         - sourceLabels: [__meta_kubernetes_pod_label_app]
           targetLabel: slot
         - sourceLabels: [__meta_kubernetes_pod_node_name]

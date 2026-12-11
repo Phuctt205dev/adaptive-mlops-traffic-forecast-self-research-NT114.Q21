@@ -12,13 +12,15 @@
     "minimal"
   ],
   "timezone": "browser",
-  "refresh": "30s",
+  "refresh": "15s",
   "time": {
     "from": "now-1h",
     "to": "now"
   },
   "timepicker": {
     "refresh_intervals": [
+      "10s",
+      "15s",
       "30s",
       "1m",
       "5m"
@@ -1424,9 +1426,9 @@
     },
     {
       "id": 20,
-      "title": "Processing • busiest node",
-      "type": "stat",
-      "description": "Highest measured node usage; the node name is shown. Missing nodes are excluded here; Resources above requires all nodes. CPU is a five-minute mean; storage is the root filesystem.",
+      "title": "Processing · nodes, busiest first",
+      "type": "bargauge",
+      "description": "Usage of each node, highest first; bar colour follows the thresholds (review at 80%, high at 95%). A missing node is not shown here; Resources above requires all nodes. CPU is a five-minute mean; storage is the root filesystem. Open a bar for the Nodes dashboard.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1453,6 +1455,9 @@
               }
             }
           ],
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
           "color": {
             "mode": "thresholds"
           },
@@ -1473,9 +1478,6 @@
               }
             ]
           },
-          "unit": "percent",
-          "min": 0,
-          "max": 100,
           "links": [
             {
               "title": "View nodes",
@@ -1492,7 +1494,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "topk(1,max by (nodename) ((100 * (1 - avg by(instance, job)(rate(node_cpu_seconds_total{job=\"node-exporter\",mode=\"idle\"}[5m]) and (node_cpu_seconds_total{job=\"node-exporter\",mode=\"idle\"} and (time() - timestamp(node_cpu_seconds_total{job=\"node-exporter\",mode=\"idle\"}) <= 180))))) * on (instance, job) group_left(nodename) (max by (instance, job, nodename) (((node_uname_info{job=\"node-exporter\"} and (time() - timestamp(node_uname_info{job=\"node-exporter\"}) <= 180)) and on (instance, job) ((up{job=\"node-exporter\"} and (time() - timestamp(up{job=\"node-exporter\"}) <= 180)) == 1))))))",
+          "expr": "sort_desc(max by (nodename) ((100 * (1 - avg by(instance, job)(rate(node_cpu_seconds_total{job=\"node-exporter\",mode=\"idle\"}[5m]) and (node_cpu_seconds_total{job=\"node-exporter\",mode=\"idle\"} and (time() - timestamp(node_cpu_seconds_total{job=\"node-exporter\",mode=\"idle\"}) <= 180))))) * on (instance, job) group_left(nodename) (max by (instance, job, nodename) (((node_uname_info{job=\"node-exporter\"} and (time() - timestamp(node_uname_info{job=\"node-exporter\"}) <= 180)) and on (instance, job) ((up{job=\"node-exporter\"} and (time() - timestamp(up{job=\"node-exporter\"}) <= 180)) == 1))))))",
           "format": "time_series",
           "instant": true,
           "range": false,
@@ -1502,30 +1504,27 @@
         }
       ],
       "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "textMode": "value_and_name",
-        "orientation": "auto",
-        "wideLayout": true,
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left",
+        "sizing": "auto",
+        "minVizHeight": 16,
         "reduceOptions": {
           "values": false,
           "calcs": [
             "last"
           ],
           "fields": ""
-        },
-        "text": {
-          "valueSize": 36,
-          "titleSize": 16
         }
       }
     },
     {
       "id": 21,
-      "title": "Memory • busiest node",
-      "type": "stat",
-      "description": "Highest measured node usage; the node name is shown. Missing nodes are excluded here; Resources above requires all nodes. CPU is a five-minute mean; storage is the root filesystem.",
+      "title": "Memory · nodes, busiest first",
+      "type": "bargauge",
+      "description": "Usage of each node, highest first; bar colour follows the thresholds (review at 80%, high at 90%). A missing node is not shown here; Resources above requires all nodes. CPU is a five-minute mean; storage is the root filesystem. Open a bar for the Nodes dashboard.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1552,6 +1551,9 @@
               }
             }
           ],
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
           "color": {
             "mode": "thresholds"
           },
@@ -1572,9 +1574,6 @@
               }
             ]
           },
-          "unit": "percent",
-          "min": 0,
-          "max": 100,
           "links": [
             {
               "title": "View nodes",
@@ -1591,7 +1590,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "topk(1,max by (nodename) ((100 * (1 - ((node_memory_MemAvailable_bytes{job=\"node-exporter\"} and (time() - timestamp(node_memory_MemAvailable_bytes{job=\"node-exporter\"}) <= 180)) and on (instance, job) ((up{job=\"node-exporter\"} and (time() - timestamp(up{job=\"node-exporter\"}) <= 180)) == 1)) / ((node_memory_MemTotal_bytes{job=\"node-exporter\"} and (time() - timestamp(node_memory_MemTotal_bytes{job=\"node-exporter\"}) <= 180)) and on (instance, job) ((up{job=\"node-exporter\"} and (time() - timestamp(up{job=\"node-exporter\"}) <= 180)) == 1)))) * on (instance, job) group_left(nodename) (max by (instance, job, nodename) (((node_uname_info{job=\"node-exporter\"} and (time() - timestamp(node_uname_info{job=\"node-exporter\"}) <= 180)) and on (instance, job) ((up{job=\"node-exporter\"} and (time() - timestamp(up{job=\"node-exporter\"}) <= 180)) == 1))))))",
+          "expr": "sort_desc(max by (nodename) ((100 * (1 - ((node_memory_MemAvailable_bytes{job=\"node-exporter\"} and (time() - timestamp(node_memory_MemAvailable_bytes{job=\"node-exporter\"}) <= 180)) and on (instance, job) ((up{job=\"node-exporter\"} and (time() - timestamp(up{job=\"node-exporter\"}) <= 180)) == 1)) / ((node_memory_MemTotal_bytes{job=\"node-exporter\"} and (time() - timestamp(node_memory_MemTotal_bytes{job=\"node-exporter\"}) <= 180)) and on (instance, job) ((up{job=\"node-exporter\"} and (time() - timestamp(up{job=\"node-exporter\"}) <= 180)) == 1)))) * on (instance, job) group_left(nodename) (max by (instance, job, nodename) (((node_uname_info{job=\"node-exporter\"} and (time() - timestamp(node_uname_info{job=\"node-exporter\"}) <= 180)) and on (instance, job) ((up{job=\"node-exporter\"} and (time() - timestamp(up{job=\"node-exporter\"}) <= 180)) == 1))))))",
           "format": "time_series",
           "instant": true,
           "range": false,
@@ -1601,30 +1600,27 @@
         }
       ],
       "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "textMode": "value_and_name",
-        "orientation": "auto",
-        "wideLayout": true,
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left",
+        "sizing": "auto",
+        "minVizHeight": 16,
         "reduceOptions": {
           "values": false,
           "calcs": [
             "last"
           ],
           "fields": ""
-        },
-        "text": {
-          "valueSize": 36,
-          "titleSize": 16
         }
       }
     },
     {
       "id": 22,
-      "title": "Storage • busiest node",
-      "type": "stat",
-      "description": "Highest measured node usage; the node name is shown. Missing nodes are excluded here; Resources above requires all nodes. CPU is a five-minute mean; storage is the root filesystem.",
+      "title": "Storage · nodes, busiest first",
+      "type": "bargauge",
+      "description": "Usage of each node, highest first; bar colour follows the thresholds (review at 80%, high at 90%). A missing node is not shown here; Resources above requires all nodes. CPU is a five-minute mean; storage is the root filesystem. Open a bar for the Nodes dashboard.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1651,6 +1647,9 @@
               }
             }
           ],
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
           "color": {
             "mode": "thresholds"
           },
@@ -1671,9 +1670,6 @@
               }
             ]
           },
-          "unit": "percent",
-          "min": 0,
-          "max": 100,
           "links": [
             {
               "title": "View nodes",
@@ -1690,7 +1686,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "topk(1,max by (nodename) ((100 * (1 - ((node_filesystem_avail_bytes{job=\"node-exporter\",mountpoint=\"/\",fstype!~\"tmpfs|overlay|squashfs\"} and (time() - timestamp(node_filesystem_avail_bytes{job=\"node-exporter\",mountpoint=\"/\",fstype!~\"tmpfs|overlay|squashfs\"}) <= 180)) and on (instance, job) ((up{job=\"node-exporter\"} and (time() - timestamp(up{job=\"node-exporter\"}) <= 180)) == 1)) / ((node_filesystem_size_bytes{job=\"node-exporter\",mountpoint=\"/\",fstype!~\"tmpfs|overlay|squashfs\"} and (time() - timestamp(node_filesystem_size_bytes{job=\"node-exporter\",mountpoint=\"/\",fstype!~\"tmpfs|overlay|squashfs\"}) <= 180)) and on (instance, job) ((up{job=\"node-exporter\"} and (time() - timestamp(up{job=\"node-exporter\"}) <= 180)) == 1)))) * on (instance, job) group_left(nodename) (max by (instance, job, nodename) (((node_uname_info{job=\"node-exporter\"} and (time() - timestamp(node_uname_info{job=\"node-exporter\"}) <= 180)) and on (instance, job) ((up{job=\"node-exporter\"} and (time() - timestamp(up{job=\"node-exporter\"}) <= 180)) == 1))))))",
+          "expr": "sort_desc(max by (nodename) ((100 * (1 - ((node_filesystem_avail_bytes{job=\"node-exporter\",mountpoint=\"/\",fstype!~\"tmpfs|overlay|squashfs\"} and (time() - timestamp(node_filesystem_avail_bytes{job=\"node-exporter\",mountpoint=\"/\",fstype!~\"tmpfs|overlay|squashfs\"}) <= 180)) and on (instance, job) ((up{job=\"node-exporter\"} and (time() - timestamp(up{job=\"node-exporter\"}) <= 180)) == 1)) / ((node_filesystem_size_bytes{job=\"node-exporter\",mountpoint=\"/\",fstype!~\"tmpfs|overlay|squashfs\"} and (time() - timestamp(node_filesystem_size_bytes{job=\"node-exporter\",mountpoint=\"/\",fstype!~\"tmpfs|overlay|squashfs\"}) <= 180)) and on (instance, job) ((up{job=\"node-exporter\"} and (time() - timestamp(up{job=\"node-exporter\"}) <= 180)) == 1)))) * on (instance, job) group_left(nodename) (max by (instance, job, nodename) (((node_uname_info{job=\"node-exporter\"} and (time() - timestamp(node_uname_info{job=\"node-exporter\"}) <= 180)) and on (instance, job) ((up{job=\"node-exporter\"} and (time() - timestamp(up{job=\"node-exporter\"}) <= 180)) == 1))))))",
           "format": "time_series",
           "instant": true,
           "range": false,
@@ -1700,28 +1696,38 @@
         }
       ],
       "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "textMode": "value_and_name",
-        "orientation": "auto",
-        "wideLayout": true,
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left",
+        "sizing": "auto",
+        "minVizHeight": 16,
         "reduceOptions": {
           "values": false,
           "calcs": [
             "last"
           ],
           "fields": ""
-        },
-        "text": {
-          "valueSize": 36,
-          "titleSize": 16
         }
       }
     },
     {
+      "id": 49,
+      "title": "Website service",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
       "id": 50,
-      "title": "Prediction API · available (7 days)",
+      "title": "Available · last 7 days",
       "type": "stat",
       "description": "Share of the last 7 days with at least one Prediction API pod ready to answer (checked every 5 seconds by Kubernetes). Prometheus keeps 7 days. This is readiness, not the success of every request; see Failed requests.",
       "datasource": {
@@ -1730,9 +1736,9 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 16,
+        "y": 17,
         "w": 6,
-        "h": 5
+        "h": 6
       },
       "fieldConfig": {
         "defaults": {
@@ -1791,7 +1797,7 @@
         }
       ],
       "options": {
-        "colorMode": "value",
+        "colorMode": "background",
         "graphMode": "none",
         "justifyMode": "center",
         "textMode": "value",
@@ -1805,24 +1811,113 @@
           "fields": ""
         },
         "text": {
-          "valueSize": 28
+          "valueSize": 40
         }
       }
     },
     {
-      "id": 51,
-      "title": "Response time · 95% of requests (1 h)",
-      "type": "stat",
-      "description": "95% of user requests in the last hour were answered within this time (health checks excluded). No requests in the hour shows No requests. Review at 1 s, high at 2.5 s.",
+      "id": 53,
+      "title": "Website requests · last 24 h",
+      "type": "gauge",
+      "description": "Requests from the website that reached the API in the last 24 hours. Every one passes through ngrok, whose free plan allows 20,000 a month (about 667 a day); above that the website loses the API until the next month. Orange from 80% of the daily share, red above it.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "x": 6,
-        "y": 16,
+        "y": 17,
         "w": 6,
-        "h": 5
+        "h": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0",
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null",
+                "result": {
+                  "text": "Unknown",
+                  "color": "gray"
+                }
+              }
+            }
+          ],
+          "unit": "none",
+          "min": 0,
+          "max": 667,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 534
+              },
+              {
+                "color": "red",
+                "value": 667
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "round(sum(increase(traffic_api_requests_total{source=\"web\"}[24h])))",
+          "format": "time_series",
+          "instant": true,
+          "range": false,
+          "editorMode": "code",
+          "legendFormat": "",
+          "exemplar": false
+        }
+      ],
+      "options": {
+        "showThresholdMarkers": true,
+        "showThresholdLabels": false,
+        "minVizHeight": 75,
+        "minVizWidth": 75,
+        "sizing": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "last"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 51,
+      "title": "Response time · 95% of requests",
+      "type": "stat",
+      "description": "95% of user requests were answered within this time (15-minute window; health checks excluded). The small line shows the trend over the selected time range. Review at 1 s, high at 2.5 s.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 17,
+        "w": 6,
+        "h": 6
       },
       "fieldConfig": {
         "defaults": {
@@ -1871,10 +1966,10 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(traffic_api_request_duration_seconds_bucket{source!=\"probe\"}[1h]))) >= 0",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(traffic_api_request_duration_seconds_bucket{source!=\"probe\"}[15m]))) >= 0",
           "format": "time_series",
-          "instant": true,
-          "range": false,
+          "instant": false,
+          "range": true,
           "editorMode": "code",
           "legendFormat": "",
           "exemplar": false
@@ -1882,7 +1977,7 @@
       ],
       "options": {
         "colorMode": "value",
-        "graphMode": "none",
+        "graphMode": "area",
         "justifyMode": "center",
         "textMode": "value",
         "orientation": "auto",
@@ -1890,7 +1985,7 @@
         "reduceOptions": {
           "values": false,
           "calcs": [
-            "last"
+            "lastNotNull"
           ],
           "fields": ""
         },
@@ -1901,18 +1996,18 @@
     },
     {
       "id": 52,
-      "title": "Failed requests (1 h)",
+      "title": "Failed requests",
       "type": "stat",
-      "description": "Share of user requests in the last hour answered with a server error (5xx), including 'busy' replies when a pod already has a full prediction queue. Wrong input or sign-in errors (4xx) are not failures. Review at 1%, high at 5%.",
+      "description": "Share of user requests answered with a server error (5xx), 15-minute window, including 'busy' replies when a pod already has a full prediction queue. Wrong input or sign-in errors (4xx) are not failures. The small line shows the trend. Review at 1%, high at 5%.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 12,
-        "y": 16,
+        "x": 18,
+        "y": 17,
         "w": 6,
-        "h": 5
+        "h": 6
       },
       "fieldConfig": {
         "defaults": {
@@ -1961,10 +2056,10 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * sum(rate(traffic_api_requests_total{source!=\"probe\",status=~\"5..\"}[1h])) / sum(rate(traffic_api_requests_total{source!=\"probe\"}[1h])) >= 0",
+          "expr": "100 * (sum(rate(traffic_api_requests_total{source!=\"probe\",status=~\"5..\"}[15m])) or vector(0)) / sum(rate(traffic_api_requests_total{source!=\"probe\"}[15m])) >= 0",
           "format": "time_series",
-          "instant": true,
-          "range": false,
+          "instant": false,
+          "range": true,
           "editorMode": "code",
           "legendFormat": "",
           "exemplar": false
@@ -1972,7 +2067,7 @@
       ],
       "options": {
         "colorMode": "value",
-        "graphMode": "none",
+        "graphMode": "area",
         "justifyMode": "center",
         "textMode": "value",
         "orientation": "auto",
@@ -1980,7 +2075,7 @@
         "reduceOptions": {
           "values": false,
           "calcs": [
-            "last"
+            "lastNotNull"
           ],
           "fields": ""
         },
@@ -1990,23 +2085,169 @@
       }
     },
     {
-      "id": 53,
-      "title": "Website requests · last 24 h",
-      "type": "stat",
-      "description": "Requests from the website that reached the API in the last 24 hours. Every one passes through ngrok, whose free plan allows 20,000 a month (about 667 a day); above that the website loses the API until the next month. Turns orange at the daily share.",
+      "id": 61,
+      "title": "Response time",
+      "type": "timeseries",
+      "description": "Time within which 50% and 95% of user requests were answered (5-minute windows, health checks excluded). Dashed lines: review at 1 s, high at 2.5 s.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 18,
-        "y": 16,
-        "w": 6,
-        "h": 5
+        "x": 0,
+        "y": 23,
+        "w": 12,
+        "h": 8
       },
       "fieldConfig": {
         "defaults": {
-          "noValue": "0",
+          "noValue": "Unknown",
+          "decimals": 2,
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null",
+                "result": {
+                  "text": "Unknown",
+                  "color": "gray"
+                }
+              }
+            }
+          ],
+          "unit": "s",
+          "min": 0,
+          "color": {
+            "mode": "fixed"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisGridShow": true,
+            "axisSoftMin": 0,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 2.5
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "50% of requests"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "95% of requests"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e76624"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "maxDataPoints": 240,
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(traffic_api_request_duration_seconds_bucket{source!=\"probe\"}[5m])))",
+          "format": "time_series",
+          "instant": false,
+          "range": true,
+          "editorMode": "code",
+          "legendFormat": "50% of requests",
+          "exemplar": false
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(traffic_api_request_duration_seconds_bucket{source!=\"probe\"}[5m])))",
+          "format": "time_series",
+          "instant": false,
+          "range": true,
+          "editorMode": "code",
+          "legendFormat": "95% of requests",
+          "exemplar": false
+        }
+      ]
+    },
+    {
+      "id": 62,
+      "title": "Requests by origin",
+      "type": "timeseries",
+      "description": "User requests per 5 minutes, stacked by where they came from. Website: the site through ngrok. Inside the cluster: Airflow and training workers. Private network: requests through Nginx without ngrok (for example a load test).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 23,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown",
           "decimals": 0,
           "mappings": [
             {
@@ -2020,30 +2261,98 @@
               }
             }
           ],
+          "unit": "none",
+          "min": 0,
           "color": {
-            "mode": "thresholds"
+            "mode": "fixed"
           },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 80,
+            "gradientMode": "none",
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisGridShow": true,
+            "axisSoftMin": 0,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "drawStyle": "bars"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "web"
+            },
+            "properties": [
               {
-                "color": "green",
-                "value": null
+                "id": "displayName",
+                "value": "Website"
               },
               {
-                "color": "orange",
-                "value": 667
-              },
-              {
-                "color": "red",
-                "value": 1334
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
               }
             ]
           },
-          "unit": "suffix: / 667"
-        },
-        "overrides": []
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "cluster"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Inside the cluster"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#00a888"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "proxy"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Private network"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#9887ef"
+                }
+              }
+            ]
+          }
+        ]
       },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "maxDataPoints": 240,
       "targets": [
         {
           "refId": "A",
@@ -2051,33 +2360,16 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "round(sum(increase(traffic_api_requests_total{source=\"web\"}[24h])))",
+          "expr": "sum by (source) (round(increase(traffic_api_requests_total{source!=\"probe\"}[5m])))",
           "format": "time_series",
-          "instant": true,
-          "range": false,
+          "instant": false,
+          "range": true,
           "editorMode": "code",
-          "legendFormat": "",
-          "exemplar": false
+          "legendFormat": "{{source}}",
+          "exemplar": false,
+          "interval": "5m"
         }
-      ],
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "textMode": "value",
-        "orientation": "auto",
-        "wideLayout": true,
-        "reduceOptions": {
-          "values": false,
-          "calcs": [
-            "last"
-          ],
-          "fields": ""
-        },
-        "text": {
-          "valueSize": 28
-        }
-      }
+      ]
     },
     {
       "id": 60,
@@ -2086,29 +2378,29 @@
       "collapsed": true,
       "gridPos": {
         "x": 0,
-        "y": 21,
+        "y": 31,
         "w": 24,
         "h": 1
       },
       "panels": [
         {
-          "id": 61,
-          "title": "Response time over time",
-          "type": "timeseries",
-          "description": "Time within which 50% and 95% of user requests were answered, over 5-minute windows. Health checks excluded.",
+          "id": 63,
+          "title": "Slowest pages · 95% of requests (1 h)",
+          "type": "bargauge",
+          "description": "The six API routes with the longest 95% response time in the last hour (health checks excluded). Same thresholds as Response time.",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
           "gridPos": {
             "x": 0,
-            "y": 22,
+            "y": 32,
             "w": 12,
             "h": 8
           },
           "fieldConfig": {
             "defaults": {
-              "noValue": "Unknown",
+              "noValue": "No requests",
               "decimals": 2,
               "mappings": [
                 {
@@ -2125,18 +2417,24 @@
               "unit": "s",
               "min": 0,
               "color": {
-                "mode": "palette-classic"
+                "mode": "thresholds"
               },
-              "custom": {
-                "lineWidth": 2,
-                "fillOpacity": 0,
-                "showPoints": "never",
-                "spanNulls": false,
-                "axisGridShow": false,
-                "stacking": {
-                  "mode": "none",
-                  "group": "A"
-                }
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 1
+                  },
+                  {
+                    "color": "red",
+                    "value": 2.5
+                  }
+                ]
               }
             },
             "overrides": []
@@ -2148,60 +2446,51 @@
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "histogram_quantile(0.5, sum by (le) (rate(traffic_api_request_duration_seconds_bucket{source!=\"probe\"}[5m])))",
+              "expr": "topk(6, histogram_quantile(0.95, sum by (le, route) (rate(traffic_api_request_duration_seconds_bucket{source!=\"probe\"}[1h]))) >= 0)",
               "format": "time_series",
-              "instant": false,
-              "range": true,
+              "instant": true,
+              "range": false,
               "editorMode": "code",
-              "legendFormat": "50% of requests",
-              "exemplar": false
-            },
-            {
-              "refId": "B",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "prometheus"
-              },
-              "expr": "histogram_quantile(0.95, sum by (le) (rate(traffic_api_request_duration_seconds_bucket{source!=\"probe\"}[5m])))",
-              "format": "time_series",
-              "instant": false,
-              "range": true,
-              "editorMode": "code",
-              "legendFormat": "95% of requests",
+              "legendFormat": "{{route}}",
               "exemplar": false
             }
           ],
           "options": {
-            "legend": {
-              "showLegend": true,
-              "displayMode": "list",
-              "placement": "bottom"
-            },
-            "tooltip": {
-              "mode": "multi"
+            "orientation": "horizontal",
+            "displayMode": "basic",
+            "showUnfilled": true,
+            "valueMode": "color",
+            "namePlacement": "top",
+            "sizing": "auto",
+            "minVizHeight": 16,
+            "reduceOptions": {
+              "values": false,
+              "calcs": [
+                "last"
+              ],
+              "fields": ""
             }
-          },
-          "maxDataPoints": 240
+          }
         },
         {
-          "id": 62,
-          "title": "Requests per second by origin",
-          "type": "timeseries",
-          "description": "web: the website through ngrok; proxy: other requests through Nginx (for example a load test); cluster: Airflow and workers.",
+          "id": 64,
+          "title": "Kinds of answers (24 h)",
+          "type": "piechart",
+          "description": "User requests in the last 24 hours by result: answered, refused because of the request (4xx: wrong input, not signed in, rate limit) and server errors (5xx, including busy).",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
           "gridPos": {
             "x": 12,
-            "y": 22,
+            "y": 32,
             "w": 12,
             "h": 8
           },
           "fieldConfig": {
             "defaults": {
               "noValue": "Unknown",
-              "decimals": 2,
+              "decimals": 0,
               "mappings": [
                 {
                   "type": "special",
@@ -2214,24 +2503,58 @@
                   }
                 }
               ],
-              "unit": "reqps",
-              "min": 0,
+              "unit": "none",
               "color": {
-                "mode": "palette-classic"
-              },
-              "custom": {
-                "lineWidth": 2,
-                "fillOpacity": 0,
-                "showPoints": "never",
-                "spanNulls": false,
-                "axisGridShow": false,
-                "stacking": {
-                  "mode": "none",
-                  "group": "A"
-                }
+                "mode": "fixed"
               }
             },
-            "overrides": []
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Answered"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "green"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Request problem (4xx)"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "orange"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Server error (5xx)"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "red"
+                    }
+                  }
+                ]
+              }
+            ]
           },
           "targets": [
             {
@@ -2240,26 +2563,68 @@
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "sum by (source) (rate(traffic_api_requests_total{source!=\"probe\"}[5m]))",
+              "expr": "round(sum(increase(traffic_api_requests_total{source!=\"probe\",status=~\"[23]..\"}[24h]))) or vector(0)",
               "format": "time_series",
-              "instant": false,
-              "range": true,
+              "instant": true,
+              "range": false,
               "editorMode": "code",
-              "legendFormat": "{{source}}",
+              "legendFormat": "Answered",
+              "exemplar": false
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "round(sum(increase(traffic_api_requests_total{source!=\"probe\",status=~\"4..\"}[24h]))) or vector(0)",
+              "format": "time_series",
+              "instant": true,
+              "range": false,
+              "editorMode": "code",
+              "legendFormat": "Request problem (4xx)",
+              "exemplar": false
+            },
+            {
+              "refId": "C",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "round(sum(increase(traffic_api_requests_total{source!=\"probe\",status=~\"5..\"}[24h]))) or vector(0)",
+              "format": "time_series",
+              "instant": true,
+              "range": false,
+              "editorMode": "code",
+              "legendFormat": "Server error (5xx)",
               "exemplar": false
             }
           ],
           "options": {
+            "pieType": "donut",
+            "displayLabels": [
+              "percent"
+            ],
             "legend": {
               "showLegend": true,
-              "displayMode": "list",
-              "placement": "bottom"
+              "displayMode": "table",
+              "placement": "right",
+              "values": [
+                "value",
+                "percent"
+              ]
             },
             "tooltip": {
-              "mode": "multi"
+              "mode": "single"
+            },
+            "reduceOptions": {
+              "values": false,
+              "calcs": [
+                "last"
+              ],
+              "fields": ""
             }
-          },
-          "maxDataPoints": 240
+          }
         }
       ]
     },
@@ -2270,7 +2635,7 @@
       "collapsed": true,
       "gridPos": {
         "x": 0,
-        "y": 22,
+        "y": 32,
         "w": 24,
         "h": 1
       },
@@ -2286,7 +2651,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 23,
+            "y": 33,
             "w": 24,
             "h": 7
           },

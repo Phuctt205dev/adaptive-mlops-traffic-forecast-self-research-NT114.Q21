@@ -23,8 +23,8 @@ class RetryRequest(BaseModel):
 @router.get("/training-monitor/capabilities")
 def capabilities():
     settings = get_settings()
-    from backend.app.services.training_policy import local_ready
-    local = local_ready(settings)
+    from backend.app.services import training_policy
+    local = not training_policy.LOCAL_TRAINING_LOCKED and training_policy.local_ready(settings)
     if local:
         import requests
         with requests.Session() as client:
@@ -45,7 +45,10 @@ def capabilities():
             "cloud_training": settings.training_control_enabled and settings.cloud_training_enabled,
             "default_backend": "kaggle", "supported_backends": ["kaggle", *(["local"] if local else [])],
             "local_training": local, "automatic_fallback": False,
-            "local_unavailable_reason": None if local else "Local training has not been configured and verified on RKE2."}
+            "local_unavailable_reason": None if local else (training_policy.LOCAL_LOCKED_REASON
+                if training_policy.LOCAL_TRAINING_LOCKED else "Local training has not been configured and verified on RKE2."),
+            "gpu_training": not training_policy.GPU_TRAINING_LOCKED,
+            "gpu_unavailable_reason": training_policy.GPU_LOCKED_REASON if training_policy.GPU_TRAINING_LOCKED else None}
 
 
 @router.post("/training-monitor/{run_id}/cancel")
@@ -65,8 +68,11 @@ def retry(run_id: uuid.UUID, payload: RetryRequest, request: Request,
     parent = db.get(TrainingRun, run_id)
     if parent is None:
         raise ApplicationError("training_run_not_found", "Training run was not found.", 404)
+    from backend.app.services.training_policy import allowed_accelerator
     configuration = {**parent.configuration_json, "training_backend": payload.training_backend, "retry_of": str(run_id),
                      "request_id": str(payload.request_id or uuid.uuid4())}
+    # A retry of a GPU run must not hit the GPU lock: it trains on CPU while GPU is locked.
+    configuration["neural_accelerator"] = allowed_accelerator(configuration.get("neural_accelerator", "cpu"))
     return trigger_dataset_training(parent.dataset_id, TrainingRunCreate.model_validate(configuration),
                                     db=db, admin=admin, request=request)
 

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeTrainingConfiguration } from "../src/trainingConfiguration.js";
+import { GPU_TRAINING_LOCKED, normalizeTrainingConfiguration } from "../src/trainingConfiguration.js";
 
 const form = {
   train_start_date: "2026-02-01", train_end_date: "2026-08-01",
@@ -36,11 +36,19 @@ test("invalid settings fail instead of silently falling back to defaults", () =>
 });
 
 test("LSTM and GRU hardware is GPU or CPU and anything else fails", () => {
-  assert.equal(normalizeTrainingConfiguration({ ...form, neural_accelerator: "cpu" }).neural_accelerator, "cpu");
-  assert.equal(normalizeTrainingConfiguration(form).neural_accelerator, "gpu");
+  const open = { gpuLocked: false };
+  assert.equal(normalizeTrainingConfiguration({ ...form, neural_accelerator: "cpu" }, open).neural_accelerator, "cpu");
+  assert.equal(normalizeTrainingConfiguration(form, open).neural_accelerator, "gpu");
   const { neural_accelerator: _omitted, ...withoutChoice } = form;
-  assert.equal(normalizeTrainingConfiguration(withoutChoice).neural_accelerator, "cpu");
+  assert.equal(normalizeTrainingConfiguration(withoutChoice, open).neural_accelerator, "cpu");
   for (const value of ["", "tpu", "GPU"]) {
-    assert.throws(() => normalizeTrainingConfiguration({ ...form, neural_accelerator: value }), /GPU or CPU/, String(value));
+    assert.throws(() => normalizeTrainingConfiguration({ ...form, neural_accelerator: value }, open), /GPU or CPU/, String(value));
   }
+});
+
+test("while Kaggle GPU is locked (11/12) every request trains LSTM and GRU on CPU", () => {
+  assert.equal(GPU_TRAINING_LOCKED, true);
+  assert.equal(normalizeTrainingConfiguration(form).neural_accelerator, "cpu");
+  assert.equal(normalizeTrainingConfiguration({ ...form, neural_accelerator: "cpu" }).neural_accelerator, "cpu");
+  assert.throws(() => normalizeTrainingConfiguration({ ...form, neural_accelerator: "tpu" }), /GPU or CPU/);
 });

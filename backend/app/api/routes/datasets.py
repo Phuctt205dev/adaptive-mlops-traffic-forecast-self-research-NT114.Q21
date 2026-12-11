@@ -76,8 +76,10 @@ def trigger_dataset_training(
     admin: User = Depends(require_admin),
     request: Request = None,
 ):
+    from backend.app.services.training_policy import cloud_configuration, require_backend, require_unlocked
+    # Permanent rules first (e.g. retraining always runs on Kaggle: 422), then the temporary locks (409).
+    require_unlocked(cloud_configuration(payload.model_dump(mode="json")))
     settings = get_settings()
-    from backend.app.services.training_policy import require_backend
     require_backend(settings, payload.model_dump(mode="json"))
     if payload.training_backend == "local":
         from backend.app.api.routes.training_monitor import capabilities

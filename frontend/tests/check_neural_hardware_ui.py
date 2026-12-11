@@ -1,4 +1,4 @@
-"""Built UI with synthetic APIs only: LSTM/GRU hardware choice and the long-queue notice.
+"""Built UI with synthetic APIs only: LSTM/GRU hardware (GPU and Local locked 11/12) and the long-queue notice.
 
 Never writes to RKE2 or Kaggle. Run `npm run build` in frontend/ first.
 """
@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 BASE = "/adaptive-mlops-traffic-forecast-self-research-NT114.Q21/"
 MODELS = ["random_forest_lag", "xgboost_lag", "lightgbm_lag", "lstm", "gru"]
 ATTEMPT = "0a1b2c3d-1111-2222-3333-444455556666"
+LOCAL_REASON = "Local training is temporarily disabled. Models train on Kaggle CPU."
 
 
 def monitor_run(waited_minutes, state="running"):
@@ -63,7 +64,9 @@ def main():
         elif path.endswith("/datasets"):
             body = {"items": [dataset]}
         elif path.endswith("/capabilities"):
-            body = {"cloud_training": True, "local_training": True, "local_unavailable_reason": ""}
+            body = {"cloud_training": True, "local_training": False, "supported_backends": ["kaggle"],
+                    "local_unavailable_reason": LOCAL_REASON, "gpu_training": False,
+                    "gpu_unavailable_reason": "Kaggle GPU training is temporarily disabled. LSTM and GRU train on a Kaggle CPU."}
         elif path.endswith("/training-monitor"):
             body = {"items": state["runs"], "enabled": True}
         elif path.endswith("/drift-settings"):
@@ -99,7 +102,17 @@ def main():
             page.get_by_role("button", name="Advanced", exact=True).click()
             select = page.get_by_label("Kaggle hardware")
             expect(select).to_have_value("cpu")
-            expect(page.locator(".training-config-advanced")).to_contain_text("Local training always uses the CPU")
+            expect(page.locator(".training-config-advanced")).to_contain_text("Kaggle GPU training is temporarily disabled")
+            gpu = select.locator("option[value=gpu]")
+            assert gpu.evaluate("option => option.disabled"), "GPU option is selectable"
+            expect(gpu).to_have_text("GPU (temporarily disabled)")
+            cases.append("GPU is shown as temporarily disabled and cannot be chosen")
+            page.get_by_role("button", name="Train", exact=True).click()
+            modal = page.locator(".train-modal-card")
+            expect(modal.get_by_role("radio", name="Local · RKE2")).to_be_disabled()
+            expect(modal.locator(".training-location-note")).to_contain_text(LOCAL_REASON)
+            page.get_by_role("button", name="Close", exact=True).click()
+            cases.append("Local is disabled and the reason is written in Select models")
             train_from_modal("Kaggle CPU")
             assert state["submitted"][-1]["neural_accelerator"] == "cpu"
             assert state["submitted"][-1]["training_backend"] == "kaggle"
@@ -108,19 +121,12 @@ def main():
 
             page.reload()
             page.get_by_role("button", name="Advanced", exact=True).click()
-            select.select_option("gpu")
-            train_from_modal("Kaggle GPU")
-            assert state["submitted"][-1]["neural_accelerator"] == "gpu"
-            cases.append("choosing GPU is shown before starting and reaches the request")
-
-            page.reload()
-            page.get_by_role("button", name="Advanced", exact=True).click()
-            select.select_option("gpu")
             page.get_by_role("button", name="Expand training configuration").click()
             dialog = page.get_by_role("dialog")
-            expect(dialog.get_by_label("Kaggle hardware")).to_have_value("gpu")
+            expect(dialog.get_by_label("Kaggle hardware")).to_have_value("cpu")
+            assert dialog.get_by_label("Kaggle hardware").locator("option[value=gpu]").evaluate("option => option.disabled")
             dialog.get_by_role("button", name="Done", exact=True).click()
-            cases.append("the choice survives the expanded view")
+            cases.append("the expanded view keeps CPU and GPU locked")
 
             for width in (1440, 390, 320):
                 page.set_viewport_size({"width": width, "height": 900})
@@ -143,26 +149,28 @@ def main():
             cases.append("Select models summary with the hardware tile adds no overflow at 1440, 390 and 320 px")
             page.set_viewport_size({"width": 1440, "height": 1050})
 
-            for waited, shown in ((5, False), (20, True)):
+            for waited, shown in ((3, False), (12, True)):
                 state["runs"] = [monitor_run(waited)]
                 page.reload()
                 tab("Training Monitor")
                 card = page.locator(".training-monitor-card")
                 if shown:
-                    expect(card).to_contain_text(f"LSTM has waited {waited} minutes in Kaggle's queue")
-                    expect(card).to_contain_text("traffic-train-0a1b2c3d111122223333444455556666")
-                    expect(card).to_contain_text("LSTM and GRU can run on CPU instead")
+                    expect(card).to_contain_text(f"LSTM has waited {waited} minutes for Kaggle to start it")
+                    expect(card).to_contain_text("this run stops by itself")
+                    # GPU is locked (11/12): no advice to switch hardware the admin cannot choose.
+                    expect(card).not_to_contain_text("LSTM and GRU can run on CPU instead")
                 else:
                     expect(card).to_contain_text("Queued on Kaggle")
                     expect(card).not_to_contain_text("has waited")
-            cases.append("a queue under 15 minutes is only labelled; past 15 minutes the notebook and options are shown")
+            cases.append("a short queue is only labelled; a long one explains the automatic stop, without GPU advice")
 
             state["runs"] = [monitor_run(40, state="cancelling")]
             state["runs"][0]["branches"]["lstm"]["observation"]["stop_waiting_since"] = datetime.now(UTC).isoformat()
             page.reload()
             tab("Training Monitor")
             card = page.locator(".training-monitor-card")
-            expect(card).to_contain_text("Stop was sent, but Kaggle still has this notebook")
+            expect(card).to_contain_text("Stop was sent while Kaggle still has this notebook in its queue")
+            expect(card).to_contain_text("traffic-train-0a1b2c3d111122223333444455556666")
             expect(card).not_to_contain_text("has waited")
             cases.append("during Stop only the stop explanation is shown")
             browser.close()

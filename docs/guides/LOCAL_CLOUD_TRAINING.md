@@ -16,7 +16,26 @@ preserving the stored metadata. Changed parameters or saved windows that
 cannot be compared safely return a conflict. New requests require date-only
 input, including when a request UUID is supplied.
 
+**Locked options (since 11/12, admin decision).** Only Kaggle CPU trains reliably today:
+Kaggle GPU notebooks wait in Kaggle's queue and Local jobs wait for node memory. New runs
+therefore may not ask for Kaggle GPU or Local. The API refuses them with `409`
+(`gpu_training_locked`, `local_training_locked`) before any database work; a Retry of an
+older GPU run and every automatic retrain train LSTM/GRU on CPU. Capabilities report
+`gpu_training: false` and `local_training: false` with a readable reason, which the admin
+UI shows (the GPU option reads "temporarily disabled"; the Local switch is disabled).
+Runs already admitted are not changed. To reopen, set `GPU_TRAINING_LOCKED` /
+`LOCAL_TRAINING_LOCKED` to `False` in `backend/app/services/training_policy.py` and
+`GPU_TRAINING_LOCKED` in `frontend/src/trainingConfiguration.js` in one release.
+
 ## Execution
+
+**Cleanup after a network blip (since 11/12).** Deleting the per-attempt notebook and
+dataset on Kaggle is a write, so the transport sends it once. If its reply is lost to a
+network error (run 33c2596f: one `connect_timeout` while deleting the input dataset failed
+a run whose tree models were already trained and verified), the worker waits, reads the
+resource back, and sends the delete again only while it still exists: at most 3 deletes,
+10 s then 20 s apart. A refusal (not a network error) still fails at once, and cleanup is
+still confirmed only by a read-back showing the resource is gone.
 
 Kaggle input-upload recovery is separate from starting a notebook. A transient
 upload error first checks the same private dataset/version. Missing metadata

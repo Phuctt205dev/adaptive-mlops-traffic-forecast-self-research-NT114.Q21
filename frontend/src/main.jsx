@@ -10,7 +10,7 @@ import ConfirmDialog from "./ConfirmDialog.jsx";
 import CleanupDialog from "./CleanupDialog.jsx";
 import { readPendingCleanup } from "./cleanupProgress.js";
 import { pages, rememberedPage, rememberPage } from "./pageNavigation.js";
-import { normalizeTrainingConfiguration } from "./trainingConfiguration.js";
+import { GPU_TRAINING_LOCKED, normalizeTrainingConfiguration } from "./trainingConfiguration.js";
 import {
   decisionNote, driftStatusClass, driftStatusText, historyRetrainText, historyTrafficText,
   retrainReasonText, scheduleText, skipReasonText, trafficChange,
@@ -1226,6 +1226,8 @@ function TrainModelModal({
               : !backendAvailable ? `${backend === "local" ? "Local" : "Kaggle"} training is unavailable. Please try again later or contact an administrator.`
               : backend === "local" ? "Models will train on your RKE2 cluster, one job per model. Jobs wait when resources are busy."
                 : "Models will train on Kaggle. Your system receives the results."}
+          {allowLocal && capabilities?.local_training === false && capabilities.local_unavailable_reason
+            && <span className="training-location-reason"> {capabilities.local_unavailable_reason}</span>}
         </p>
 
         <div className="train-modal-dataset">
@@ -1265,7 +1267,7 @@ function TrainModelModal({
           </div>
           {backend !== "local" && <div>
             <span>LSTM/GRU hardware</span>
-            <strong>{trainForm.neural_accelerator === "gpu" ? "Kaggle GPU" : "Kaggle CPU"}</strong>
+            <strong>{trainForm.neural_accelerator === "gpu" && !GPU_TRAINING_LOCKED ? "Kaggle GPU" : "Kaggle CPU"}</strong>
           </div>}
         </div>
 

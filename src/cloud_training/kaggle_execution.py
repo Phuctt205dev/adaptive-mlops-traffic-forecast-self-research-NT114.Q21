@@ -52,6 +52,10 @@ RENEW_BEFORE_SECONDS = 300
 # A GPU notebook that Kaggle has not started by then is stopped and the branch runs on
 # CPU (admin decision 27/11): Kaggle sometimes needs minutes to prepare a GPU machine.
 GPU_QUEUE_FALLBACK_SECONDS = 120
+# A delete whose reply is lost to a network blip is sent again only after reading back
+# that the resource still exists (11/12: one connect_timeout failed a verified run).
+CLEANUP_ATTEMPTS = 3
+CLEANUP_RETRY_SECONDS = 10
 
 
 class TrainingCancelled(ProviderError):
@@ -598,8 +602,7 @@ class KaggleExecution:
                 if not same:
                     raise ProviderError("A replaced notebook's identity differs; it was not deleted.",
                                         operation="cleanup", category="cleanup_identity")
-                self.call("cleanup", notebook=item["reference"])
-                if self.call("resource_exists", kind="notebook", reference=item["reference"])["exists"]:
+                if not self._delete("notebook", item["reference"]):
                     return False
             abandoned = copy.deepcopy(self.ledger["abandoned_notebooks"])
             abandoned[index]["notebook_cleaned"] = True
@@ -1112,8 +1115,7 @@ class KaggleExecution:
                 remote = self.call("kernel_get", reference=self.ledger["reference"])
                 self.verify_remote(remote)
                 self.save(notebook_delete_pending=True)
-                self.call("cleanup", notebook=self.ledger["reference"])
-                if self.call("resource_exists", kind="notebook", reference=self.ledger["reference"])["exists"]:
+                if not self._delete("notebook", self.ledger["reference"]):
                     return False
                 self.save(notebook_cleaned=True)
         if self.ledger["dataset_pending"] and not self.ledger["dataset_cleaned"]:
@@ -1123,9 +1125,27 @@ class KaggleExecution:
             else:
                 self.call("dataset_check", reference=self.ledger["dataset_reference"])
                 self.save(dataset_delete_pending=True)
-                self.call("cleanup", dataset=self.ledger["dataset_reference"])
-                if self.call("resource_exists", kind="dataset", reference=self.ledger["dataset_reference"])["exists"]:
+                if not self._delete("dataset", self.ledger["dataset_reference"]):
                     return False
                 self.save(dataset_cleaned=True)
         self.milestone("cleanup_confirmed")
         return True
+
+    def _delete(self, kind, reference):
+        """Delete one per-attempt resource; True only when a read-back shows it is gone.
+
+        A delete is idempotent, but a lost reply does not prove it landed: read the
+        resource back first and send the delete again only while it still exists.
+        Refusals (not network errors) still fail at once.
+        """
+        for attempt in range(1, CLEANUP_ATTEMPTS + 1):
+            try:
+                self.call("cleanup", **{kind: reference})
+                break
+            except ProviderError as error:
+                if not transient(error) or attempt == CLEANUP_ATTEMPTS:
+                    raise
+            self.sleep(CLEANUP_RETRY_SECONDS * attempt)
+            if not self.call("resource_exists", kind=kind, reference=reference)["exists"]:
+                return True
+        return not self.call("resource_exists", kind=kind, reference=reference)["exists"]

@@ -1,7 +1,7 @@
 {
   "schema": "traffic-cd-control/v1",
-  "mode": "auto",
-  "epoch": 13,
+  "mode": "manual",
+  "epoch": 14,
   "blocked": true,
   "active": null,
   "failure": {
@@ -22,6 +22,6 @@
     "mode": "auto",
     "epoch": 13
   },
-  "last_control": 45976079739,
-  "updated_by": "delivery-result"
+  "last_control": 48817639775,
+  "updated_by": "Phuctt205dev"
 }

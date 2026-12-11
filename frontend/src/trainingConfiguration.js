@@ -10,6 +10,12 @@ const integerFields = [
 // The API refuses GPU too (backend/app/services/training_policy.py); reopen both together.
 export const GPU_TRAINING_LOCKED = true;
 
+// local_training means Local is deployed and verified; local_training_locked is the admin's
+// temporary lock (11/12/2026). An older API has no lock field, so it counts as unlocked.
+export function localTrainingUsable(capabilities) {
+  return capabilities?.local_training === true && capabilities?.local_training_locked !== true;
+}
+
 export function normalizeTrainingConfiguration(form, { gpuLocked = GPU_TRAINING_LOCKED } = {}) {
   const result = { ...form };
   for (const key of ["train_start_date", "train_end_date"]) {

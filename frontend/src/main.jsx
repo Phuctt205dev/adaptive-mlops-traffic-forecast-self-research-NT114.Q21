@@ -10,7 +10,7 @@ import ConfirmDialog from "./ConfirmDialog.jsx";
 import CleanupDialog from "./CleanupDialog.jsx";
 import { readPendingCleanup } from "./cleanupProgress.js";
 import { pages, rememberedPage, rememberPage } from "./pageNavigation.js";
-import { GPU_TRAINING_LOCKED, normalizeTrainingConfiguration } from "./trainingConfiguration.js";
+import { GPU_TRAINING_LOCKED, localTrainingUsable, normalizeTrainingConfiguration } from "./trainingConfiguration.js";
 import {
   decisionNote, driftStatusClass, driftStatusText, historyRetrainText, historyTrafficText,
   retrainReasonText, scheduleText, skipReasonText, trafficChange,
@@ -1149,7 +1149,7 @@ function TrainModelModal({
   const submitLock = useRef(false);
   const [requestId] = useState(() => crypto.randomUUID());
   const cloudAvailable = capabilities?.cloud_training;
-  const backendAvailable = capabilities?.[backend === "local" ? "local_training" : "cloud_training"] === true;
+  const backendAvailable = backend === "local" ? localTrainingUsable(capabilities) : capabilities?.cloud_training === true;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -1213,7 +1213,7 @@ function TrainModelModal({
               </label>
               <label className={backend === "local" ? "is-selected" : ""} title={capabilities?.local_unavailable_reason || "Training on your RKE2 cluster"}>
                 <input type="radio" name="training-backend" value="local" checked={backend === "local"}
-                  disabled={capabilities?.local_training !== true} onChange={() => setBackend("local")} />
+                  disabled={!localTrainingUsable(capabilities)} onChange={() => setBackend("local")} />
                 Local · RKE2
               </label>
             </fieldset> : <span className="training-backend-fixed">Kaggle · Retraining</span>}
@@ -1226,7 +1226,7 @@ function TrainModelModal({
               : !backendAvailable ? `${backend === "local" ? "Local" : "Kaggle"} training is unavailable. Please try again later or contact an administrator.`
               : backend === "local" ? "Models will train on your RKE2 cluster, one job per model. Jobs wait when resources are busy."
                 : "Models will train on Kaggle. Your system receives the results."}
-          {allowLocal && capabilities?.local_training === false && capabilities.local_unavailable_reason
+          {allowLocal && capabilities && !localTrainingUsable(capabilities) && capabilities.local_unavailable_reason
             && <span className="training-location-reason"> {capabilities.local_unavailable_reason}</span>}
         </p>
 

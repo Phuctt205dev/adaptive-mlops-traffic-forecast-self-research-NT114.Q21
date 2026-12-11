@@ -24,7 +24,10 @@ class RetryRequest(BaseModel):
 def capabilities():
     settings = get_settings()
     from backend.app.services import training_policy
-    local = not training_policy.LOCAL_TRAINING_LOCKED and training_policy.local_ready(settings)
+    # local_training stays "Local is deployed and verified" (CD's verify_local requires it after every
+    # promotion); the admin lock is reported separately and enforced by require_unlocked (409).
+    locked = training_policy.LOCAL_TRAINING_LOCKED
+    local = training_policy.local_ready(settings)
     if local:
         import requests
         with requests.Session() as client:
@@ -44,9 +47,9 @@ def capabilities():
     return {"execution_control": settings.training_control_enabled,
             "cloud_training": settings.training_control_enabled and settings.cloud_training_enabled,
             "default_backend": "kaggle", "supported_backends": ["kaggle", *(["local"] if local else [])],
-            "local_training": local, "automatic_fallback": False,
-            "local_unavailable_reason": None if local else (training_policy.LOCAL_LOCKED_REASON
-                if training_policy.LOCAL_TRAINING_LOCKED else "Local training has not been configured and verified on RKE2."),
+            "local_training": local, "local_training_locked": locked, "automatic_fallback": False,
+            "local_unavailable_reason": training_policy.LOCAL_LOCKED_REASON if locked
+                else None if local else "Local training has not been configured and verified on RKE2.",
             "gpu_training": not training_policy.GPU_TRAINING_LOCKED,
             "gpu_unavailable_reason": training_policy.GPU_LOCKED_REASON if training_policy.GPU_TRAINING_LOCKED else None}
 

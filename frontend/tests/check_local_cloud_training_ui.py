@@ -16,7 +16,7 @@ MODELS = ["random_forest_lag", "xgboost_lag", "lightgbm_lag", "lstm", "gru"]
 
 def main():
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    state = {"local": True, "cloud": True, "runs": [], "submitted": [], "cancels": 0, "retries": [], "fail_cancel": False}
+    state = {"local": True, "locked": False, "cloud": True, "runs": [], "submitted": [], "cancels": 0, "retries": [], "fail_cancel": False}
     errors, native, cases = [], [], []
     config = {"train_start_date": "2026-01-01", "train_end_date": "2026-11-17", "artifact_root": "models/regions",
         "model_role": "candidate", "cv_splits": 3, "random_state": 42, "recurrent_sequence_length": 72,
@@ -69,7 +69,9 @@ def main():
         elif path.endswith("/datasets"):
             body = {"items": [dataset]}
         elif path.endswith("/capabilities"):
-            body = {"cloud_training": state["cloud"], "local_training": state["local"], "local_unavailable_reason": "Local is not configured."}
+            body = {"cloud_training": state["cloud"], "local_training": state["local"], "local_training_locked": state["locked"],
+                    "local_unavailable_reason": "Local training is temporarily disabled. Models train on Kaggle CPU." if state["locked"]
+                    else None if state["local"] else "Local is not configured."}
         elif path.endswith("/training-monitor"):
             body = {"items": state["runs"], "enabled": True}
         elif path.endswith("/training-runs/run"):
@@ -136,6 +138,15 @@ def main():
             expect(page.get_by_role("radio", name="Local · RKE2")).to_be_disabled()
             page.get_by_role("button", name="Close", exact=True).click()
             cases.append("Local stays disabled until backend readiness; Close sends no training request")
+            state["locked"] = True
+            page.reload()
+            page.get_by_role("button", name="Train", exact=True).click()
+            expect(page.get_by_role("radio", name="Local · RKE2")).to_be_disabled()
+            expect(page.locator(".training-location-reason")).to_contain_text("temporarily disabled")
+            expect(page.get_by_role("button", name="Train 5 models on Kaggle", exact=True)).to_be_enabled()
+            page.get_by_role("button", name="Close", exact=True).click()
+            state["locked"] = False
+            cases.append("a verified but admin-locked Local stays disabled with its reason; Kaggle still trains")
             state["local"] = True
             state["cloud"] = False
             page.reload()
@@ -195,6 +206,12 @@ def main():
             assert len(state["retries"]) == 1 and state["retries"][0]["training_backend"] == "local"
             assert state["retries"][0]["request_id"]
             cases.append("cancelled run offers a new linked retry without relabelling the original run")
+            state["locked"] = True
+            page.reload()
+            expect(page.get_by_role("button", name="Retry on Kaggle", exact=True)).to_be_visible()
+            expect(page.get_by_role("button", name="Retry on Local", exact=True)).to_have_count(0)
+            state["locked"] = False
+            cases.append("an admin-locked Local hides Retry on Local and keeps Retry on Kaggle")
 
             tab("Datasets")
             for width in (1440, 390, 320):

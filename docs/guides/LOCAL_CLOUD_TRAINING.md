@@ -21,8 +21,11 @@ Kaggle GPU notebooks wait in Kaggle's queue and Local jobs wait for node memory.
 therefore may not ask for Kaggle GPU or Local. The API refuses them with `409`
 (`gpu_training_locked`, `local_training_locked`) before any database work; a Retry of an
 older GPU run and every automatic retrain train LSTM/GRU on CPU. Capabilities report
-`gpu_training: false` and `local_training: false` with a readable reason, which the admin
-UI shows (the GPU option reads "temporarily disabled"; the Local switch is disabled).
+`gpu_training: false` and `local_training_locked: true` with a readable reason, which the admin
+UI shows (the GPU option reads "temporarily disabled"; the Local switch and "Retry on Local"
+are disabled). `local_training` keeps its own meaning, "Local is deployed and verified":
+CD's Verify (`roles_deploy.verify_local`) requires it after every promotion, so folding the
+lock into it made release run 135 roll back (11/12).
 Runs already admitted are not changed. To reopen, set `GPU_TRAINING_LOCKED` /
 `LOCAL_TRAINING_LOCKED` to `False` in `backend/app/services/training_policy.py` and
 `GPU_TRAINING_LOCKED` in `frontend/src/trainingConfiguration.js` in one release.

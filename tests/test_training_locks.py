@@ -78,19 +78,53 @@ class AdmissionTests(unittest.TestCase):
             training_policy.require_unlocked(configuration)
 
 
+IMAGE = "ghcr.io/example/local@sha256:" + "a" * 64
+
+
+def capabilities_with(*, ready=True, healthy=True):
+    """Call the real capabilities() with Local configured and the two workers answering."""
+    from backend.app.api.routes import training_monitor
+    settings = SimpleNamespace(training_control_enabled=True, cloud_training_enabled=True, local_training_image=IMAGE)
+    response = Mock()
+    response.json.return_value = {"local_training": healthy, "image": IMAGE}
+    client = Mock()
+    client.get.return_value = response
+    session = Mock()
+    session.return_value.__enter__ = Mock(return_value=client)
+    session.return_value.__exit__ = Mock(return_value=False)
+    with patch.object(training_monitor, "get_settings", return_value=settings), \
+            patch.object(training_policy, "local_ready", return_value=ready), \
+            patch("requests.Session", session):
+        return training_monitor.capabilities()
+
+
 class CapabilityTests(unittest.TestCase):
-    def test_capabilities_report_both_locks_without_asking_the_workers(self):
-        from backend.app.api.routes import training_monitor
-        settings = SimpleNamespace(training_control_enabled=True, cloud_training_enabled=True)
-        with patch.object(training_monitor, "get_settings", return_value=settings), \
-                patch.object(training_policy, "local_ready", return_value=True), \
-                patch("requests.Session") as session:
-            result = training_monitor.capabilities()
-        session.assert_not_called()
-        self.assertTrue(result["cloud_training"])
-        self.assertFalse(result["local_training"])
-        self.assertEqual(result["supported_backends"], ["kaggle"])
+    def test_locked_local_still_reports_verified_readiness_that_cd_checks(self):
+        # CD run 135 attempt 2 rolled back: roles_deploy.verify_local requires exactly this
+        # after promotion, and PR #39 had folded the admin lock into local_training.
+        result = capabilities_with()
+        self.assertIs(result["local_training"], True)
+        self.assertIn("local", result["supported_backends"])
+        self.assertIs(result["local_training_locked"], True)
         self.assertEqual(result["local_unavailable_reason"], training_policy.LOCAL_LOCKED_REASON)
+
+    def test_unready_local_is_reported_as_unready_and_still_locked(self):
+        result = capabilities_with(healthy=False)
+        self.assertIs(result["local_training"], False)
+        self.assertEqual(result["supported_backends"], ["kaggle"])
+        self.assertIs(result["local_training_locked"], True)
+        self.assertEqual(result["local_unavailable_reason"], training_policy.LOCAL_LOCKED_REASON)
+
+    def test_unlocked_local_has_no_reason_when_ready(self):
+        with patch.object(training_policy, "LOCAL_TRAINING_LOCKED", False):
+            result = capabilities_with()
+        self.assertIs(result["local_training"], True)
+        self.assertIs(result["local_training_locked"], False)
+        self.assertIsNone(result["local_unavailable_reason"])
+
+    def test_gpu_lock_is_reported(self):
+        result = capabilities_with()
+        self.assertTrue(result["cloud_training"])
         self.assertFalse(result["gpu_training"])
         self.assertEqual(result["gpu_unavailable_reason"], training_policy.GPU_LOCKED_REASON)
 

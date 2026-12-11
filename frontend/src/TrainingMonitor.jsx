@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { api } from "./api";
-import { GPU_TRAINING_LOCKED } from "./trainingConfiguration.js";
+import { GPU_TRAINING_LOCKED, localTrainingUsable } from "./trainingConfiguration.js";
 import { stages as labels, modelStatus, progressLabel, freshness, stopWaitNotice, queueWaitNotice, gpuFallbackNotices, monitorPollDelay, TRAINING_STARTED_EVENT } from "./trainingMonitorState";
 import AppDialog from "./AppDialog.jsx";
 
@@ -146,7 +146,7 @@ function RunCard({ run, timezone, onDismiss, snapshotAgeSeconds, capabilities })
           onClick={() => { setActionError(""); setAction("stop"); }}>{run.cancel_requested || stopRequested ? "Stopping…" : "Stop training"}</button>}
         {run.can_retry && <>
           {capabilities?.cloud_training && <button type="button" className="secondary" onClick={() => { setActionError(""); setAction("kaggle"); }}>Retry on Kaggle</button>}
-          {run.purpose !== "retrain" && capabilities?.local_training && <button type="button" className="secondary" onClick={() => { setActionError(""); setAction("local"); }}>{run.backend === "local" ? "Retry on Local" : "Train again on Local"}</button>}
+          {run.purpose !== "retrain" && localTrainingUsable(capabilities) && <button type="button" className="secondary" onClick={() => { setActionError(""); setAction("local"); }}>{run.backend === "local" ? "Retry on Local" : "Train again on Local"}</button>}
         </>}
         {run.state === "cancelled" && <button type="button" className="secondary" disabled={dismissing} onClick={dismiss}>Dismiss</button>}
       </div>

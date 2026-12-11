@@ -64,7 +64,8 @@ def main():
         elif path.endswith("/datasets"):
             body = {"items": [dataset]}
         elif path.endswith("/capabilities"):
-            body = {"cloud_training": True, "local_training": False, "supported_backends": ["kaggle"],
+            # Shape of the locked API: Local is verified (CD checks this) but locked for new runs.
+            body = {"cloud_training": True, "local_training": True, "local_training_locked": True, "supported_backends": ["kaggle", "local"],
                     "local_unavailable_reason": LOCAL_REASON, "gpu_training": False,
                     "gpu_unavailable_reason": "Kaggle GPU training is temporarily disabled. LSTM and GRU train on a Kaggle CPU."}
         elif path.endswith("/training-monitor"):

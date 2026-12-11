@@ -64,7 +64,8 @@ class DeliveryAccessTests(unittest.TestCase):
         # DirectoryInfo.SetAccessControl writes only the access list and works every time.
         text = SETUP.read_text(encoding="utf-8")
         function = text.split("function New-PrivateDirectory", 1)[1].split("\nfunction ", 1)[0]
-        self.assertNotIn("Set-Acl", function)
+        code = "\n".join(line for line in function.splitlines() if not line.strip().startswith("#"))
+        self.assertNotIn("Set-Acl", code)
         self.assertIn(".SetAccessControl($acl)", function)
 
 

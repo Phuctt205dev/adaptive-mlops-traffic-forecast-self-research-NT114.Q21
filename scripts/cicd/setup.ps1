@@ -81,7 +81,8 @@ function New-PrivateDirectory([string]$Directory) {
     $acl.SetAccessRuleProtection($true, $false)
     $rule = New-Object Security.AccessControl.FileSystemAccessRule($identity, 'FullControl', 'ContainerInherit,ObjectInherit', 'None', 'Allow')
     $acl.AddAccessRule($rule)
-    Set-Acl -LiteralPath $Directory -AclObject $acl
+    # Not Set-Acl: on an already-protected folder it fails with SeSecurityPrivilege (renewal, 11/12).
+    (Get-Item -LiteralPath $Directory).SetAccessControl($acl)
 }
 
 function Get-TokenExpiryUnix([string]$Token) {

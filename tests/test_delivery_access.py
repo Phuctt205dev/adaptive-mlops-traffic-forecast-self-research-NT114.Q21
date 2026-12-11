@@ -59,6 +59,14 @@ class DeliveryAccessTests(unittest.TestCase):
             self.assertIn(permission, checks)
         self.assertIn("kubeconfig.expiry.json", text)
 
+    def test_private_directory_acl_can_be_set_again(self):
+        # Set-Acl fails with SeSecurityPrivilege on an already-protected folder (renewal, 11/12);
+        # DirectoryInfo.SetAccessControl writes only the access list and works every time.
+        text = SETUP.read_text(encoding="utf-8")
+        function = text.split("function New-PrivateDirectory", 1)[1].split("\nfunction ", 1)[0]
+        self.assertNotIn("Set-Acl", function)
+        self.assertIn(".SetAccessControl($acl)", function)
+
 
 if __name__ == "__main__":
     unittest.main()

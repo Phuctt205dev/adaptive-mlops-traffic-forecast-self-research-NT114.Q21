@@ -1,0 +1,8 @@
+dataset,kind,file,start,end,rows,hours_in_span,duplicate_rows,hours_with_duplicates,max_rows_per_hour,hours_with_conflicting_traffic,missing_hours,gap_count,longest_gap_hours,missing_share,gaps 1–6 giờ,missing hours 1–6 giờ,gaps 7–24 giờ,missing hours 7–24 giờ,gaps 1–7 ngày,missing hours 1–7 ngày,gaps trên 7 ngày,missing hours trên 7 ngày
+Glasgow GD0801,thật,data/real/glasgow/TrafficVolumeData_Glasgow_GD0801_A_2019_2023.csv,2019-10-01 00:00:00,2023-09-30 23:00:00,33644,35064,0,0,1,0,1420,26,832,0.040497376226329,11,28,11,128,2,99,2,1165
+Glasgow GD1351,thật,data/real/glasgow/TrafficVolumeData_Glasgow_GD1351_R_2019_2023.csv,2019-10-01 00:00:00,2023-09-30 23:00:00,33643,35064,0,0,1,0,1421,26,832,0.04052589550536163,11,29,11,128,2,99,2,1165
+Glasgow GD1501,thật,data/real/glasgow/TrafficVolumeData_Glasgow_GD1501_A_2019_2023.csv,2019-10-01 00:00:00,2023-09-30 23:00:00,33643,35064,0,0,1,0,1421,26,832,0.04052589550536163,11,29,11,128,2,99,2,1165
+I-94 (bản dự án đã đổi định dạng),thật,data/real/i94-minneapolis/TrafficVolumeData_I94_Minneapolis_2012_2018.csv,2012-10-02 09:00:00,2018-09-30 23:00:00,40575,52551,0,0,1,0,11976,2588,7386,0.22789290403607923,2512,3048,65,742,9,558,2,7628
+I-94 gốc tải về,thật,data/raw/TrafficVolumeData_original_2012_2017.csv,2012-10-02 09:00:00,2017-05-17 23:00:00,33750,40527,5161,3638,6,0,11938,2564,7386,0.29456905273027856,2488,3010,65,742,9,558,2,7628
+Hà Nội,synthetic,data/synthetic/TrafficVolumeData_Hanoi_2026_2030_synthetic.csv,2026-01-01 00:00:00,2030-12-31 23:00:00,43824,43824,0,0,1,0,0,0,0,0.0,0,0,0,0,0,0,0,0
+Hồ Chí Minh,synthetic,data/synthetic/TrafficVolumeData_HCM_2015_2030_synthetic.csv,2015-01-01 00:00:00,2030-12-31 23:00:00,140256,140256,0,0,1,0,0,0,0,0.0,0,0,0,0,0,0,0,0

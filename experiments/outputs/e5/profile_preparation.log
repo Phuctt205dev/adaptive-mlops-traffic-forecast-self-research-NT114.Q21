@@ -1,0 +1,7 @@
+23:31:04 Hà Nội: start (43824 rows)
+23:31:14 Hà Nội: done in 10.1 s (profiler on) | aggregate_duplicate_hours 0.0 | insert_missing_hours 0.0 | impute_missing_hours 1.6 | round_to_source_format 0.0 | evaluate_target_imputation_quality 8.5 | rest_of_quality_report 0.0
+23:31:14 Glasgow GD0801: start (33644 rows)
+23:32:32 Glasgow GD0801: done in 78.1 s (profiler on) | aggregate_duplicate_hours 0.0 | insert_missing_hours 0.0 | impute_missing_hours 71.3 | round_to_source_format 0.0 | evaluate_target_imputation_quality 6.7 | rest_of_quality_report 0.0
+23:32:32 I-94 (bản dự án): start (40575 rows)
+23:45:08 I-94 (bản dự án): done in 755.2 s (profiler on) | aggregate_duplicate_hours 0.0 | insert_missing_hours 0.0 | impute_missing_hours 747.3 | round_to_source_format 0.0 | evaluate_target_imputation_quality 7.9 | rest_of_quality_report 0.0
+23:45:08 ALL DONE

@@ -1,0 +1,212 @@
+[
+  {
+    "dataset": "Hà Nội (đối chứng)",
+    "file": "data/synthetic/TrafficVolumeData_Hanoi_2026_2030_synthetic.csv",
+    "upload": {
+      "ok": true,
+      "rows": 43824,
+      "size_mb": 3.8
+    },
+    "tree": {
+      "ok": true,
+      "rows_used": 43824,
+      "duplicate_hours_kept": 0,
+      "rows_dropped_by_dropna": 0,
+      "train_val_test": [
+        30676,
+        6574,
+        6574
+      ]
+    },
+    "neural": {
+      "prepare": {
+        "ok": true,
+        "seconds": 6.7,
+        "hourly_rows": 43824,
+        "observed_hours": 43824,
+        "filled_hours": 0
+      },
+      "features": {
+        "ok": true,
+        "seconds": 0.4,
+        "rows": 43656
+      }
+    }
+  },
+  {
+    "dataset": "Glasgow GD0801",
+    "file": "data/real/glasgow/TrafficVolumeData_Glasgow_GD0801_A_2019_2023.csv",
+    "upload": {
+      "ok": true,
+      "rows": 33644,
+      "size_mb": 3.0
+    },
+    "tree": {
+      "ok": true,
+      "rows_used": 33644,
+      "duplicate_hours_kept": 0,
+      "rows_dropped_by_dropna": 0,
+      "train_val_test": [
+        23550,
+        5047,
+        5047
+      ]
+    },
+    "neural": {
+      "prepare": {
+        "ok": true,
+        "seconds": 35.1,
+        "hourly_rows": 35064,
+        "observed_hours": 33644,
+        "filled_hours": 1420
+      },
+      "features": {
+        "ok": true,
+        "seconds": 0.3,
+        "rows": 33476
+      }
+    }
+  },
+  {
+    "dataset": "Glasgow GD1351",
+    "file": "data/real/glasgow/TrafficVolumeData_Glasgow_GD1351_R_2019_2023.csv",
+    "upload": {
+      "ok": true,
+      "rows": 33643,
+      "size_mb": 3.0
+    },
+    "tree": {
+      "ok": true,
+      "rows_used": 33643,
+      "duplicate_hours_kept": 0,
+      "rows_dropped_by_dropna": 0,
+      "train_val_test": [
+        23550,
+        5047,
+        5046
+      ]
+    },
+    "neural": {
+      "prepare": {
+        "ok": true,
+        "seconds": 37.3,
+        "hourly_rows": 35064,
+        "observed_hours": 33643,
+        "filled_hours": 1421
+      },
+      "features": {
+        "ok": true,
+        "seconds": 0.3,
+        "rows": 33475
+      }
+    }
+  },
+  {
+    "dataset": "Glasgow GD1501",
+    "file": "data/real/glasgow/TrafficVolumeData_Glasgow_GD1501_A_2019_2023.csv",
+    "upload": {
+      "ok": true,
+      "rows": 33643,
+      "size_mb": 3.0
+    },
+    "tree": {
+      "ok": true,
+      "rows_used": 33643,
+      "duplicate_hours_kept": 0,
+      "rows_dropped_by_dropna": 0,
+      "train_val_test": [
+        23550,
+        5047,
+        5046
+      ]
+    },
+    "neural": {
+      "prepare": {
+        "ok": true,
+        "seconds": 35.5,
+        "hourly_rows": 35064,
+        "observed_hours": 33643,
+        "filled_hours": 1421
+      },
+      "features": {
+        "ok": true,
+        "seconds": 0.3,
+        "rows": 33475
+      }
+    }
+  },
+  {
+    "dataset": "I-94 (bản dự án đã đổi định dạng)",
+    "file": "data/real/i94-minneapolis/TrafficVolumeData_I94_Minneapolis_2012_2018.csv",
+    "upload": {
+      "ok": true,
+      "rows": 40575,
+      "size_mb": 3.4
+    },
+    "tree": {
+      "ok": true,
+      "rows_used": 40575,
+      "duplicate_hours_kept": 0,
+      "rows_dropped_by_dropna": 0,
+      "train_val_test": [
+        28402,
+        6087,
+        6086
+      ]
+    },
+    "neural": {
+      "prepare": {
+        "ok": true,
+        "seconds": 298.9,
+        "hourly_rows": 52551,
+        "observed_hours": 40575,
+        "filled_hours": 11976
+      },
+      "features": {
+        "ok": false,
+        "error_type": "TypeError",
+        "code": null,
+        "message": "cannot safely cast non-equivalent object to int64",
+        "where": "integer.py:69"
+      }
+    }
+  },
+  {
+    "dataset": "I-94 gốc tải về",
+    "file": "data/raw/TrafficVolumeData_original_2012_2017.csv",
+    "upload": {
+      "ok": false,
+      "error_type": "ApplicationError",
+      "code": "dataset_timestamp_duplicate",
+      "message": "Dataset contains duplicate date_time values.",
+      "where": "backend\\app\\services\\datasets.py:245"
+    },
+    "tree": {
+      "ok": true,
+      "rows_used": 33750,
+      "duplicate_hours_kept": 5161,
+      "rows_dropped_by_dropna": 0,
+      "train_val_test": [
+        23625,
+        5063,
+        5062
+      ]
+    },
+    "neural": {
+      "prepare": {
+        "ok": true,
+        "seconds": 319.1,
+        "hourly_rows": 40527,
+        "observed_hours": 28589,
+        "filled_hours": 11938
+      },
+      "features": {
+        "ok": false,
+        "error_type": "TypeError",
+        "code": null,
+        "message": "cannot safely cast non-equivalent object to int64",
+        "where": "integer.py:69"
+      }
+    }
+  }
+]

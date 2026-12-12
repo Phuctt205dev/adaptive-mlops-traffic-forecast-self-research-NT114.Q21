@@ -1,0 +1,82 @@
+22:39:12 glasgow_gd0801 prepared in 34.6 s
+glasgow_gd0801 features OK
+22:44:29 i94_project prepared in 317.0 s
+i94_project features FAILED
+Traceback (most recent call last):
+  File "D:\You Are Here\HK_VI\DoAnChuyenNganh\Thực hiện đồ án\python installer\python311_position\Lib\site-packages\pandas\core\arrays\integer.py", line 63, in _safe_cast
+    return values.astype(dtype, casting="safe", copy=copy)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: Cannot cast array data from dtype('O') to dtype('int64') according to the rule 'safe'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "D:\You Are Here\HK_VI\DoAnChuyenNganh\Thực hiện đồ án\python installer\python311_position\Lib\site-packages\pandas\core\internals\blocks.py", line 1905, in fillna
+    new_values = self.values.fillna(value=value, limit=limit, copy=copy)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\You Are Here\HK_VI\DoAnChuyenNganh\Thực hiện đồ án\python installer\python311_position\Lib\site-packages\pandas\core\arrays\masked.py", line 326, in fillna
+    new_values[mask] = value
+    ~~~~~~~~~~^^^^^^
+  File "D:\You Are Here\HK_VI\DoAnChuyenNganh\Thực hiện đồ án\python installer\python311_position\Lib\site-packages\pandas\core\arrays\masked.py", line 382, in __setitem__
+    value, mask = self._coerce_to_array(value, dtype=self.dtype)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\You Are Here\HK_VI\DoAnChuyenNganh\Thực hiện đồ án\python installer\python311_position\Lib\site-packages\pandas\core\arrays\numeric.py", line 293, in _coerce_to_array
+    values, mask = _coerce_to_data_and_mask(value, dtype, copy, dtype_cls)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\You Are Here\HK_VI\DoAnChuyenNganh\Thực hiện đồ án\python installer\python311_position\Lib\site-packages\pandas\core\arrays\numeric.py", line 248, in _coerce_to_data_and_mask
+    values = dtype_cls._safe_cast(values, dtype, copy=False)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\You Are Here\HK_VI\DoAnChuyenNganh\Thực hiện đồ án\python installer\python311_position\Lib\site-packages\pandas\core\arrays\integer.py", line 69, in _safe_cast
+    raise TypeError(
+TypeError: cannot safely cast non-equivalent object to int64
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "D:\You Are Here\HK_VI\DoAnChuyenNganh\Thực hiện đồ án\python installer\python311_position\Lib\site-packages\pandas\core\arrays\integer.py", line 63, in _safe_cast
+    return values.astype(dtype, casting="safe", copy=copy)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: Cannot cast array data from dtype('O') to dtype('int64') according to the rule 'safe'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "D:\You Are Here\HK_VII\KLTN\Project\main_project\experiments\scripts\e5_prepare_cache.py", line 34, in <module>
+    create_time_series_features(hourly, audit)
+  File "D:\You Are Here\HK_VII\KLTN\Project\main_project\src\time_series_features.py", line 275, in create_time_series_features
+    featured = add_target_history_features(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\You Are Here\HK_VII\KLTN\Project\main_project\src\time_series_features.py", line 181, in add_target_history_features
+    causal_target = build_causal_target_series(result)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\You Are Here\HK_VII\KLTN\Project\main_project\src\time_series_features.py", line 37, in build_causal_target_series
+    causal_target = causal_target.fillna(
+                    ^^^^^^^^^^^^^^^^^^^^^
+  File "D:\You Are Here\HK_VI\DoAnChuyenNganh\Thực hiện đồ án\python installer\python311_position\Lib\site-packages\pandas\core\generic.py", line 7086, in fillna
+    new_data = self._mgr.fillna(value=value, limit=limit, inplace=inplace)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\You Are Here\HK_VI\DoAnChuyenNganh\Thực hiện đồ án\python installer\python311_position\Lib\site-packages\pandas\core\internals\managers.py", line 458, in fillna
+    return self.apply(
+           ^^^^^^^^^^^
+  File "D:\You Are Here\HK_VI\DoAnChuyenNganh\Thực hiện đồ án\python installer\python311_position\Lib\site-packages\pandas\core\internals\managers.py", line 442, in apply
+    applied = getattr(b, f)(**kwargs)
+              ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\You Are Here\HK_VI\DoAnChuyenNganh\Thực hiện đồ án\python installer\python311_position\Lib\site-packages\pandas\core\internals\blocks.py", line 1909, in fillna
+    new_values = self.values.fillna(value=value, limit=limit)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\You Are Here\HK_VI\DoAnChuyenNganh\Thực hiện đồ án\python installer\python311_position\Lib\site-packages\pandas\core\arrays\masked.py", line 326, in fillna
+    new_values[mask] = value
+    ~~~~~~~~~~^^^^^^
+  File "D:\You Are Here\HK_VI\DoAnChuyenNganh\Thực hiện đồ án\python installer\python311_position\Lib\site-packages\pandas\core\arrays\masked.py", line 382, in __setitem__
+    value, mask = self._coerce_to_array(value, dtype=self.dtype)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\You Are Here\HK_VI\DoAnChuyenNganh\Thực hiện đồ án\python installer\python311_position\Lib\site-packages\pandas\core\arrays\numeric.py", line 293, in _coerce_to_array
+    values, mask = _coerce_to_data_and_mask(value, dtype, copy, dtype_cls)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\You Are Here\HK_VI\DoAnChuyenNganh\Thực hiện đồ án\python installer\python311_position\Lib\site-packages\pandas\core\arrays\numeric.py", line 248, in _coerce_to_data_and_mask
+    values = dtype_cls._safe_cast(values, dtype, copy=False)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\You Are Here\HK_VI\DoAnChuyenNganh\Thực hiện đồ án\python installer\python311_position\Lib\site-packages\pandas\core\arrays\integer.py", line 69, in _safe_cast
+    raise TypeError(
+TypeError: cannot safely cast non-equivalent object to int64
+ALL DONE

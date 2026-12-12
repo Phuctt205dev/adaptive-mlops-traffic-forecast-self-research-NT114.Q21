@@ -1,0 +1,69 @@
+dataset,function,line,calls,cumulative_seconds
+Hà Nội,validate_input_columns,84,1,0.0
+Hà Nội,build_quality_report,816,1,8.47
+Hà Nội,insert_missing_hours,155,1,0.01
+Hà Nội,aggregate_duplicate_hours,107,1,0.03
+Hà Nội,evaluate_target_imputation_quality,724,1,8.46
+Hà Nội,_seasonal_candidates,250,500,3.59
+Hà Nội,_estimate_target,403,500,4.89
+Hà Nội,impute_missing_hours,598,1,1.55
+Hà Nội,_fill_holiday_from_observed_dates,580,1,0.88
+Hà Nội,_build_seasonal_candidate_cache,197,1,0.66
+Hà Nội,_weighted_average,191,500,0.38
+Hà Nội,<dictcomp>,231,1,0.52
+Hà Nội,round_to_source_format,706,1,0.01
+Hà Nội,most_common_value,99,1826,0.72
+Hà Nội,<dictcomp>,114,1,0.0
+Hà Nội,<listcomp>,86,1,0.0
+Hà Nội,<dictcomp>,204,1,0.01
+Hà Nội,<dictcomp>,849,1,0.0
+Hà Nội,<dictcomp>,211,1,0.04
+Hà Nội,<dictcomp>,139,1,0.0
+Hà Nội,<dictcomp>,221,1,0.07
+Glasgow GD0801,validate_input_columns,84,1,0.0
+Glasgow GD0801,build_quality_report,816,1,6.69
+Glasgow GD0801,insert_missing_hours,155,1,0.01
+Glasgow GD0801,aggregate_duplicate_hours,107,1,0.03
+Glasgow GD0801,evaluate_target_imputation_quality,724,1,6.68
+Glasgow GD0801,_seasonal_candidates,250,17260,34.55
+Glasgow GD0801,_estimate_target,403,1920,9.6
+Glasgow GD0801,impute_missing_hours,598,1,71.32
+Glasgow GD0801,_estimate_weather_pair,515,1420,8.05
+Glasgow GD0801,_fill_holiday_from_observed_dates,580,1,0.76
+Glasgow GD0801,_estimate_numeric_from_seasonality,343,13920,54.22
+Glasgow GD0801,_build_seasonal_candidate_cache,197,1,0.64
+Glasgow GD0801,_weighted_average,191,15840,9.66
+Glasgow GD0801,<dictcomp>,231,1,0.5
+Glasgow GD0801,round_to_source_format,706,1,0.01
+Glasgow GD0801,most_common_value,99,1411,0.62
+Glasgow GD0801,<dictcomp>,114,1,0.0
+Glasgow GD0801,<listcomp>,86,1,0.0
+Glasgow GD0801,<dictcomp>,204,1,0.01
+Glasgow GD0801,<dictcomp>,849,1,0.0
+Glasgow GD0801,<dictcomp>,211,1,0.04
+Glasgow GD0801,<dictcomp>,139,1,0.0
+Glasgow GD0801,<dictcomp>,221,1,0.07
+I-94 (bản dự án),validate_input_columns,84,1,0.0
+I-94 (bản dự án),build_quality_report,816,1,7.88
+I-94 (bản dự án),insert_missing_hours,155,1,0.01
+I-94 (bản dự án),aggregate_duplicate_hours,107,1,0.03
+I-94 (bản dự án),evaluate_target_imputation_quality,724,1,7.86
+I-94 (bản dự án),_seasonal_candidates,250,191492,154.3
+I-94 (bản dự án),_estimate_target,403,12476,74.88
+I-94 (bản dự án),_climatology_candidates,298,71726,128.37
+I-94 (bản dự án),impute_missing_hours,598,1,747.29
+I-94 (bản dự án),_estimate_weather_pair,515,11976,85.75
+I-94 (bản dự án),_fill_holiday_from_observed_dates,580,1,0.89
+I-94 (bản dự án),_estimate_numeric_from_seasonality,343,89280,567.34
+I-94 (bản dự án),_build_seasonal_candidate_cache,197,1,0.59
+I-94 (bản dự án),_weighted_average,191,101756,68.15
+I-94 (bản dự án),<dictcomp>,231,1,0.46
+I-94 (bản dự án),round_to_source_format,706,1,0.02
+I-94 (bản dự án),most_common_value,99,1860,0.72
+I-94 (bản dự án),<dictcomp>,114,1,0.0
+I-94 (bản dự án),<listcomp>,86,1,0.0
+I-94 (bản dự án),<dictcomp>,204,1,0.01
+I-94 (bản dự án),<dictcomp>,849,1,0.0
+I-94 (bản dự án),<dictcomp>,211,1,0.04
+I-94 (bản dự án),<dictcomp>,139,1,0.0
+I-94 (bản dự án),<dictcomp>,221,1,0.06

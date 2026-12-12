@@ -1,0 +1,41 @@
+23:19:52 Glasgow GD0801 | block   1 h | seed 11 | causal MAE 32
+23:19:55 Glasgow GD0801 | block   1 h | seed 22 | causal MAE 31
+23:19:59 Glasgow GD0801 | block   1 h | seed 33 | causal MAE 34
+23:20:03 Glasgow GD0801 | block   1 h | seed 44 | causal MAE 31
+23:20:06 Glasgow GD0801 | block   1 h | seed 55 | causal MAE 33
+23:20:08 Glasgow GD0801 | block   6 h | seed 11 | causal MAE 34
+23:20:09 Glasgow GD0801 | block   6 h | seed 22 | causal MAE 33
+23:20:11 Glasgow GD0801 | block   6 h | seed 33 | causal MAE 36
+23:20:12 Glasgow GD0801 | block   6 h | seed 44 | causal MAE 30
+23:20:14 Glasgow GD0801 | block   6 h | seed 55 | causal MAE 33
+23:20:15 Glasgow GD0801 | block  24 h | seed 11 | causal MAE 31
+23:20:15 Glasgow GD0801 | block  24 h | seed 22 | causal MAE 24
+23:20:16 Glasgow GD0801 | block  24 h | seed 33 | causal MAE 27
+23:20:17 Glasgow GD0801 | block  24 h | seed 44 | causal MAE 36
+23:20:17 Glasgow GD0801 | block  24 h | seed 55 | causal MAE 29
+23:20:18 Glasgow GD0801 | block 168 h | seed 11 | causal MAE 43
+23:20:18 Glasgow GD0801 | block 168 h | seed 22 | causal MAE 36
+23:20:18 Glasgow GD0801 | block 168 h | seed 33 | causal MAE 33
+23:20:19 Glasgow GD0801 | block 168 h | seed 44 | causal MAE 40
+23:20:19 Glasgow GD0801 | block 168 h | seed 55 | causal MAE 37
+23:20:23 I-94 (bản dự án) | block   1 h | seed 11 | causal MAE 354
+23:20:28 I-94 (bản dự án) | block   1 h | seed 22 | causal MAE 346
+23:20:32 I-94 (bản dự án) | block   1 h | seed 33 | causal MAE 345
+23:20:36 I-94 (bản dự án) | block   1 h | seed 44 | causal MAE 361
+23:20:41 I-94 (bản dự án) | block   1 h | seed 55 | causal MAE 365
+23:20:42 I-94 (bản dự án) | block   6 h | seed 11 | causal MAE 393
+23:20:44 I-94 (bản dự án) | block   6 h | seed 22 | causal MAE 330
+23:20:46 I-94 (bản dự án) | block   6 h | seed 33 | causal MAE 292
+23:20:47 I-94 (bản dự án) | block   6 h | seed 44 | causal MAE 287
+23:20:49 I-94 (bản dự án) | block   6 h | seed 55 | causal MAE 251
+23:20:50 I-94 (bản dự án) | block  24 h | seed 11 | causal MAE 460
+23:20:51 I-94 (bản dự án) | block  24 h | seed 22 | causal MAE 415
+23:20:52 I-94 (bản dự án) | block  24 h | seed 33 | causal MAE 360
+23:20:53 I-94 (bản dự án) | block  24 h | seed 44 | causal MAE 320
+23:20:54 I-94 (bản dự án) | block  24 h | seed 55 | causal MAE 330
+23:20:54 I-94 (bản dự án) | block 168 h | seed 11 | causal MAE 307
+23:20:54 I-94 (bản dự án) | block 168 h | seed 22 | causal MAE 300
+23:20:55 I-94 (bản dự án) | block 168 h | seed 33 | causal MAE 311
+23:20:55 I-94 (bản dự án) | block 168 h | seed 44 | causal MAE 350
+23:20:56 I-94 (bản dự án) | block 168 h | seed 55 | causal MAE 282
+23:20:56 ALL DONE

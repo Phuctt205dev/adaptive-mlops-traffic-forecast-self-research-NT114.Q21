@@ -10,7 +10,11 @@ import ConfirmDialog from "./ConfirmDialog.jsx";
 import CleanupDialog from "./CleanupDialog.jsx";
 import { readPendingCleanup } from "./cleanupProgress.js";
 import { pages, rememberedPage, rememberPage } from "./pageNavigation.js";
-import { GPU_TRAINING_LOCKED, localTrainingUsable, normalizeTrainingConfiguration } from "./trainingConfiguration.js";
+import {
+  GPU_TRAINING_LOCKED, defaultTrainingWindow, localTrainingUsable, normalizeTrainingConfiguration,
+  trainingDateLimits, trainingWindowProblem,
+} from "./trainingConfiguration.js";
+import DatasetCheckReport from "./DatasetCheckReport.jsx";
 import {
   decisionNote, driftStatusClass, driftStatusText, historyRetrainText, historyTrafficText,
   retrainReasonText, scheduleText, skipReasonText, trafficChange,
@@ -105,26 +109,6 @@ function currentForecastStart(window) {
   const now = new Date();
   now.setMinutes(0, 0, 0);
   return clampDate(now, window.production_start_at, window.production_end_at);
-}
-
-function trainingWindowForDateRange(startAt, endAt) {
-  if (!startAt || !endAt) return null;
-  const start = new Date(startAt);
-  const end = new Date(endAt);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const trainEndLimit = new Date(today.getTime() - 24 * 60 * 60 * 1000);
-  const effectiveEnd = end > trainEndLimit ? trainEndLimit : end;
-  const durationMs = effectiveEnd.getTime() - start.getTime();
-  if (!Number.isFinite(durationMs) || durationMs <= 0) return null;
-  return {
-    train_start_date: toDateOnly(start),
-    train_end_date: toDateOnly(effectiveEnd),
-  };
-}
-
-function trainingWindowForDataset(dataset) {
-  return trainingWindowForDateRange(dataset?.start_at, dataset?.end_at);
 }
 
 function mapPreviewUrl(latitude, longitude) {
@@ -863,6 +847,10 @@ function DatasetManager({ selectedRegion, datasets, datasetsLoading = false, ref
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("info");
   const [uploading, setUploading] = useState(false);
+  // Rule U1: "Check" first (nothing is stored), "Save dataset" only after a passing check.
+  const [checking, setChecking] = useState(false);
+  const [checkResult, setCheckResult] = useState(null);
+  const [sendProgress, setSendProgress] = useState(null);
   const [activeTraining, setActiveTraining] = useState(null);
   const [trainingDataset, setTrainingDataset] = useState(null);
   const trainingDefaultsKey = useRef("");
@@ -890,7 +878,7 @@ function DatasetManager({ selectedRegion, datasets, datasetsLoading = false, ref
     const key = `${selectedRegion?.id}:${latestValidDataset?.id}`;
     if (trainingDefaultsKey.current === key) return;
     trainingDefaultsKey.current = key;
-    const window = trainingWindowForDataset(latestValidDataset);
+    const window = defaultTrainingWindow(latestValidDataset);
     setTrainForm((current) => ({
       ...current,
       ...(window || { train_start_date: "", train_end_date: "" }),
@@ -929,6 +917,8 @@ function DatasetManager({ selectedRegion, datasets, datasetsLoading = false, ref
 
   function chooseFile(nextFile) {
     setMessage("");
+    setCheckResult(null);
+    setSendProgress(null);
     if (!nextFile) {
       setFile(null);
       return;
@@ -940,28 +930,6 @@ function DatasetManager({ selectedRegion, datasets, datasetsLoading = false, ref
       return;
     }
     setFile(nextFile);
-    updateTrainingWindowFromFile(nextFile);
-  }
-
-  async function updateTrainingWindowFromFile(nextFile) {
-    try {
-      const text = await nextFile.text();
-      const lines = text.split(/\r?\n/).filter((line) => line.trim());
-      if (lines.length < 2) return;
-      const headers = lines[0].split(",").map((header) => header.trim());
-      const dateIndex = headers.indexOf("date_time");
-      if (dateIndex < 0) return;
-      const firstDate = lines[1].split(",")[dateIndex];
-      const lastDate = lines[lines.length - 1].split(",")[dateIndex];
-      const window = trainingWindowForDateRange(firstDate, lastDate);
-      if (!window) return;
-      setTrainForm((current) => ({
-        ...current,
-        ...window,
-      }));
-    } catch {
-      // Backend validation remains authoritative after upload.
-    }
   }
 
   function handleDrag(event, active) {
@@ -975,30 +943,53 @@ function DatasetManager({ selectedRegion, datasets, datasetsLoading = false, ref
     chooseFile(event.dataTransfer.files?.[0] || null);
   }
 
-  async function upload(event) {
-    event.preventDefault();
-    if (!selectedRegion || !file) return;
+  async function checkFile() {
+    setMessage("");
+    setCheckResult(null);
+    setChecking(true);
+    setSendProgress(0);
+    try {
+      const result = await api.checkDataset(selectedRegion.id, file, setSendProgress);
+      setCheckResult(result);
+      const report = result.quality_report || {};
+      const window = result.can_save ? defaultTrainingWindow({ start_at: report.start, end_at: report.end }) : null;
+      if (window) setTrainForm((current) => ({ ...current, ...window }));
+    } catch (err) {
+      setMessageType("error");
+      setMessage(err.message);
+    } finally {
+      setChecking(false);
+      setSendProgress(null);
+    }
+  }
+
+  async function saveFile() {
     setMessage("");
     setUploading(true);
+    setSendProgress(0);
     try {
-      const result = await api.uploadDataset(selectedRegion.id, file);
-      const window = trainingWindowForDataset(result.dataset);
-      if (window) {
-        setTrainForm((current) => ({
-          ...current,
-          ...window,
-        }));
-      }
+      const result = await api.uploadDataset(selectedRegion.id, file, setSendProgress);
+      const window = defaultTrainingWindow(result.dataset);
+      if (window) setTrainForm((current) => ({ ...current, ...window }));
       await refreshDatasets();
       setMessageType("success");
-      setMessage(`Uploaded ${result.dataset.original_filename}: ${result.dataset.status}`);
+      setMessage(`Saved ${result.dataset.original_filename}: ${Number(result.dataset.row_count || 0).toLocaleString("en-US")} hourly rows.`);
       setFile(null);
+      setCheckResult(null);
     } catch (err) {
       setMessageType("error");
       setMessage(err.message);
     } finally {
       setUploading(false);
+      setSendProgress(null);
     }
+  }
+
+  async function upload(event) {
+    event.preventDefault();
+    if (!selectedRegion || !file || checking || uploading) return;
+    if (checkResult?.can_save) await saveFile();
+    else await checkFile();
   }
 
   async function train(dataset, selectedModels = defaultTrainingModels, trainingConfigOverride = null) {
@@ -1058,8 +1049,8 @@ function DatasetManager({ selectedRegion, datasets, datasetsLoading = false, ref
                   : "or click to browse a training CSV file"}
               </span>
               <small>
-                Required schema follows traffic-training-csv/v1. The backend will
-                validate rows, dates and quality before training.
+                Required schema follows traffic-training-csv/v1. Check the file first:
+                nothing is stored until you save it.
               </small>
             </label>
             {file && (
@@ -1073,8 +1064,15 @@ function DatasetManager({ selectedRegion, datasets, datasetsLoading = false, ref
                 </button>
               </div>
             )}
-            <button disabled={!selectedRegion || !file || uploading}>
-              {uploading ? "Uploading..." : "Upload and validate"}
+            {sendProgress !== null && (
+              <div className="dataset-send-progress" role="status">
+                <progress max="100" value={sendProgress} aria-label="File sent" />
+                <span>{sendProgress < 100 ? `Sending file… ${sendProgress}%` : checking ? "Checking the file…" : "Saving and preparing the dataset… a large file with many gaps can take up to two minutes."}</span>
+              </div>
+            )}
+            <DatasetCheckReport result={checkResult} />
+            <button disabled={!selectedRegion || !file || checking || uploading || (checkResult && !checkResult.can_save)}>
+              {checking ? "Checking..." : uploading ? "Saving..." : checkResult?.can_save ? "Save dataset" : "Check file"}
             </button>
           </form>
           {message && <div className={`alert alert-${messageType}`}>{message}</div>}
@@ -1100,7 +1098,8 @@ function DatasetManager({ selectedRegion, datasets, datasetsLoading = false, ref
             </div>
           )}
         </Card>
-        <TrainingConfiguration value={trainForm} onChange={setTrainForm} />
+        <TrainingConfiguration value={trainForm} onChange={setTrainForm}
+          limits={trainingDateLimits(datasets.find((dataset) => dataset.status === "valid"))} />
       </div>
       <Card title="Datasets">
         <Table
@@ -1119,6 +1118,7 @@ function DatasetManager({ selectedRegion, datasets, datasetsLoading = false, ref
         <TrainModelModal
           dataset={trainingDataset}
           trainForm={trainForm}
+          checkWindow
           onClose={() => setTrainingDataset(null)}
           onSubmit={async (dataset, selectedModels, modalTrainForm) => {
             await train(dataset, selectedModels, modalTrainForm);
@@ -1138,6 +1138,7 @@ function TrainModelModal({
   eyebrow = "Training",
   submitVerb = "Train",
   allowLocal = true,
+  checkWindow = false,
   onClose,
   onSubmit,
 }) {
@@ -1150,6 +1151,8 @@ function TrainModelModal({
   const [requestId] = useState(() => crypto.randomUUID());
   const cloudAvailable = capabilities?.cloud_training;
   const backendAvailable = backend === "local" ? localTrainingUsable(capabilities) : capabilities?.cloud_training === true;
+  // A retrain keeps the window the system chose; a manual run follows the 60/30-day rules.
+  const windowProblem = checkWindow ? trainingWindowProblem(trainForm, dataset) : "";
 
   useEffect(() => {
     const controller = new AbortController();
@@ -1174,6 +1177,10 @@ function TrainModelModal({
     setError("");
     if (!selectedModels.length) {
       setError("Select at least one model.");
+      return;
+    }
+    if (windowProblem) {
+      setError(windowProblem);
       return;
     }
     if (!backendAvailable) {
@@ -1233,6 +1240,7 @@ function TrainModelModal({
         <div className="train-modal-dataset">
           <strong>{dataset.original_filename}</strong>
           <span>Training window: {trainForm.train_start_date || "-"} - {trainForm.train_end_date || "-"}</span>
+          {windowProblem && <span className="train-window-problem" role="alert">{windowProblem} Change the dates in Training configuration.</span>}
         </div>
 
         <div className="model-picker">
@@ -1276,7 +1284,7 @@ function TrainModelModal({
         </p>
 
         {error && <div className="alert alert-error">{error}</div>}
-        <button disabled={submitting || !selectedModels.length || !backendAvailable}>
+        <button disabled={submitting || !selectedModels.length || !backendAvailable || Boolean(windowProblem)}>
           {submitting ? "Triggering..." : `${submitVerb} ${selectedModels.length} model${selectedModels.length > 1 ? "s" : ""} on ${backend === "local" ? "Local" : "Kaggle"}`}
         </button>
       </form>

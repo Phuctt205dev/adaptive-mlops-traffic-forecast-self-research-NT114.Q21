@@ -26,7 +26,6 @@ class Settings(BaseSettings):
     dataset_bucket: str = "traffic-datasets"
     dataset_contract_version: str = "traffic-training-csv/v1"
     dataset_max_upload_bytes: int = 100 * 1024 * 1024
-    dataset_min_rows: int = 4380
     airflow_api_url: str = "http://localhost:8080/api/v1"
     airflow_admin_username: str = "admin"
     airflow_admin_password: str = "admin"

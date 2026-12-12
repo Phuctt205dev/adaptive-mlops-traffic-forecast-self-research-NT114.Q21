@@ -26,6 +26,8 @@ class RetrainDispatchTests(unittest.TestCase):
 
     def test_manual_retrain_builds_trusted_configuration_but_first_train_does_not_select(self):
         self.db.get.return_value = self.region
+        # A first train is checked against rules T1/T2, so the dataset has data around its window.
+        data = pd.DataFrame({"date_time": pd.date_range("2024-12-01", "2026-03-01", freq="h")})
         for retrain in (False, True):
             payload = TrainingRunCreate(train_start_date="2025-01-01", train_end_date="2026-01-01",
                        training_backend="kaggle", trigger_source="feature_drift" if retrain else None,
@@ -33,7 +35,7 @@ class RetrainDispatchTests(unittest.TestCase):
             with self.subTest(retrain=retrain), patch.object(datasets, "get_settings", return_value=self.settings), \
                     patch.object(datasets.dataset_service, "get_dataset_or_404", return_value=self.dataset), \
                     patch.object(drift, "_active_context", return_value=(self.model, self.source, self.dataset)), \
-                    patch.object(drift, "_download_dataset_frame", return_value=pd.DataFrame()), \
+                    patch.object(drift, "_download_dataset_frame", return_value=data), \
                     patch("backend.app.services.retrain_selection.prepare_retrain_selection", return_value={"enabled": True}) as selection, \
                     patch.object(datasets.model_registry, "create_queued_training_run", return_value=self.queued) as create, \
                     patch.object(datasets.airflow_client, "trigger_dag", return_value={}) as trigger, \

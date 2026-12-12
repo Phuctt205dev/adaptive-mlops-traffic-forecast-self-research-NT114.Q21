@@ -76,6 +76,33 @@ export async function apiRequest(path, options = {}) {
   return parseResponse(response);
 }
 
+// fetch cannot report upload progress, so a file upload uses XMLHttpRequest with the same
+// headers and error handling as apiRequest. onProgress gets 0-100 while the file is sent.
+export function uploadFile(path, file, onProgress) {
+  return new Promise((resolve, reject) => {
+    const body = new FormData();
+    body.append("file", file);
+    const request = new XMLHttpRequest();
+    request.open("POST", `${API_BASE_URL}${path}`);
+    const token = getStoredToken();
+    if (IS_NGROK_API) request.setRequestHeader("ngrok-skip-browser-warning", "true");
+    if (token) request.setRequestHeader("Authorization", `Bearer ${token}`);
+    request.upload.onprogress = (event) => {
+      if (event.lengthComputable && onProgress) onProgress(Math.round((event.loaded / event.total) * 100));
+    };
+    request.onerror = () => reject(new ApiError("The file could not be sent. Check the connection and try again.", 0, null));
+    request.onload = () => {
+      const response = {
+        ok: request.status >= 200 && request.status < 300,
+        status: request.status,
+        text: async () => request.responseText,
+      };
+      parseResponse(response).then(resolve, reject);
+    };
+    request.send(body);
+  });
+}
+
 export const api = {
   login: (email, password) =>
     apiRequest("/auth/login", {
@@ -129,14 +156,10 @@ export const api = {
   datasets: (regionId) =>
     apiRequest(`/admin/regions/${regionId}/datasets?page_size=100`),
   dataset: (datasetId) => apiRequest(`/admin/datasets/${datasetId}`),
-  uploadDataset: (regionId, file) => {
-    const body = new FormData();
-    body.append("file", file);
-    return apiRequest(`/admin/regions/${regionId}/datasets`, {
-      method: "POST",
-      body,
-    });
-  },
+  checkDataset: (regionId, file, onProgress) =>
+    uploadFile(`/admin/regions/${regionId}/datasets/check`, file, onProgress),
+  uploadDataset: (regionId, file, onProgress) =>
+    uploadFile(`/admin/regions/${regionId}/datasets`, file, onProgress),
   trainDataset: (datasetId, payload) =>
     apiRequest(`/admin/datasets/${datasetId}/training-runs`, {
       method: "POST",

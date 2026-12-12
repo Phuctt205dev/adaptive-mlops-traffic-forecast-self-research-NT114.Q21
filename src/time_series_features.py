@@ -34,12 +34,17 @@ def build_causal_target_series(dataframe):
     causal_target = observed_target.copy()
     causal_target = causal_target.fillna(observed_target.shift(168))
     causal_target = causal_target.fillna(observed_target.shift(24))
-    causal_target = causal_target.fillna(
-        observed_target
-        .shift(1)
-        .rolling(window=168, min_periods=1)
-        .median()
-    )
+    if causal_target.isna().any():
+        # The 168-hour median can be fractional (e.g. 2.5), which an integer
+        # target column cannot hold (rule P1, E5 step 5.2). Only series that
+        # reach this step become float; complete series keep their type.
+        causal_target = causal_target.astype("float64").fillna(
+            observed_target
+            .astype("float64")
+            .shift(1)
+            .rolling(window=168, min_periods=1)
+            .median()
+        )
     causal_target = causal_target.ffill()
 
     if causal_target.isna().any():

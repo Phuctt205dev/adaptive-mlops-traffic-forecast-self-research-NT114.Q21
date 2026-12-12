@@ -14,6 +14,8 @@ from backend.app.core.errors import register_exception_handlers
 from backend.app.db.models import Base, Dataset, DatasetStatus, Region, TrainingRun, TrainingRunStatus, User, UserRole
 from backend.app.db.session import get_db
 from backend.app.db.training_execution import TrainingExecution
+from backend.app.services import dataset_quality
+import pandas as pd
 
 
 class TrainingSubmissionTests(unittest.TestCase):
@@ -41,6 +43,11 @@ class TrainingSubmissionTests(unittest.TestCase):
         self.payload = {"request_id": str(uuid.uuid4()), "training_backend": "kaggle",
                         "train_start_date": "2026-01-01", "train_end_date": "2026-11-01"}
         self.url = f"/api/v1/admin/datasets/{self.dataset.id}/training-runs"
+        # Rules T1/T2 (13/12/2026) read the dataset: hourly data around the window used here.
+        data = pd.DataFrame({"date_time": pd.date_range("2025-12-01", "2027-01-31", freq="h")})
+        loader = patch.object(dataset_quality, "_load_dataset_frame", return_value=data)
+        loader.start()
+        self.addCleanup(loader.stop)
 
     def test_lost_success_response_can_be_retried_without_another_dispatch(self):
         with patch.object(datasets, "get_settings", return_value=self.settings), \

@@ -340,62 +340,125 @@ def _climatology_candidates(
     return candidates
 
 
+class _CandidateLookup:
+    """
+    Giữ các mốc lân cận của một giờ thiếu để mọi cột dùng chung (quy tắc P3).
+
+    Trước đây mỗi cột số, cặp thời tiết và target đều tìm lại cùng các mốc này.
+    Kết quả mỗi lần tìm chỉ phụ thuộc giờ thiếu và loại tìm, nên dùng lại cho
+    ra đúng các giá trị cũ. Các hàm ước lượng không sửa frame được trả về.
+    """
+
+    def __init__(self, observed_df, timestamp, candidate_cache):
+        self._observed_df = observed_df
+        self._timestamp = timestamp
+        self._candidate_cache = candidate_cache
+        self._found = {}
+
+    def __call__(self, kind, require_same_weekday):
+        key = (kind, require_same_weekday)
+        if key not in self._found:
+            finder = (
+                _seasonal_candidates
+                if kind == "seasonal"
+                else _climatology_candidates
+            )
+            self._found[key] = finder(
+                self._observed_df,
+                self._timestamp,
+                require_same_weekday=require_same_weekday,
+                candidate_cache=self._candidate_cache,
+            )
+        return self._found[key]
+
+    def observed(self, kind, require_same_weekday, column):
+        """Giá trị có thật của một cột trong nhóm mốc, tách mảng một lần cho mọi cột."""
+        key = ("arrays", kind, require_same_weekday)
+        if key not in self._found:
+            candidates = self(kind, require_same_weekday)
+            if candidates.empty:
+                self._found[key] = None
+            else:
+                dtypes = candidates.dtypes
+                columns = [
+                    name
+                    for name in (*NUMERIC_FEATURE_COLUMNS, TARGET_COLUMN)
+                    if dtypes.get(name) == np.float64
+                ]
+                matrix = candidates[columns].to_numpy(dtype=np.float64)
+                self._found[key] = (
+                    {name: matrix[:, index] for index, name in enumerate(columns)},
+                    candidates["_day_distance"].to_numpy(),
+                )
+        arrays = self._found[key]
+        if arrays is None:
+            return np.empty(0), np.empty(0)
+        values, distances = arrays
+        if column not in values:
+            return _observed_values(self(kind, require_same_weekday), column)
+        column_values = values[column]
+        keep = ~np.isnan(column_values)
+        return column_values[keep], distances[keep]
+
+
+def _candidate_finder(observed_df, timestamp, candidate_cache, lookup):
+    """Trả về hàm tìm mốc: dùng lookup đã có, hoặc tìm mới như trước."""
+    if lookup is not None:
+        return lookup
+    return _CandidateLookup(observed_df, timestamp, candidate_cache)
+
+
+def _observed_values(candidates, column):
+    """
+    Giá trị có thật của một cột và khoảng cách ngày tương ứng, giữ nguyên thứ tự.
+
+    Cho cùng kết quả với candidates.dropna(subset=[column]) nhưng không chép cả
+    bảng cho mỗi cột (quy tắc P3).
+    """
+    if candidates.empty:
+        return np.empty(0), np.empty(0)
+    values = candidates[column]
+    keep = values.notna().to_numpy()
+    return (
+        values.to_numpy()[keep],
+        candidates["_day_distance"].to_numpy()[keep],
+    )
+
+
 def _estimate_numeric_from_seasonality(
     observed_df,
     timestamp,
     column,
     candidate_cache=None,
+    lookup=None,
 ):
     """Ước lượng feature số bằng cùng giờ, ưu tiên cùng thứ."""
-    candidates = _seasonal_candidates(
-        observed_df,
-        timestamp,
-        require_same_weekday=True,
-        candidate_cache=candidate_cache,
-    )
-    candidates = candidates.dropna(subset=[column])
+    find = _candidate_finder(observed_df, timestamp, candidate_cache, lookup)
+    values, distances = find.observed("seasonal", True, column)
     method = "seasonal_same_hour_weekday"
 
-    if len(candidates) < 2:
-        candidates = _seasonal_candidates(
-            observed_df,
-            timestamp,
-            require_same_weekday=False,
-            candidate_cache=candidate_cache,
-        ).dropna(subset=[column])
+    if len(values) < 2:
+        values, distances = find.observed("seasonal", False, column)
         method = "seasonal_same_hour"
 
-    if candidates.empty:
-        candidates = _climatology_candidates(
-            observed_df,
-            timestamp,
-            require_same_weekday=True,
-            candidate_cache=candidate_cache,
-        ).dropna(subset=[column])
+    if len(values) == 0:
+        values, distances = find.observed("climatology", True, column)
         method = "climatology_month_hour_weekday"
 
-    if candidates.empty:
-        candidates = _climatology_candidates(
-            observed_df,
-            timestamp,
-            require_same_weekday=False,
-            candidate_cache=candidate_cache,
-        ).dropna(subset=[column])
+    if len(values) == 0:
+        values, distances = find.observed("climatology", False, column)
         method = "climatology_month_hour"
 
-    if candidates.empty:
+    if len(values) == 0:
         return np.nan, "unavailable", 0.0
 
-    value = _weighted_average(
-        candidates[column],
-        candidates["_day_distance"],
-    )
+    value = _weighted_average(values, distances)
     confidence_cap = (
         0.6 if method.startswith("climatology_") else 0.85
     )
     confidence = min(
         confidence_cap,
-        0.35 + len(candidates) * 0.05,
+        0.35 + len(values) * 0.05,
     )
     return value, method, confidence
 
@@ -405,6 +468,7 @@ def _estimate_target(
     observed_df,
     timestamp,
     candidate_cache=None,
+    lookup=None,
 ):
     """
     Ước lượng traffic theo nhịp ngày/tuần.
@@ -412,72 +476,41 @@ def _estimate_target(
     Ưu tiên dữ liệu cùng giờ, cùng thứ ở các tuần lân cận. Nếu không đủ dữ liệu,
     khoảng thiếu ngắn mới dùng nội suy giữa hai traffic quan sát gần nhất.
     """
-    candidates = _seasonal_candidates(
-        observed_df,
-        timestamp,
-        require_same_weekday=True,
-        candidate_cache=candidate_cache,
-    ).dropna(subset=[TARGET_COLUMN])
+    find = _candidate_finder(observed_df, timestamp, candidate_cache, lookup)
+    values, distances = find.observed("seasonal", True, TARGET_COLUMN)
 
-    if len(candidates) >= 2:
-        value = _weighted_average(
-            candidates[TARGET_COLUMN],
-            candidates["_day_distance"],
-        )
-        confidence = min(0.9, 0.55 + len(candidates) * 0.05)
+    if len(values) >= 2:
+        value = _weighted_average(values, distances)
+        confidence = min(0.9, 0.55 + len(values) * 0.05)
         return (
             value,
             "seasonal_same_hour_weekday",
             confidence,
         )
 
-    candidates = _seasonal_candidates(
-        observed_df,
-        timestamp,
-        require_same_weekday=False,
-        candidate_cache=candidate_cache,
-    ).dropna(subset=[TARGET_COLUMN])
+    values, distances = find.observed("seasonal", False, TARGET_COLUMN)
 
-    if len(candidates) >= 2:
-        value = _weighted_average(
-            candidates[TARGET_COLUMN],
-            candidates["_day_distance"],
-        )
-        confidence = min(0.75, 0.4 + len(candidates) * 0.04)
+    if len(values) >= 2:
+        value = _weighted_average(values, distances)
+        confidence = min(0.75, 0.4 + len(values) * 0.04)
         return value, "seasonal_same_hour", confidence
 
-    candidates = _climatology_candidates(
-        observed_df,
-        timestamp,
-        require_same_weekday=True,
-        candidate_cache=candidate_cache,
-    ).dropna(subset=[TARGET_COLUMN])
+    values, distances = find.observed("climatology", True, TARGET_COLUMN)
 
-    if len(candidates) >= 2:
-        value = _weighted_average(
-            candidates[TARGET_COLUMN],
-            candidates["_day_distance"],
-        )
-        confidence = min(0.6, 0.3 + len(candidates) * 0.03)
+    if len(values) >= 2:
+        value = _weighted_average(values, distances)
+        confidence = min(0.6, 0.3 + len(values) * 0.03)
         return (
             value,
             "climatology_month_hour_weekday",
             confidence,
         )
 
-    candidates = _climatology_candidates(
-        observed_df,
-        timestamp,
-        require_same_weekday=False,
-        candidate_cache=candidate_cache,
-    ).dropna(subset=[TARGET_COLUMN])
+    values, distances = find.observed("climatology", False, TARGET_COLUMN)
 
-    if len(candidates) >= 2:
-        value = _weighted_average(
-            candidates[TARGET_COLUMN],
-            candidates["_day_distance"],
-        )
-        confidence = min(0.5, 0.25 + len(candidates) * 0.02)
+    if len(values) >= 2:
+        value = _weighted_average(values, distances)
+        confidence = min(0.5, 0.25 + len(values) * 0.02)
         return value, "climatology_month_hour", confidence
 
     gap_length = int(
@@ -516,41 +549,23 @@ def _estimate_weather_pair(
     observed_df,
     timestamp,
     candidate_cache=None,
+    lookup=None,
 ):
     """Ước lượng weather type và description theo cùng giờ lân cận."""
-    candidates = _seasonal_candidates(
-        observed_df,
-        timestamp,
-        require_same_weekday=True,
-        candidate_cache=candidate_cache,
-    )
+    find = _candidate_finder(observed_df, timestamp, candidate_cache, lookup)
+    candidates = find("seasonal", True)
     method = "seasonal_same_hour_weekday"
 
     if len(candidates) < 2:
-        candidates = _seasonal_candidates(
-            observed_df,
-            timestamp,
-            require_same_weekday=False,
-            candidate_cache=candidate_cache,
-        )
+        candidates = find("seasonal", False)
         method = "seasonal_same_hour"
 
     if candidates.empty:
-        candidates = _climatology_candidates(
-            observed_df,
-            timestamp,
-            require_same_weekday=True,
-            candidate_cache=candidate_cache,
-        )
+        candidates = find("climatology", True)
         method = "climatology_month_hour_weekday"
 
     if candidates.empty:
-        candidates = _climatology_candidates(
-            observed_df,
-            timestamp,
-            require_same_weekday=False,
-            candidate_cache=candidate_cache,
-        )
+        candidates = find("climatology", False)
         method = "climatology_month_hour"
 
     candidates = candidates.dropna(
@@ -559,9 +574,12 @@ def _estimate_weather_pair(
     if candidates.empty:
         return "Unknown", "Unknown", "unavailable", 0.0
 
-    pairs = candidates[
-        CATEGORICAL_COLUMNS
-    ].astype(str).agg(" | ".join, axis=1)
+    # Cùng chuỗi "type | description" như agg(" | ".join), nhưng ghép theo cột.
+    pairs = (
+        candidates["weather_type"].astype(str)
+        + " | "
+        + candidates["weather_description"].astype(str)
+    )
     selected_pair = pairs.mode().iloc[0]
     weather_type, description = selected_pair.split(
         " | ",
@@ -630,6 +648,8 @@ def impute_missing_hours(hourly_df):
         methods = []
         confidences = []
         is_short_gap = bool(short_gap_mask.loc[timestamp])
+        # Tìm mốc lân cận một lần cho giờ này, mọi cột dùng chung (quy tắc P3).
+        lookup = _CandidateLookup(observed_df, timestamp, candidate_cache)
 
         for column in NUMERIC_FEATURE_COLUMNS:
             if is_short_gap and pd.notna(
@@ -645,6 +665,7 @@ def impute_missing_hours(hourly_df):
                         timestamp,
                         column,
                         candidate_cache=candidate_cache,
+                        lookup=lookup,
                     )
                 )
 
@@ -661,6 +682,7 @@ def impute_missing_hours(hourly_df):
             observed_df,
             timestamp,
             candidate_cache=candidate_cache,
+            lookup=lookup,
         )
         result.at[timestamp, "weather_type"] = weather_type
         result.at[
@@ -679,6 +701,7 @@ def impute_missing_hours(hourly_df):
             observed_df,
             timestamp,
             candidate_cache=candidate_cache,
+            lookup=lookup,
         )
         result.at[timestamp, TARGET_COLUMN] = target_value
         result.at[timestamp, "target_is_imputed"] = pd.notna(

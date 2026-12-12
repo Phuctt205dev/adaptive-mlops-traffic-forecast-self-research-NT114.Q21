@@ -1,6 +1,7 @@
 import uuid
 
 from fastapi import APIRouter, Depends, File, Query, UploadFile, status, Request
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
 from backend.app.api.dependencies import require_admin
@@ -8,16 +9,28 @@ from backend.app.core.config import get_settings
 from backend.app.core.errors import ApplicationError
 from backend.app.db.models import User, Region
 from backend.app.db.session import get_db
-from backend.app.schemas.dataset import DatasetList, DatasetRead, DatasetUploadResponse
+from backend.app.schemas.dataset import DatasetCheckResponse, DatasetList, DatasetRead, DatasetUploadResponse
 from backend.app.schemas.model_version import (
     TrainingRunCreate,
     TrainingRunTriggerResponse,
 )
-from backend.app.services import airflow_client, model_registry
+from backend.app.services import airflow_client, dataset_quality, model_registry
 from backend.app.services import datasets as dataset_service
 
 
 router = APIRouter(dependencies=[Depends(require_admin)])
+
+
+@router.post("/regions/{region_id}/datasets/check", response_model=DatasetCheckResponse)
+async def check_region_dataset(
+    region_id: uuid.UUID,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+):
+    """Scan a CSV with the same rules as upload and store nothing (rule U1)."""
+    content = await file.read()
+    # In a worker thread: a large file must not stall the API's other requests.
+    return await run_in_threadpool(dataset_service.check_region_dataset, db, region_id, file.filename or "", content)
 
 
 @router.post(
@@ -32,7 +45,9 @@ async def upload_region_dataset(
     admin: User = Depends(require_admin),
 ):
     content = await file.read()
-    dataset, report = dataset_service.upload_region_dataset(
+    # In a worker thread: preparing a large gapped file takes up to about two minutes.
+    dataset, report = await run_in_threadpool(
+        dataset_service.upload_region_dataset,
         db,
         region_id,
         admin,
@@ -93,6 +108,10 @@ def trigger_dataset_training(
     if existing is not None:
         return TrainingRunTriggerResponse(training_run=existing, dag_id=settings.training_dag_id,
             dag_run_id=existing.airflow_dag_run_id, airflow_response={"reused_submission": True})
+    if payload.trigger_source != "feature_drift":
+        # Rules T1/T2 for a window an admin chose; a drift retrain chooses its own window.
+        # After the replay check, so a retried request still gets its original run back.
+        dataset_quality.require_training_window(dataset, payload.train_start_date, payload.train_end_date)
     # Build selectors on the server, not from a browser-supplied SHAP ranking.
     if payload.trigger_source == "feature_drift":
         from backend.app.services import drift_monitoring

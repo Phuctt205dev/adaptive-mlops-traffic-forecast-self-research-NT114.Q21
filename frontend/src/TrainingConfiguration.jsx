@@ -1,8 +1,9 @@
 import React, { useId, useState } from "react";
 import AppDialog from "./AppDialog.jsx";
-import { GPU_TRAINING_LOCKED } from "./trainingConfiguration.js";
+import { GPU_TRAINING_LOCKED, trainingWindowProblem } from "./trainingConfiguration.js";
 
-export default function TrainingConfiguration({ value, onChange }) {
+// limits: dates allowed by the latest valid dataset (trainingDateLimits), when there is one.
+export default function TrainingConfiguration({ value, onChange, limits = null }) {
   const [advanced, setAdvanced] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const prefix = useId();
@@ -26,16 +27,18 @@ export default function TrainingConfiguration({ value, onChange }) {
       <div className="training-config-dates">
         <label htmlFor={`${prefix}-start`}>Start date
           <input id={`${prefix}-start`} type="date" required value={value.train_start_date}
-            max={value.train_end_date || undefined}
+            min={limits?.first} max={value.train_end_date || limits?.latestEnd || undefined}
             onChange={(event) => update("train_start_date", event.target.value)} />
         </label>
         <label htmlFor={`${prefix}-end`}>End date (excluded)
           <input id={`${prefix}-end`} type="date" required value={value.train_end_date}
-            min={value.train_start_date || undefined}
+            min={value.train_start_date || limits?.first || undefined} max={limits?.latestEnd}
             onChange={(event) => update("train_end_date", event.target.value)} />
         </label>
       </div>
-      <p className="training-config-hint">From the start date at 00:00 up to, but not including, the end date at 00:00, using the dataset timestamps. Advanced settings also apply when hidden.</p>
+      <p className="training-config-hint">From the start date at 00:00 up to, but not including, the end date at 00:00, using the dataset timestamps. The window needs at least 60 days of data and must end 30 days before the dataset does. Advanced settings also apply when hidden.</p>
+      {limits && trainingWindowProblem(value, { start_at: limits.first, end_at: limits.last }) &&
+        <p className="train-window-problem" role="alert">{trainingWindowProblem(value, { start_at: limits.first, end_at: limits.last })}</p>}
       {advanced && <div className="training-config-advanced">
         <fieldset>
           <legend>All selected models</legend>

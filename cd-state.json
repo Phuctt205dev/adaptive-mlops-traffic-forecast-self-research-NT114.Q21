@@ -3,7 +3,9 @@
   "mode": "auto",
   "epoch": 15,
   "blocked": false,
-  "active": {
+  "active": null,
+  "failure": null,
+  "last_success": {
     "run_id": "49086674178",
     "attempt": 1,
     "commit": "b4af14a9b30fb9845b25f9f54469a4029f74bb56",
@@ -11,15 +13,6 @@
     "mode": "auto",
     "epoch": 15
   },
-  "failure": null,
-  "last_success": {
-    "run_id": "49080107888",
-    "attempt": 1,
-    "commit": "831f08ef12c2ce6ef67246e42231e3254a0cbe5c",
-    "ci_number": 142,
-    "mode": "auto",
-    "epoch": 15
-  },
   "last_control": 48830009268,
-  "updated_by": "delivery"
+  "updated_by": "delivery-result"
 }

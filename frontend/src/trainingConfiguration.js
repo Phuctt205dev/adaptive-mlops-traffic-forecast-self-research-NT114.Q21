@@ -49,3 +49,67 @@ export function normalizeTrainingConfiguration(form, { gpuLocked = GPU_TRAINING_
   result.final_test_ratio = ratio;
   return result;
 }
+
+// Training window rules approved 13/12/2026 (experiment E5). The API applies the same
+// rules (backend/app/services/dataset_quality.py) and counts real hours, which the form
+// cannot see; the form checks calendar days so an admin sees the reason before sending.
+export const MIN_TRAINING_DAYS = 60;
+export const MIN_DAYS_AFTER_TRAINING = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// The dataset's own calendar date: the API stores timestamps in UTC, so the ISO date part
+// is the date written in the file.
+export function datasetDate(value) {
+  const text = String(value || "");
+  return /^\d{4}-\d{2}-\d{2}/.test(text) ? text.slice(0, 10) : "";
+}
+
+function shiftDate(date, days) {
+  return new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
+}
+
+function daysBetween(start, end) {
+  return Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / DAY_MS);
+}
+
+function localDate(date) {
+  const pad = (number) => String(number).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+// First allowed start and last allowed end (30 days before the dataset ends).
+export function trainingDateLimits(dataset) {
+  const first = datasetDate(dataset?.start_at);
+  const last = datasetDate(dataset?.end_at);
+  if (!first || !last) return null;
+  return { first, last, latestEnd: shiftDate(last, -MIN_DAYS_AFTER_TRAINING) };
+}
+
+// Default window: the whole dataset up to the earlier of yesterday and dataset end - 30 days.
+export function defaultTrainingWindow(dataset, today = new Date()) {
+  const limits = trainingDateLimits(dataset);
+  if (!limits) return null;
+  const yesterday = shiftDate(localDate(today), -1);
+  const end = yesterday < limits.latestEnd ? yesterday : limits.latestEnd;
+  if (end <= limits.first) return null;
+  return { train_start_date: limits.first, train_end_date: end };
+}
+
+// The reason a window cannot be sent, or "" when it can.
+export function trainingWindowProblem(window, dataset) {
+  const limits = trainingDateLimits(dataset);
+  const start = window?.train_start_date;
+  const end = window?.train_end_date;
+  if (!limits || !start || !end) return "";
+  if (start < limits.first || start >= limits.last) {
+    return `Choose dates inside the dataset (${limits.first} to ${limits.last}).`;
+  }
+  if (end > limits.latestEnd) {
+    return `End the window on ${limits.latestEnd} or earlier: forecasts and monitoring need ${MIN_DAYS_AFTER_TRAINING} days of data after training.`;
+  }
+  if (start >= end) return "Training start date must be before the end date.";
+  if (daysBetween(start, end) < MIN_TRAINING_DAYS) {
+    return `The window needs at least ${MIN_TRAINING_DAYS} days; this one has ${daysBetween(start, end)}.`;
+  }
+  return "";
+}

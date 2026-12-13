@@ -1,0 +1,4 @@
+dataset,filled_hours,total_seconds,aggregate_duplicate_hours,insert_missing_hours,impute_missing_hours,round_to_source_format,evaluate_target_imputation_quality,rest_of_quality_report
+Hà Nội,0,10.1,0.0,0.0,1.6,0.0,8.5,0.0
+Glasgow GD0801,1420,78.1,0.0,0.0,71.3,0.0,6.7,0.0
+I-94 (bản dự án),11976,755.2,0.0,0.0,747.3,0.0,7.9,0.0

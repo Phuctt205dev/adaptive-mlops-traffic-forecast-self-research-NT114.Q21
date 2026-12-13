@@ -1,0 +1,25 @@
+22:25:51 [1/6] Hà Nội (đối chứng): upload check
+22:25:51 [1/6] Hà Nội (đối chứng): tree branch data
+22:25:51 [1/6] Hà Nội (đối chứng): LSTM/GRU data (may take minutes)
+22:25:58 [1/6] Hà Nội (đối chứng): done | upload OK | tree OK | neural OK
+22:25:58 [2/6] Glasgow GD0801: upload check
+22:25:58 [2/6] Glasgow GD0801: tree branch data
+22:25:59 [2/6] Glasgow GD0801: LSTM/GRU data (may take minutes)
+22:26:34 [2/6] Glasgow GD0801: done | upload OK | tree OK | neural OK
+22:26:34 [3/6] Glasgow GD1351: upload check
+22:26:34 [3/6] Glasgow GD1351: tree branch data
+22:26:34 [3/6] Glasgow GD1351: LSTM/GRU data (may take minutes)
+22:27:12 [3/6] Glasgow GD1351: done | upload OK | tree OK | neural OK
+22:27:12 [4/6] Glasgow GD1501: upload check
+22:27:12 [4/6] Glasgow GD1501: tree branch data
+22:27:12 [4/6] Glasgow GD1501: LSTM/GRU data (may take minutes)
+22:27:48 [4/6] Glasgow GD1501: done | upload OK | tree OK | neural OK
+22:27:48 [5/6] I-94 (bản dự án đã đổi định dạng): upload check
+22:27:48 [5/6] I-94 (bản dự án đã đổi định dạng): tree branch data
+22:27:48 [5/6] I-94 (bản dự án đã đổi định dạng): LSTM/GRU data (may take minutes)
+22:32:47 [5/6] I-94 (bản dự án đã đổi định dạng): done | upload OK | tree OK | neural FAIL
+22:32:47 [6/6] I-94 gốc tải về: upload check
+22:32:48 [6/6] I-94 gốc tải về: tree branch data
+22:32:48 [6/6] I-94 gốc tải về: LSTM/GRU data (may take minutes)
+22:38:07 [6/6] I-94 gốc tải về: done | upload dataset_timestamp_duplicate | tree OK | neural FAIL
+22:38:07 ALL DONE

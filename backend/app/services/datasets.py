@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -13,7 +14,7 @@ from sqlalchemy.orm import Session
 from backend.app.core.config import get_settings
 from backend.app.core.errors import ApplicationError
 from backend.app.db.models import Dataset, DatasetStatus, Region, User
-from backend.app.services import storage
+from backend.app.services import dataset_quality, prepared_data, storage
 
 
 REQUIRED_COLUMNS = [
@@ -55,6 +56,9 @@ class DatasetValidationResult:
     start_at: object
     end_at: object
     report: dict
+    # The bytes to store: the upload itself, or one row per hour when it repeated hours (rule U1).
+    content: bytes = b""
+    merged: bool = False
 
 
 def list_region_datasets(
@@ -83,6 +87,55 @@ def get_dataset_or_404(db: Session, dataset_id: uuid.UUID) -> Dataset:
     return dataset
 
 
+def _stored_digest(validation: DatasetValidationResult) -> str:
+    # Training compares the stored file with Dataset.sha256 (src/cloud_training/package.py),
+    # so the hash is always the stored file's: the merged one when hours were merged.
+    return hashlib.sha256(validation.content).hexdigest()
+
+
+def _find_duplicate(db: Session, region_id: uuid.UUID, sha256: str) -> Dataset | None:
+    return db.scalar(
+        select(Dataset).where(
+            Dataset.region_id == region_id,
+            Dataset.sha256 == sha256,
+        )
+    )
+
+
+def _duplicate_error() -> ApplicationError:
+    return ApplicationError(
+        "dataset_duplicate",
+        "This exact file is already saved for this region.",
+        409,
+    )
+
+
+def check_region_dataset(
+    db: Session,
+    region_id: uuid.UUID,
+    filename: str,
+    content: bytes,
+) -> dict:
+    """Rule U1 "Check": scan with the same rules as Save, list every reason, store nothing."""
+    ensure_region_exists(db, region_id)
+    report: dict = {}
+    try:
+        validate_upload_file(filename, content)
+    except ApplicationError as error:
+        problems = [_problem(error.code, error.message)]
+    else:
+        problems, report, validation = scan_training_csv(content)
+        if validation is not None and _find_duplicate(db, region_id, _stored_digest(validation)) is not None:
+            duplicate = _duplicate_error()
+            problems = [_problem(duplicate.code, duplicate.message)]
+    return {
+        "can_save": not problems,
+        "error": problems[0] if problems else None,
+        "problems": problems,
+        "quality_report": report,
+    }
+
+
 def upload_region_dataset(
     db: Session,
     region_id: uuid.UUID,
@@ -91,93 +144,62 @@ def upload_region_dataset(
     content: bytes,
     content_type: str | None,
 ) -> tuple[Dataset, dict]:
+    """Rule U1 "Save": check again, store only a file that passes, merged when hours repeat."""
     settings = get_settings()
     ensure_region_exists(db, region_id)
     validate_upload_file(filename, content)
+    validation = validate_training_csv(content)
 
-    sha256 = hashlib.sha256(content).hexdigest()
-    duplicate = db.scalar(
-        select(Dataset).where(
-            Dataset.region_id == region_id,
-            Dataset.sha256 == sha256,
-        )
-    )
-    if duplicate is not None:
-        raise ApplicationError(
-            "dataset_duplicate",
-            "This dataset file was already uploaded for the region.",
-            409,
-        )
+    sha256 = _stored_digest(validation)
+    if _find_duplicate(db, region_id, sha256) is not None:
+        raise _duplicate_error()
 
+    name = Path(filename).name
     object_prefix = f"regions/{region_id}/datasets/{sha256}"
-    raw_key = f"{object_prefix}/{Path(filename).name}"
-    report_key = f"{object_prefix}/quality-report.json"
+    report = dict(validation.report)
+    if validation.merged:
+        report["original_uri"] = storage.put_object(
+            settings.dataset_bucket,
+            f"{object_prefix}/original/{name}",
+            content,
+            content_type or "text/csv",
+        )
+        report["original_sha256"] = hashlib.sha256(content).hexdigest()
     raw_uri = storage.put_object(
         settings.dataset_bucket,
-        raw_key,
-        content,
-        content_type or "text/csv",
+        f"{object_prefix}/{name}",
+        validation.content,
+        "text/csv" if validation.merged else content_type or "text/csv",
     )
-
-    try:
-        validation = validate_training_csv(content)
-        report = validation.report
-        report_uri = storage.put_object(
-            settings.dataset_bucket,
-            report_key,
-            json.dumps(report, indent=2, default=str).encode("utf-8"),
-            "application/json",
-        )
-        dataset = Dataset(
-            region_id=region_id,
-            contract_version=settings.dataset_contract_version,
-            original_filename=Path(filename).name,
-            storage_uri=raw_uri,
-            sha256=sha256,
-            row_count=validation.row_count,
-            start_at=validation.start_at,
-            end_at=validation.end_at,
-            status=DatasetStatus.VALID,
-            quality_report_uri=report_uri,
-            uploaded_by=uploader.id,
-        )
-    except ApplicationError as error:
-        report = {
-            "contract_version": settings.dataset_contract_version,
-            "status": "validation_failed",
-            "error": {
-                "code": error.code,
-                "message": error.message,
-            },
-        }
-        report_uri = storage.put_object(
-            settings.dataset_bucket,
-            report_key,
-            json.dumps(report, indent=2).encode("utf-8"),
-            "application/json",
-        )
-        dataset = Dataset(
-            region_id=region_id,
-            contract_version=settings.dataset_contract_version,
-            original_filename=Path(filename).name,
-            storage_uri=raw_uri,
-            sha256=sha256,
-            status=DatasetStatus.VALIDATION_FAILED,
-            quality_report_uri=report_uri,
-            validation_error=error.message,
-            uploaded_by=uploader.id,
-        )
+    # Rule S1: store the prepared hours too, so serving does not prepare a large gapped file
+    # (about 100 s for I-94 on an api pod) when a forecast page is first opened.
+    report["prepared"] = prepared_data.store(raw_uri, sha256, validation.content)
+    report_uri = storage.put_object(
+        settings.dataset_bucket,
+        f"{object_prefix}/quality-report.json",
+        json.dumps(report, indent=2, default=str).encode("utf-8"),
+        "application/json",
+    )
+    dataset = Dataset(
+        region_id=region_id,
+        contract_version=settings.dataset_contract_version,
+        original_filename=name,
+        storage_uri=raw_uri,
+        sha256=sha256,
+        row_count=validation.row_count,
+        start_at=validation.start_at,
+        end_at=validation.end_at,
+        status=DatasetStatus.VALID,
+        quality_report_uri=report_uri,
+        uploaded_by=uploader.id,
+    )
 
     db.add(dataset)
     try:
         db.commit()
     except IntegrityError as error:
         db.rollback()
-        raise ApplicationError(
-            "dataset_duplicate",
-            "This dataset file was already uploaded for the region.",
-            409,
-        ) from error
+        raise _duplicate_error() from error
     db.refresh(dataset)
     return dataset, report
 
@@ -194,100 +216,137 @@ def validate_upload_file(filename: str, content: bytes) -> None:
     if not filename or Path(filename).suffix.lower() != ".csv":
         raise ApplicationError(
             "invalid_dataset_file",
-            "Dataset upload must be a CSV file.",
+            "Only CSV files can be saved.",
             400,
         )
     if not content:
-        raise ApplicationError("empty_dataset_file", "Dataset file is empty.", 400)
+        raise ApplicationError("empty_dataset_file", "The file is empty.", 400)
     if len(content) > settings.dataset_max_upload_bytes:
         raise ApplicationError(
             "dataset_too_large",
-            "Dataset file exceeds the configured upload limit.",
+            f"The file is larger than the {settings.dataset_max_upload_bytes // (1024 * 1024)} MB upload limit.",
             413,
         )
 
 
-def validate_training_csv(content: bytes) -> DatasetValidationResult:
+def _rows_text(mask: pd.Series) -> str:
+    """'2 rows (first at row 6)': row numbers as a spreadsheet shows them (the header is row 1)."""
+    positions = np.flatnonzero(mask.to_numpy())
+    noun = "row" if len(positions) == 1 else "rows"
+    return f"{len(positions):,} {noun} (first at row {int(positions[0]) + 2:,})"
+
+
+def _allowed_range(rules: dict) -> str:
+    if "min" in rules and "max" in rules:
+        return f"between {rules['min']:g} and {rules['max']:g}"
+    if "lt" in rules:
+        return f"less than {rules['lt']:g}"
+    return f"{rules['min']:g} or more"
+
+
+def _problem(code: str, message: str) -> dict:
+    return {"code": code, "message": message}
+
+
+def scan_training_csv(content: bytes) -> tuple[list[dict], dict, DatasetValidationResult | None]:
+    """Every reason the file cannot be saved, the file's details, and the result when it passes."""
     settings = get_settings()
     try:
         frame = pd.read_csv(BytesIO(content))
-    except Exception as error:
-        raise ApplicationError(
+    except Exception:
+        return [_problem(
             "dataset_csv_invalid",
-            "Dataset file could not be parsed as CSV.",
-            400,
-        ) from error
+            "The file could not be read as a table. Save it as a CSV file with one header row and choose it again.",
+        )], {}, None
 
+    problems = []
     missing_columns = [column for column in REQUIRED_COLUMNS if column not in frame.columns]
     if missing_columns:
-        raise ApplicationError(
+        problems.append(_problem(
             "dataset_schema_invalid",
-            f"Dataset is missing required columns: {', '.join(missing_columns)}.",
-            400,
-        )
-
-    row_count = len(frame)
-    if row_count < settings.dataset_min_rows:
-        raise ApplicationError(
-            "dataset_too_short",
-            f"Dataset must contain at least {settings.dataset_min_rows} rows.",
-            400,
-        )
+            f"These required columns are missing: {', '.join(missing_columns)}.",
+        ))
+    if "date_time" not in frame.columns:
+        return problems, {}, None
 
     timestamps = pd.to_datetime(frame["date_time"], errors="coerce")
     if timestamps.isna().any():
-        raise ApplicationError(
+        problems.append(_problem(
             "dataset_timestamp_invalid",
-            "Dataset contains invalid date_time values.",
-            400,
-        )
-    if timestamps.duplicated().any():
-        raise ApplicationError(
-            "dataset_timestamp_duplicate",
-            "Dataset contains duplicate date_time values.",
-            400,
-        )
+            f"The date and time cannot be read in {_rows_text(timestamps.isna())}. "
+            "Write it like 2019-10-01 13:00:00.",
+        ))
 
+    range_problems, numeric_problems = [], []
     for column, rules in NUMERIC_RULES.items():
+        if column not in frame.columns:
+            continue
         values = pd.to_numeric(frame[column], errors="coerce")
         if values.isna().any():
-            raise ApplicationError(
+            numeric_problems.append(_problem(
                 "dataset_numeric_invalid",
-                f"Column {column} contains invalid numeric values.",
-                400,
-            )
-        if "min" in rules and (values < rules["min"]).any():
-            raise ApplicationError(
+                f"{column} is empty or not a number in {_rows_text(values.isna())}.",
+            ))
+        outside = pd.Series(False, index=values.index)
+        if "min" in rules:
+            outside |= values < rules["min"]
+        if "max" in rules:
+            outside |= values > rules["max"]
+        if "lt" in rules:
+            outside |= values >= rules["lt"]
+        if outside.any():
+            range_problems.append(_problem(
                 "dataset_range_invalid",
-                f"Column {column} contains values below {rules['min']}.",
-                400,
-            )
-        if "max" in rules and (values > rules["max"]).any():
-            raise ApplicationError(
-                "dataset_range_invalid",
-                f"Column {column} contains values above {rules['max']}.",
-                400,
-            )
-        if "lt" in rules and (values >= rules["lt"]).any():
-            raise ApplicationError(
-                "dataset_range_invalid",
-                f"Column {column} contains values greater than or equal to {rules['lt']}.",
-                400,
-            )
+                f"{column} must be {_allowed_range(rules)}, but {_rows_text(outside)} are outside that.",
+            ))
+    problems.extend(range_problems + numeric_problems)
+
+    valid_times = timestamps.notna()
+    if not valid_times.any():
+        return problems, {}, None
+    frame = frame[valid_times.to_numpy()]
+    timestamps = timestamps[valid_times]
+    profile = dataset_quality.hourly_profile(frame, timestamps)
+    minimum_hours = dataset_quality.MIN_DATASET_DAYS * 24
+    if profile["observed_hours"] < minimum_hours:
+        problems.append(_problem(
+            "dataset_too_short",
+            f"The file has only {profile['observed_hours'] / 24:.1f} days of hourly data "
+            f"({profile['observed_hours']:,} distinct hours). At least {dataset_quality.MIN_DATASET_DAYS} days "
+            f"({minimum_hours:,} hours) are needed.",
+        ))
 
     sorted_timestamps = timestamps.sort_values()
     report = {
         "contract_version": settings.dataset_contract_version,
-        "rows_raw": row_count,
+        "rows_raw": len(frame),
+        "rows_after_merge": profile["observed_hours"],
         "start": sorted_timestamps.iloc[0].isoformat(),
         "end": sorted_timestamps.iloc[-1].isoformat(),
-        "duplicate_timestamps": int(timestamps.duplicated().sum()),
-        "missing_required_columns": [],
-        "warnings": [],
+        "duplicate_timestamps": profile["duplicate_extra_rows"],
+        **profile,
+        "min_observed_hours": minimum_hours,
+        "missing_required_columns": missing_columns,
+        "warnings": dataset_quality.profile_warnings(profile),
     }
-    return DatasetValidationResult(
-        row_count=row_count,
+    if problems:
+        return problems, report, None
+
+    merged = profile["duplicate_extra_rows"] > 0
+    stored = dataset_quality.merge_duplicate_hours(frame, timestamps) if merged else content
+    return [], report, DatasetValidationResult(
+        row_count=profile["observed_hours"],
         start_at=sorted_timestamps.iloc[0].to_pydatetime(),
         end_at=sorted_timestamps.iloc[-1].to_pydatetime(),
         report=report,
+        content=stored,
+        merged=merged,
     )
+
+
+def validate_training_csv(content: bytes) -> DatasetValidationResult:
+    """Save path: refuse with the first reason (the check lists them all)."""
+    problems, _report, validation = scan_training_csv(content)
+    if problems:
+        raise ApplicationError(problems[0]["code"], problems[0]["message"], 400)
+    return validation

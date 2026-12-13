@@ -1,3 +1,4 @@
+import time
 import uuid
 from decimal import Decimal
 
@@ -100,6 +101,60 @@ def delete_region(db: Session, region_id: uuid.UUID) -> None:
     cleanup_region(db, region_id)
 
 
+_RETRY_PAUSE_SECONDS = 0.5
+_TIMEZONE_SOURCES = (
+    # (url, params from latitude/longitude, answer key)
+    ("https://timeapi.io/api/TimeZone/coordinate",
+     lambda lat, lon: {"latitude": lat, "longitude": lon}, ("timeZone", "timezone")),
+    ("https://api.open-meteo.com/v1/forecast",
+     lambda lat, lon: {"latitude": lat, "longitude": lon, "timezone": "auto", "forecast_days": 1}, ("timezone",)),
+)
+
+
+class _ServiceUnavailable(Exception):
+    pass
+
+
+def _lookup_transport() -> httpx.BaseTransport:
+    # The cluster has no IPv6 route: binding to 0.0.0.0 keeps every connection on IPv4.
+    return httpx.HTTPTransport(local_address="0.0.0.0", retries=1)
+
+
+def _get_json(client: httpx.Client, url: str, params: dict):
+    """Ask once more after a 5xx or a connection error (timeapi.io answered 502 in 4 of 20
+    lookups on the api pod, 13/12/2026). A timeout or a 4xx is not asked again."""
+    for attempt in range(2):
+        try:
+            response = client.get(url, params=params)
+        except httpx.TimeoutException as error:
+            raise _ServiceUnavailable(url) from error
+        except httpx.TransportError as error:
+            failure = error
+        else:
+            if response.status_code < 500:
+                try:
+                    response.raise_for_status()
+                    return response.json()
+                except Exception as error:
+                    raise _ServiceUnavailable(url) from error
+            failure = httpx.HTTPStatusError(f"{response.status_code}", request=response.request, response=response)
+        if attempt == 0:
+            time.sleep(_RETRY_PAUSE_SECONDS)
+    raise _ServiceUnavailable(url) from failure
+
+
+def _lookup_timezone(client: httpx.Client, latitude: Decimal, longitude: Decimal) -> str | None:
+    for url, params, keys in _TIMEZONE_SOURCES:
+        try:
+            payload = _get_json(client, url, params(str(latitude), str(longitude)))
+        except _ServiceUnavailable:
+            continue
+        timezone = next((payload.get(key) for key in keys if payload.get(key)), None)
+        if timezone:
+            return timezone
+    return None
+
+
 def lookup_region(query: str) -> dict:
     query = query.strip()
     if not query:
@@ -107,56 +162,44 @@ def lookup_region(query: str) -> dict:
 
     settings = get_settings()
     headers = {"User-Agent": f"{settings.app_name}/1.0"}
-    try:
-        with httpx.Client(timeout=8.0, headers=headers) as client:
-            geocode_response = client.get(
+    with httpx.Client(timeout=8.0, headers=headers, transport=_lookup_transport()) as client:
+        try:
+            geocode_items = _get_json(
+                client,
                 "https://nominatim.openstreetmap.org/search",
-                params={
+                {
                     "q": query,
                     "format": "jsonv2",
                     "addressdetails": 1,
                     "limit": 1,
                 },
             )
-            geocode_response.raise_for_status()
-            geocode_items = geocode_response.json()
-            if not geocode_items:
-                raise ApplicationError(
-                    "region_lookup_not_found",
-                    "No matching location was found.",
-                    404,
-                )
-
-            item = geocode_items[0]
-            latitude = Decimal(str(item["lat"])).quantize(Decimal("0.000001"))
-            longitude = Decimal(str(item["lon"])).quantize(Decimal("0.000001"))
-            timezone_response = client.get(
-                "https://timeapi.io/api/TimeZone/coordinate",
-                params={
-                    "latitude": str(latitude),
-                    "longitude": str(longitude),
-                },
+        except _ServiceUnavailable as error:
+            raise ApplicationError(
+                "region_lookup_failed",
+                "The map search did not answer. Please try again in a moment.",
+                502,
+            ) from error
+        if not geocode_items:
+            raise ApplicationError(
+                "region_lookup_not_found",
+                "No matching location was found.",
+                404,
             )
-            timezone_response.raise_for_status()
-            timezone_payload = timezone_response.json()
-    except ApplicationError:
-        raise
-    except Exception as error:
-        raise ApplicationError(
-            "region_lookup_failed",
-            "Could not look up the selected location.",
-            502,
-        ) from error
+
+        item = geocode_items[0]
+        latitude = Decimal(str(item["lat"])).quantize(Decimal("0.000001"))
+        longitude = Decimal(str(item["lon"])).quantize(Decimal("0.000001"))
+        timezone = _lookup_timezone(client, latitude, longitude)
 
     address = item.get("address") or {}
     country_code = (address.get("country_code") or "").lower()
-    timezone = timezone_payload.get("timeZone") or timezone_payload.get("timezone")
     if country_code == "vn":
         timezone = "Asia/Ho_Chi_Minh"
     if not timezone:
         raise ApplicationError(
             "timezone_lookup_failed",
-            "Could not resolve timezone for the selected location.",
+            "The time zone services did not answer. Please try again in a moment.",
             502,
         )
 

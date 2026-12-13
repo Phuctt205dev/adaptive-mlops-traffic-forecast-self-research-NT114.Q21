@@ -226,5 +226,36 @@ class TimeSeriesFeatureTests(unittest.TestCase):
             )
 
 
+class CausalTargetFractionTests(unittest.TestCase):
+    """Rule P1 (13/12/2026): a fractional 168-hour median must not crash LSTM/GRU.
+
+    E5 step 5.2: the I-94 dataset reached the median fill for 1,179 hours, 286
+    of them with a median such as 2.5, and the integer target column raised a
+    TypeError after 299 s of preparation.
+    """
+
+    def frame(self):
+        traffic = pd.array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], dtype="Int64")
+        observed = [True] * 10
+        # Hour 2 has no value one week or one day earlier, so the chain reaches
+        # the rolling median of the hours before it: median(1, 2) = 1.5.
+        observed[2] = False
+        return pd.DataFrame({"traffic_volume": traffic, "target_observed": observed})
+
+    def test_a_fractional_median_is_kept_as_a_number(self):
+        from src.time_series_features import build_causal_target_series
+        series = build_causal_target_series(self.frame())
+        self.assertEqual(float(series.iloc[2]), 1.5)
+        self.assertFalse(series.isna().any())
+
+    def test_a_series_without_gaps_keeps_its_values_and_type(self):
+        from src.time_series_features import build_causal_target_series
+        data = self.frame()
+        data["target_observed"] = True
+        series = build_causal_target_series(data)
+        self.assertEqual(str(series.dtype), "Int64")
+        self.assertEqual(series.tolist(), data["traffic_volume"].tolist())
+
+
 if __name__ == "__main__":
     unittest.main()

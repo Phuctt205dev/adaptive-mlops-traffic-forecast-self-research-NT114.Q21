@@ -122,8 +122,14 @@ def _hourly_context(dataset: Dataset) -> tuple[pd.DataFrame, pd.DataFrame]:
 
 @lru_cache(maxsize=8)
 def _hourly_context_cached(storage_uri: str, sha256: str) -> tuple[pd.DataFrame, pd.DataFrame]:
-    raw_frame = _download_dataset_frame_cached(storage_uri, sha256).copy()
-    hourly_df, audit_df, _report = prepare_hourly_time_series(raw_frame, include_quality_report=False)
+    # Rule S1: a dataset saved since 13/12/2026 carries its prepared hours; others prepare here.
+    from backend.app.services import prepared_data
+    stored = prepared_data.load(storage_uri, sha256)
+    if stored is not None:
+        hourly_df, audit_df = stored
+    else:
+        raw_frame = _download_dataset_frame_cached(storage_uri, sha256).copy()
+        hourly_df, audit_df, _report = prepare_hourly_time_series(raw_frame, include_quality_report=False)
     hourly_df["date_time"] = pd.to_datetime(hourly_df["date_time"], errors="raise")
     audit_df["date_time"] = pd.to_datetime(audit_df["date_time"], errors="raise")
     return hourly_df.sort_values("date_time"), audit_df.sort_values("date_time")

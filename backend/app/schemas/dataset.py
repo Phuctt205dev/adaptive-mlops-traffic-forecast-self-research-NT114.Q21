@@ -37,3 +37,10 @@ class DatasetList(BaseModel):
 class DatasetUploadResponse(BaseModel):
     dataset: DatasetRead
     quality_report: dict
+
+
+class DatasetCheckResponse(BaseModel):
+    can_save: bool
+    error: dict | None
+    problems: list[dict] = []
+    quality_report: dict

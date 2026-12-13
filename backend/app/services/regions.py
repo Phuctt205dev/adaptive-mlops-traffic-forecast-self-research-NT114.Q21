@@ -104,8 +104,8 @@ def delete_region(db: Session, region_id: uuid.UUID) -> None:
 _RETRY_PAUSE_SECONDS = 0.5
 _TIMEZONE_SOURCES = (
     # (url, params from latitude/longitude, answer key)
-    ("https://timeapi.io/api/TimeZone/coordinate",
-     lambda lat, lon: {"latitude": lat, "longitude": lon}, ("timeZone", "timezone")),
+    ("https://timeapi.io/api/v1/timezone/coordinate",
+     lambda lat, lon: {"latitude": lat, "longitude": lon}, ("timezone", "timeZone")),
     ("https://api.open-meteo.com/v1/forecast",
      lambda lat, lon: {"latitude": lat, "longitude": lon, "timezone": "auto", "forecast_days": 1}, ("timezone",)),
 )

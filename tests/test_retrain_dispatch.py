@@ -23,6 +23,10 @@ class RetrainDispatchTests(unittest.TestCase):
         self.queued = SimpleNamespace(id=uuid.uuid4())
         self.settings = SimpleNamespace(training_control_enabled=True, cloud_training_enabled=True,
                                         training_dag_id="probe", drift_retrain_window_months=24)
+        # One run per region has its own tests in test_progress_survives_refresh.
+        patcher = patch("backend.app.services.training_submission.require_no_running_training")
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def test_manual_retrain_builds_trusted_configuration_but_first_train_does_not_select(self):
         self.db.get.return_value = self.region

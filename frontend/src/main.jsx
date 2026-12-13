@@ -9,6 +9,7 @@ import TrainingConfiguration from "./TrainingConfiguration.jsx";
 import ConfirmDialog from "./ConfirmDialog.jsx";
 import CleanupDialog from "./CleanupDialog.jsx";
 import { readPendingCleanup } from "./cleanupProgress.js";
+import { anyPreparing, holdPage, preparedNote, runningTraining } from "./pageProgress.js";
 import { pages, rememberedPage, rememberPage } from "./pageNavigation.js";
 import {
   GPU_TRAINING_LOCKED, defaultTrainingWindow, localTrainingUsable, normalizeTrainingConfiguration,
@@ -882,6 +883,35 @@ function DatasetManager({ selectedRegion, datasets, datasetsLoading = false, ref
     setSendProgress(null);
   }, [selectedRegion?.id]);
 
+  // After F5 (or on another region) the running run comes back from the server, so
+  // "Training" stays and Train stays disabled (13/12/2026).
+  useEffect(() => {
+    setActiveTraining(null);
+    if (!selectedRegion?.id) return undefined;
+    let cancelled = false;
+    api.trainingMonitor(selectedRegion.id)
+      .then(async (result) => {
+        const running = runningTraining(result?.items);
+        if (!running || cancelled) return;
+        const trainingRun = await api.trainingRun(running.training_run_id);
+        if (cancelled || ["completed", "failed", "cancelled"].includes(trainingRun.status)) return;
+        setActiveTraining((current) => current || { ...trainingRun, datasetName: running.dataset });
+      })
+      .catch(() => { /* Training Monitor below shows its own error; Train is still checked by the server. */ });
+    return () => { cancelled = true; };
+  }, [selectedRegion?.id]);
+
+  // Sending, checking or saving a file cannot continue after the page is closed.
+  useEffect(() => holdPage(checking || uploading), [checking, uploading]);
+
+  // The list says when forecasts can read a saved dataset; it refreshes until they can.
+  const preparing = anyPreparing(datasets);
+  useEffect(() => {
+    if (!preparing) return undefined;
+    const timer = window.setInterval(() => { refreshDatasets().catch(() => {}); }, 5000);
+    return () => window.clearInterval(timer);
+  }, [preparing, selectedRegion?.id]);
+
   useEffect(() => {
     const latestValidDataset = datasets.find((dataset) => dataset.status === "valid");
     const key = `${selectedRegion?.id}:${latestValidDataset?.id}`;
@@ -993,7 +1023,8 @@ function DatasetManager({ selectedRegion, datasets, datasetsLoading = false, ref
       if (window) setTrainForm((current) => ({ ...current, ...window }));
       await refreshDatasets();
       setMessageType("success");
-      setMessage(`Saved ${result.dataset.original_filename}: ${Number(result.dataset.row_count || 0).toLocaleString("en-US")} hourly rows.`);
+      setMessage(`Saved ${result.dataset.original_filename}: ${Number(result.dataset.row_count || 0).toLocaleString("en-US")} hourly rows. `
+        + "It is prepared for forecasts in the background; you can leave this page.");
       setFile(null);
       setCheckResult(null);
     } catch (err) {
@@ -1087,7 +1118,7 @@ function DatasetManager({ selectedRegion, datasets, datasetsLoading = false, ref
             {sendProgress !== null && (
               <div className="dataset-send-progress" role="status">
                 <progress max="100" value={sendProgress} aria-label="File sent" />
-                <span>{sendProgress < 100 ? `Sending file… ${sendProgress}%` : checking ? "Checking the file…" : "Saving and preparing the dataset… a large file with many gaps can take up to two minutes."}</span>
+                <span>{sendProgress < 100 ? `Sending file… ${sendProgress}%` : checking ? "Checking the file…" : "Saving the dataset… please keep this page open."}</span>
               </div>
             )}
             <DatasetCheckReport result={checkResult} />
@@ -1131,7 +1162,10 @@ function DatasetManager({ selectedRegion, datasets, datasetsLoading = false, ref
             dataset.original_filename,
             dataset.row_count || "-",
             `${formatDate(dataset.start_at)} - ${formatDate(dataset.end_at)}`,
-            <StatusBadge value={dataset.status} />,
+            <span className="dataset-status">
+              <StatusBadge value={dataset.status} />
+              {preparedNote(dataset.prepared_status) && <small>{preparedNote(dataset.prepared_status)}</small>}
+            </span>,
             <TrainingAction dataset={dataset} activeTraining={activeTraining} onTrain={requestTraining} />,
           ])}
         />
@@ -1721,6 +1755,8 @@ function DriftMonitor({ selectedRegion, refreshModels = async () => {}, refreshR
   const [retrainPlan, setRetrainPlan] = useState(null);
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("info");
+  // A drift check is one request; closing the page while it runs loses its answer on screen.
+  useEffect(() => holdPage(checking), [checking]);
 
   function confirmedAutoRetrain(data, regionId) {
     if (data?.region_id !== regionId || typeof data?.auto_retrain !== "boolean") {

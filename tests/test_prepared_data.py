@@ -111,23 +111,7 @@ class ServingTests(unittest.TestCase):
             pd.testing.assert_frame_equal(left, right, check_exact=True)
 
 
-class SaveTests(unittest.TestCase):
-    def test_saving_a_dataset_stores_its_prepared_data(self):
-        from types import SimpleNamespace
-        from unittest.mock import Mock
-        import uuid
-        from backend.app.services import datasets as dataset_service
-        db = Mock()
-        db.get.return_value = SimpleNamespace(id=uuid.uuid4())
-        db.scalar.return_value = None
-        with patch.object(dataset_service.storage, "put_object", side_effect=lambda b, k, c, t: f"s3://{b}/{k}"), \
-                patch.object(prepared_data, "store", return_value={"status": "stored", "seconds": 1.0}) as store:
-            dataset, report = dataset_service.upload_region_dataset(
-                db, uuid.uuid4(), SimpleNamespace(id=uuid.uuid4()), "g.csv", gapped_csv(), "text/csv")
-        store.assert_called_once()
-        self.assertEqual(store.call_args.args[0], dataset.storage_uri)
-        self.assertEqual(store.call_args.args[1], dataset.sha256)
-        self.assertEqual(report["prepared"]["status"], "stored")
+# Saving now prepares in the background: tests/test_progress_survives_refresh.py.
 
 
 if __name__ == "__main__":

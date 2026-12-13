@@ -2560,4 +2560,6 @@ td {
 .dataset-check details { border-top: 1px solid rgba(15, 23, 42, 0.08); padding-top: 8px; }
 .dataset-check details[open] { display: grid; gap: 8px; }
 .dataset-check summary { cursor: pointer; color: #475569; font-weight: 600; width: fit-content; }
+.dataset-status { display: grid; gap: 4px; justify-items: start; }
+.dataset-status small { color: #475569; font-size: 12px; line-height: 1.4; max-width: 220px; }
 .train-window-problem { display: block; margin: 8px 0 0; color: #b91c1c; font-size: 13px; line-height: 1.5; }

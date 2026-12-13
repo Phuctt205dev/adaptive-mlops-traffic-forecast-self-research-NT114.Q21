@@ -45,7 +45,8 @@ async def upload_region_dataset(
     admin: User = Depends(require_admin),
 ):
     content = await file.read()
-    # In a worker thread: preparing a large gapped file takes up to about two minutes.
+    # In a worker thread: checking a large file takes a few seconds. The prepared hours
+    # are made afterwards in the background (prepared_data.submit).
     dataset, report = await run_in_threadpool(
         dataset_service.upload_region_dataset,
         db,
@@ -55,7 +56,13 @@ async def upload_region_dataset(
         content,
         file.content_type,
     )
-    return DatasetUploadResponse(dataset=dataset, quality_report=report)
+    return DatasetUploadResponse(dataset=_read(dataset), quality_report=report)
+
+
+def _read(dataset) -> DatasetRead:
+    item = DatasetRead.model_validate(dataset)
+    item.prepared_status = dataset_service.prepared_status(dataset)
+    return item
 
 
 @router.get("/regions/{region_id}/datasets", response_model=DatasetList)
@@ -71,12 +78,12 @@ def list_region_datasets(
         page,
         page_size,
     )
-    return DatasetList(items=items, page=page, page_size=page_size, total=total)
+    return DatasetList(items=[_read(item) for item in items], page=page, page_size=page_size, total=total)
 
 
 @router.get("/datasets/{dataset_id}", response_model=DatasetRead)
 def get_dataset(dataset_id: uuid.UUID, db: Session = Depends(get_db)):
-    return dataset_service.get_dataset_or_404(db, dataset_id)
+    return _read(dataset_service.get_dataset_or_404(db, dataset_id))
 
 
 @router.post(
@@ -108,6 +115,10 @@ def trigger_dataset_training(
     if existing is not None:
         return TrainingRunTriggerResponse(training_run=existing, dag_id=settings.training_dag_id,
             dag_run_id=existing.airflow_dag_run_id, airflow_response={"reused_submission": True})
+    # One run at a time in a region: after F5 the Train button came back, and Airflow
+    # would only queue a second run behind the first (13/12/2026).
+    from backend.app.services.training_submission import require_no_running_training
+    require_no_running_training(db, dataset.region_id)
     if payload.trigger_source != "feature_drift":
         # Rules T1/T2 for a window an admin chose; a drift retrain chooses its own window.
         # After the replay check, so a retried request still gets its original run back.

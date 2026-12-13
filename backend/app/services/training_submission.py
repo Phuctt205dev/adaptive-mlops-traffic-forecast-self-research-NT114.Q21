@@ -4,8 +4,31 @@ from datetime import datetime, time
 from pydantic import ValidationError
 from sqlalchemy import select, text
 from backend.app.core.errors import ApplicationError
-from backend.app.db.models import TrainingRun
+from backend.app.db.models import TrainingRun, TrainingRunStatus
 from backend.app.schemas.model_version import TrainingRunCreate
+
+
+UNFINISHED_STATUSES = (TrainingRunStatus.QUEUED, TrainingRunStatus.VALIDATING, TrainingRunStatus.PREPROCESSING,
+                       TrainingRunStatus.TRAINING, TrainingRunStatus.EVALUATING)
+
+
+def require_no_running_training(db, region_id):
+    """Refuse a new run while the region has one that has not finished (13/12/2026).
+
+    Called after the replay check, so a retried request still gets its own run back.
+    Automatic drift retraining does not come through here; it skips with
+    training_already_running (drift_monitoring).
+    """
+    if db.get_bind().dialect.name == "postgresql":
+        # Two admins pressing Train at the same moment: the second waits, then sees the first run.
+        key = int.from_bytes(hashlib.sha256(("region-training:" + str(region_id)).encode()).digest()[:8], "big", signed=True)
+        db.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": key})
+    running = db.scalar(select(TrainingRun.id).where(TrainingRun.region_id == region_id,
+                                                     TrainingRun.status.in_(UNFINISHED_STATUSES)).limit(1))
+    if running is not None:
+        raise ApplicationError("training_already_running",
+            "This region is already training a model. Wait for it to finish, or stop it in Training Monitor, "
+            "before starting another run.", 409)
 
 
 def existing_submission(db, dataset_id, admin_id, configuration):

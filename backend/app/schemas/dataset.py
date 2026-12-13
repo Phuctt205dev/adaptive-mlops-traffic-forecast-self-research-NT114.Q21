@@ -23,6 +23,8 @@ class DatasetRead(BaseModel):
     quality_report_uri: str | None
     validation_error: str | None
     uploaded_by: uuid.UUID
+    # ready, preparing, failed or unknown: whether forecasts can read the prepared hours (rule S1).
+    prepared_status: str | None = None
     created_at: datetime
     updated_at: datetime
 

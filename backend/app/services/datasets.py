@@ -171,9 +171,10 @@ def upload_region_dataset(
         validation.content,
         "text/csv" if validation.merged else content_type or "text/csv",
     )
-    # Rule S1: store the prepared hours too, so serving does not prepare a large gapped file
-    # (about 100 s for I-94 on an api pod) when a forecast page is first opened.
-    report["prepared"] = prepared_data.store(raw_uri, sha256, validation.content)
+    # Rule S1: the prepared hours are stored too, so serving does not prepare a large gapped
+    # file when a forecast page is first opened. That takes up to about two minutes (I-94:
+    # 102.4 s on production), so it runs in the background after the dataset row exists.
+    report["prepared"] = {"status": "background"}
     report_uri = storage.put_object(
         settings.dataset_bucket,
         f"{object_prefix}/quality-report.json",
@@ -201,7 +202,13 @@ def upload_region_dataset(
         db.rollback()
         raise _duplicate_error() from error
     db.refresh(dataset)
+    prepared_data.submit(raw_uri, sha256, validation.content)
     return dataset, report
+
+
+def prepared_status(dataset: Dataset) -> str:
+    """Whether forecasts can read this dataset's prepared hours; starts them when nobody is."""
+    return prepared_data.ensure(dataset.storage_uri, dataset.sha256)
 
 
 def ensure_region_exists(db: Session, region_id: uuid.UUID) -> Region:

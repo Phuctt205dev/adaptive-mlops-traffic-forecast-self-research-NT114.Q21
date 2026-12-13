@@ -96,6 +96,7 @@ class TriggerTests(unittest.TestCase):
             create = stack.enter_context(patch.object(route.model_registry, "create_queued_training_run"))
             airflow = stack.enter_context(patch.object(route.airflow_client, "trigger_dag"))
             stack.enter_context(patch("backend.app.services.training_submission.existing_submission", return_value=None))
+            stack.enter_context(patch("backend.app.services.training_submission.require_no_running_training"))
             stack.enter_context(patch.object(route, "TrainingRunTriggerResponse", side_effect=lambda **kwargs: kwargs))
             try:
                 route.trigger_dataset_training(uuid.uuid4(), request, db=database, admin=SimpleNamespace(id=uuid.uuid4()))

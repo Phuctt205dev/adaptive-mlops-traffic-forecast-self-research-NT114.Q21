@@ -178,8 +178,8 @@ def database(duplicate=None):
 
 class CheckThenSaveTests(unittest.TestCase):
     def setUp(self):
-        # Storing prepared hours (rule S1) has its own tests in test_prepared_data.
-        patcher = patch.object(dataset_service.prepared_data, "store", return_value={"status": "stored"})
+        # Preparing hours in the background (rule S1) has its own tests in test_progress_survives_refresh.
+        patcher = patch.object(dataset_service.prepared_data, "submit", return_value=True)
         self.prepared = patcher.start()
         self.addCleanup(patcher.stop)
 

@@ -183,6 +183,24 @@ Mỗi cải tiến có đủ: bằng chứng (SLI nào không đạt) → nguyê
 
 Kết quả k6 (tóm tắt JSON) lưu ở `outputs/e4/`, hình ở `figures/`; số Prometheus của mỗi lần chạy được xuất ra file ngay (Prometheus chỉ giữ 7 ngày).
 
+**Bảng điều khiển kiểm tải (để người dùng và người khác cùng bấm, cùng xem).** Nằm ở thư mục `cluster-performance-check/` ở gốc dự án, **không đưa lên Git** (chỉ giữ trên máy phát triển, gồm cả k6, tài khoản thử và kết quả các lần chạy; cách dùng trong `README.md` của thư mục đó). Bấm đúp `start.cmd` rồi mở http://127.0.0.1:8765 (chỉ mở trên máy này, không ra ngoài mạng). Số liệu dùng cho khóa luận được chép vào tài liệu này.
+
+Trang viết cho người không chuyên IT: tải tính bằng **số người cùng xem** (một người mở dự báo một vùng mỗi phút, nên số lượt xem mỗi phút = số người; 0,5 lượt xem/giây = 30 người).
+
+| Phần trên trang | Làm gì |
+|---|---|
+| Câu hỏi chính | "Hệ thống chịu được bao nhiêu người?": số người cao nhất đã thử mà vẫn đạt mục tiêu, giới hạn (số người bắt đầu không đạt, hoặc chạm ngưỡng an toàn), thước số người có mốc web thật đông nhất (≈ 14 người) và buổi bảo vệ (≈ 30 người) |
+| Hệ thống lúc này | Một dòng Sẵn sàng / Có cảnh báo / Chưa thử được; mở ra xem từng mục: k6, tài khoản thử, Tailscale, không đang phát hành, 2 pod sẵn sàng, không đang huấn luyện, Prometheus, người dùng web thật, node > 70% |
+| Thế nào là "ổn" | Ba mục tiêu (SLO, `core.SLO`): dashboard ≤ 3 s và cửa sổ dự báo ≤ 0,5 s với 95% lượt, ≥ 99% lượt thành công; ghi rõ đang là đề xuất hay đã duyệt |
+| Các bài thử | Sáu thẻ theo thứ tự, mỗi thẻ là một câu hỏi bằng lời thường (Smoke → "Cách đo có chạy đúng không?", Breakpoint → "Tối đa bao nhiêu người…?"), số người, thời lượng, mức rủi ro, kết quả lần gần nhất; thẻ nên làm tiếp được đánh dấu |
+| Đang chạy | Dòng trạng thái (đang ổn / đang vượt mục tiêu / đang dừng), số người đang giả lập, nút **Dừng ngay**, 4 ô so với mục tiêu, 6 biểu đồ có câu "đọc thế nào" và đường gạch mục tiêu/ngưỡng; chi tiết kỹ thuật và nhật ký k6 thu gọn |
+| Tự dừng | Lỗi > 5% trong 1 phút, CPU node > 85% hai lần liền, RAM node > 85%, pod API mất sẵn sàng, hoặc không đọc được Prometheus quá 30 giây. Chỉ dừng vì an toàn mới tính là chạm giới hạn; người dùng bấm dừng thì không |
+| Kết quả các lần thử | Mỗi lần một thư mục `cluster-performance-check/runs/<mã>/`: `report.html` (kết luận Đạt/Không đạt lên đầu, rồi máy chủ, biểu đồ, chi tiết kỹ thuật; tự chứa, gửi thẳng cho GVHD), `k6-report.html`, `summary.json`, `series.json`, `meta.json`. File thô `k6.csv`, `k6.log` không đưa vào Git |
+
+Cách tính giới hạn (`core.analyze`): bài thường đạt cả ba mục tiêu trên toàn lượt thì số người cao nhất của bài là "đã thử ổn", không đạt thì là "giới hạn". Bài Breakpoint lấy thời điểm đầu tiên mục tiêu bị vượt **liên tục 15 giây** (một request chậm lẻ không tính), lùi 15 giây vì số đo là cửa sổ trượt 30 giây, rồi đổi ra số người đang giả lập lúc đó.
+
+Mật khẩu tài khoản thử chỉ được đọc từ `cluster-performance-check/test-account.env` và chuyển cho k6 qua biến môi trường; không có trong trang, báo cáo hay log (có kiểm thử trong `cluster-performance-check/tests/`). Đã chạy thử toàn bộ đường đi bằng một k6 giả (không gửi tải) ngày 13/12: tiến độ, tự lưu và báo cáo đều đúng. Smoke thật đầu tiên: run `20261213-163752-smoke` (12 người × 3 phút, 70/70 request đạt, dashboard p95 1,79 s).
+
 ## 4. Kết quả
 
 ### 4.1 Bước 6.2 — Lịch sử thật: phát hành, rollback, 7 ngày sẵn sàng

@@ -2554,4 +2554,10 @@ td {
 .dataset-check dt { color: #475569; }
 .dataset-check dd { margin: 0; color: #111827; font-variant-numeric: tabular-nums; }
 .dataset-check ul { margin: 0; padding-left: 18px; color: #92400e; }
+.dataset-check > strong { font-size: 14px; }
+.dataset-check p { margin: 0; }
+.dataset-check ul.dataset-check-problems { display: grid; gap: 4px; color: #7f1d1d; }
+.dataset-check details { border-top: 1px solid rgba(15, 23, 42, 0.08); padding-top: 8px; }
+.dataset-check details[open] { display: grid; gap: 8px; }
+.dataset-check summary { cursor: pointer; color: #475569; font-weight: 600; width: fit-content; }
 .train-window-problem { display: block; margin: 8px 0 0; color: #b91c1c; font-size: 13px; line-height: 1.5; }

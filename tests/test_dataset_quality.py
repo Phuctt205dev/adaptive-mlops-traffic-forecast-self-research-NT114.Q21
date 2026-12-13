@@ -274,3 +274,66 @@ class CheckThenSaveTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AllReasonsTests(unittest.TestCase):
+    """The check lists every reason a file cannot be saved, in plain words, with spreadsheet row numbers."""
+
+    def check(self, content: bytes, duplicate=None) -> dict:
+        db = Mock()
+        db.get.return_value = SimpleNamespace(id=uuid.uuid4())
+        db.query.return_value.filter.return_value.first.return_value = duplicate
+        with patch.object(dataset_service, "_find_duplicate", return_value=duplicate):
+            return dataset_service.check_region_dataset(db, uuid.uuid4(), "a.csv", content)
+
+    def test_a_passing_file_has_no_problems(self):
+        result = self.check(to_csv(build_frame(hourly("2025-01-01", HOURS_90_DAYS))))
+        self.assertTrue(result["can_save"])
+        self.assertEqual(result["problems"], [])
+
+    def test_every_reason_is_listed_at_once(self):
+        frame = build_frame(hourly("2025-01-01", 30 * 24)).drop(columns=["wind_speed"])
+        frame.loc[4, "humidity"] = 120
+        frame.loc[9, "humidity"] = -1
+        frame["clouds_all"] = frame["clouds_all"].astype(object)
+        frame.loc[6, "clouds_all"] = "cloudy"
+        result = self.check(to_csv(frame))
+        self.assertFalse(result["can_save"])
+        codes = [problem["code"] for problem in result["problems"]]
+        self.assertEqual(
+            codes,
+            ["dataset_schema_invalid", "dataset_range_invalid", "dataset_numeric_invalid", "dataset_too_short"],
+        )
+        messages = {problem["code"]: problem["message"] for problem in result["problems"]}
+        self.assertIn("wind_speed", messages["dataset_schema_invalid"])
+        # Spreadsheet rows: the header is row 1, so frame row 4 is row 6.
+        self.assertIn("between 0 and 100", messages["dataset_range_invalid"])
+        self.assertIn("2 rows (first at row 6)", messages["dataset_range_invalid"])
+        self.assertIn("1 row (first at row 8)", messages["dataset_numeric_invalid"])
+        self.assertIn("30.0 days", messages["dataset_too_short"])
+        self.assertEqual(result["error"], {"code": codes[0], "message": messages[codes[0]]})
+        # The details still describe the file, so the admin sees what it covers.
+        self.assertEqual(result["quality_report"]["observed_hours"], 30 * 24)
+
+    def test_unreadable_dates_are_counted(self):
+        frame = build_frame(hourly("2025-01-01", HOURS_90_DAYS + 24)).astype({"date_time": str})
+        frame.loc[[3, 5], "date_time"] = "yesterday"
+        result = self.check(to_csv(frame))
+        self.assertEqual([problem["code"] for problem in result["problems"]], ["dataset_timestamp_invalid"])
+        self.assertIn("2 rows (first at row 5)", result["problems"][0]["message"])
+
+    def test_a_file_already_saved_is_one_reason(self):
+        result = self.check(to_csv(build_frame(hourly("2025-01-01", HOURS_90_DAYS))), duplicate=SimpleNamespace(id=1))
+        self.assertEqual([problem["code"] for problem in result["problems"]], ["dataset_duplicate"])
+
+    def test_a_file_that_is_not_a_table_stops_there(self):
+        result = self.check(b"\x00\x01not,a\ncsv\x00file,,,\n\"")
+        self.assertFalse(result["can_save"])
+        self.assertEqual(len(result["problems"]), 1)
+
+    def test_save_still_refuses_with_the_first_reason(self):
+        frame = build_frame(hourly("2025-01-01", 30 * 24))
+        frame.loc[4, "humidity"] = 120
+        with self.assertRaises(ApplicationError) as caught:
+            validate_training_csv(to_csv(frame))
+        self.assertEqual(caught.exception.code, "dataset_range_invalid")

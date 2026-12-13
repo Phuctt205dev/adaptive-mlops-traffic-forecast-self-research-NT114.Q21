@@ -42,4 +42,5 @@ class DatasetUploadResponse(BaseModel):
 class DatasetCheckResponse(BaseModel):
     can_save: bool
     error: dict | None
+    problems: list[dict] = []
     quality_report: dict

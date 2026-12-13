@@ -847,10 +847,13 @@ function DatasetManager({ selectedRegion, datasets, datasetsLoading = false, ref
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("info");
   const [uploading, setUploading] = useState(false);
-  // Rule U1: "Check" first (nothing is stored), "Save dataset" only after a passing check.
+  // Rule U1: the file is checked as soon as it is chosen (nothing is stored);
+  // "Save dataset" appears only after a passing check.
   const [checking, setChecking] = useState(false);
   const [checkResult, setCheckResult] = useState(null);
   const [sendProgress, setSendProgress] = useState(null);
+  // Each chosen file gets a number; a slower answer for an earlier file is ignored.
+  const checkNumber = useRef(0);
   const [activeTraining, setActiveTraining] = useState(null);
   const [trainingDataset, setTrainingDataset] = useState(null);
   const trainingDefaultsKey = useRef("");
@@ -868,9 +871,15 @@ function DatasetManager({ selectedRegion, datasets, datasetsLoading = false, ref
     final_test_ratio: 0.15,
   });
 
-  // A training window opened for one region must not stay open on another.
+  // A training window opened for one region must not stay open on another,
+  // and a file checked for one region is not checked for another.
   useEffect(() => {
     setTrainingDataset(null);
+    checkNumber.current += 1;
+    setFile(null);
+    setCheckResult(null);
+    setChecking(false);
+    setSendProgress(null);
   }, [selectedRegion?.id]);
 
   useEffect(() => {
@@ -916,8 +925,10 @@ function DatasetManager({ selectedRegion, datasets, datasetsLoading = false, ref
   }, [activeTraining?.id, activeTraining?.status, refreshDatasets, refreshModels]);
 
   function chooseFile(nextFile) {
+    checkNumber.current += 1;
     setMessage("");
     setCheckResult(null);
+    setChecking(false);
     setSendProgress(null);
     if (!nextFile) {
       setFile(null);
@@ -926,10 +937,11 @@ function DatasetManager({ selectedRegion, datasets, datasetsLoading = false, ref
     if (!nextFile.name.toLowerCase().endsWith(".csv")) {
       setFile(null);
       setMessageType("error");
-      setMessage("Only CSV files are supported.");
+      setMessage("Only CSV files can be saved.");
       return;
     }
     setFile(nextFile);
+    if (selectedRegion) checkFile(nextFile);
   }
 
   function handleDrag(event, active) {
@@ -943,23 +955,31 @@ function DatasetManager({ selectedRegion, datasets, datasetsLoading = false, ref
     chooseFile(event.dataTransfer.files?.[0] || null);
   }
 
-  async function checkFile() {
+  async function checkFile(fileToCheck = file) {
+    const number = ++checkNumber.current;
+    const current = () => number === checkNumber.current;
     setMessage("");
     setCheckResult(null);
     setChecking(true);
     setSendProgress(0);
     try {
-      const result = await api.checkDataset(selectedRegion.id, file, setSendProgress);
+      const result = await api.checkDataset(selectedRegion.id, fileToCheck, (percent) => {
+        if (current()) setSendProgress(percent);
+      });
+      if (!current()) return;
       setCheckResult(result);
       const report = result.quality_report || {};
       const window = result.can_save ? defaultTrainingWindow({ start_at: report.start, end_at: report.end }) : null;
-      if (window) setTrainForm((current) => ({ ...current, ...window }));
+      if (window) setTrainForm((form) => ({ ...form, ...window }));
     } catch (err) {
+      if (!current()) return;
       setMessageType("error");
-      setMessage(err.message);
+      setMessage(`The file could not be checked: ${err.message}`);
     } finally {
-      setChecking(false);
-      setSendProgress(null);
+      if (current()) {
+        setChecking(false);
+        setSendProgress(null);
+      }
     }
   }
 
@@ -989,7 +1009,7 @@ function DatasetManager({ selectedRegion, datasets, datasetsLoading = false, ref
     event.preventDefault();
     if (!selectedRegion || !file || checking || uploading) return;
     if (checkResult?.can_save) await saveFile();
-    else await checkFile();
+    else if (!checkResult) await checkFile();
   }
 
   async function train(dataset, selectedModels = defaultTrainingModels, trainingConfigOverride = null) {
@@ -1049,8 +1069,8 @@ function DatasetManager({ selectedRegion, datasets, datasetsLoading = false, ref
                   : "or click to browse a training CSV file"}
               </span>
               <small>
-                Required schema follows traffic-training-csv/v1. Check the file first:
-                nothing is stored until you save it.
+                Required schema follows traffic-training-csv/v1. The file is checked as soon
+                as you choose it; nothing is stored until you press Save dataset.
               </small>
             </label>
             {file && (
@@ -1071,9 +1091,11 @@ function DatasetManager({ selectedRegion, datasets, datasetsLoading = false, ref
               </div>
             )}
             <DatasetCheckReport result={checkResult} />
-            <button disabled={!selectedRegion || !file || checking || uploading || (checkResult && !checkResult.can_save)}>
-              {checking ? "Checking..." : uploading ? "Saving..." : checkResult?.can_save ? "Save dataset" : "Check file"}
-            </button>
+            {file && !(checkResult && !checkResult.can_save) && (
+              <button disabled={!selectedRegion || checking || uploading}>
+                {checking ? "Checking file..." : uploading ? "Saving..." : checkResult?.can_save ? "Save dataset" : "Check again"}
+              </button>
+            )}
           </form>
           {message && <div className={`alert alert-${messageType}`}>{message}</div>}
           {activeTraining && (

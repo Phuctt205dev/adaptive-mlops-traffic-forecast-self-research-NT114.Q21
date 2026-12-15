@@ -93,7 +93,7 @@
 .training-history { background: #fff; border: 1px solid #dce5ef; border-radius: 14px; padding: 24px; min-width: 0; }
 .training-history h2 { margin: 0 0 16px; font-size: 20px; }
 .training-history td { vertical-align: top; }
-.training-history-dataset { overflow-wrap: anywhere; max-width: 220px; }
+.training-history-dataset { white-space: normal; overflow-wrap: anywhere; min-width: 180px; max-width: 260px; }
 .training-history td:last-child { white-space: normal; min-width: 300px; }
 .training-failure-explanation p { margin: 0 0 6px; line-height: 1.5; white-space: normal; }
 .training-failure-explanation p:last-child { margin-bottom: 0; }

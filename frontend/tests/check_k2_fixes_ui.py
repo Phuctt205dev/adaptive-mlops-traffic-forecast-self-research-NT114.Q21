@@ -44,7 +44,7 @@ def comparison(candidate, version, verdict):
 
 
 HISTORY = [
-    {"training_run_id": "r1", "dataset": "glasgow.csv", "state": "completed", "backend": "kaggle", "purpose": "retrain",
+    {"training_run_id": "r1", "dataset": "TrafficVolumeData_Glasgow_GD0801_A_2019_2023.csv", "state": "completed", "backend": "kaggle", "purpose": "retrain",
      "started_at": "2026-12-15T14:37:03Z", "created_at": "2026-12-15T14:37:00Z", "model_version": "model_v2",
      "error_code": None, "error_message": None, "failure": None, "dismissed": False},
     {"training_run_id": "r2", "dataset": "hanoi.csv", "state": "failed", "backend": "kaggle", "purpose": "training",
@@ -193,7 +193,12 @@ def main():
             expect(history.nth(3)).to_contain_text("Stopped by an administrator.")
             expect(history.nth(3)).not_to_contain_text("Waiting")
             shot("training-history.png", monitor)
-            cases.append("6.2: idle message; dismissed failures stay listed with why and what to do")
+            # Long real dataset names wrap inside their cell instead of running into "Kind".
+            spill = page.evaluate("""() => [...document.querySelectorAll('.training-history-dataset')].map((cell) => {
+              const range = document.createRange(); range.selectNodeContents(cell);
+              return range.getBoundingClientRect().right - cell.getBoundingClientRect().right; })""")
+            assert spill and max(spill) <= 1, spill
+            cases.append("6.2: idle message; dismissed failures stay listed with why and what to do; long dataset names wrap")
             no_overflow("training monitor")
             browser.close()
     finally:

@@ -89,6 +89,14 @@
 
 .training-header-actions { display: flex; align-items: center; gap: 18px; }
 .training-monitor { display: grid; gap: 24px; }
+.training-monitor-idle { margin: 0; padding: 16px 20px; border: 1px solid #dce5ef; border-radius: 12px; background: #f8fafc; color: #334155; }
+.training-history { background: #fff; border: 1px solid #dce5ef; border-radius: 14px; padding: 24px; min-width: 0; }
+.training-history h2 { margin: 0 0 16px; font-size: 20px; }
+.training-history td { vertical-align: top; }
+.training-history-dataset { overflow-wrap: anywhere; max-width: 220px; }
+.training-history td:last-child { white-space: normal; min-width: 300px; }
+.training-failure-explanation p { margin: 0 0 6px; line-height: 1.5; white-space: normal; }
+.training-failure-explanation p:last-child { margin-bottom: 0; }
 .training-monitor-card { background: #fff; border: 1px solid #dce5ef; border-radius: 14px; padding: 24px; min-width: 0; }
 .training-monitor-has-error { border-color: #fca5a5; }
 .training-monitor-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
@@ -1836,6 +1844,9 @@ td {
 .app-dialog-footer { display: flex; flex-shrink: 0; justify-content: flex-end; gap: 10px; padding: 18px 28px; border-top: 1px solid #e7edf4; background: #f8fafc; }
 .app-dialog-footer button { min-height: 44px; padding: 11px 18px; font-size: 15px; }
 .app-dialog-footer .app-dialog-cancel { background: #fff; color: #334155; border: 1px solid #cbd5e1; }
+.app-dialog-footer .activate-anyway-button { background: #b45309; color: #fff; border: 1px solid #b45309; }
+.last-week-warning { display: block; width: fit-content; margin-top: 4px; padding: 1px 8px; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.activate-check-line { margin: 0 0 12px; color: #334155; line-height: 1.5; }
 .app-dialog-footer .app-dialog-danger-button { background: #dc2626; color: #fff; border: 1px solid #dc2626; }
 .app-dialog-footer .app-dialog-danger-button:hover { background: #b91c1c; border-color: #b91c1c; }
 .app-dialog-subject { display: flex; align-items: center; gap: 14px; padding: 16px; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; }

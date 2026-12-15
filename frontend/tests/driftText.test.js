@@ -65,3 +65,19 @@ test("history shows PSI with two decimals and a dash for old checks", () => {
   assert.equal(historyTrafficText(check()), "0.35");
   assert.equal(historyRetrainText(check()), "-");
 });
+
+test("drift windows show the dataset's wall time, not the browser's zone", async () => {
+  const { windowTimeText } = await import("../src/driftText.js");
+  assert.equal(windowTimeText("2020-01-10T00:00:00+00:00"), new Date("2020-01-10T00:00:00").toLocaleString());
+  assert.equal(windowTimeText("2020-01-10T00:00:00Z"), windowTimeText("2020-01-10T00:00:00+07:00"));
+  assert.equal(windowTimeText(null), "-");
+  assert.equal(windowTimeText("not a date"), "-");
+});
+
+test("a skipped check does not print a rule with a missing number", async () => {
+  const { decisionNote } = await import("../src/driftText.js");
+  const skipped = { status: "skipped", error_message: "The current 7-day window has 150 of 168 hours with data; at least 151 are needed.", feature_drift_json: null };
+  assert.equal(decisionNote(skipped), "No drift decision was made for this check; the reason is shown above.");
+  assert.doesNotMatch(decisionNote({ feature_drift_json: { summary: {} } }), /at least -/);
+  assert.match(decisionNote({ feature_drift_json: { summary: { min_drifted_features: 2 } } }), /at least 2 features/);
+});

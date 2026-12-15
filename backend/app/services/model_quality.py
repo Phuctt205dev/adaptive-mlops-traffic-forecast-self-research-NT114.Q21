@@ -344,3 +344,100 @@ def get_model_quality(db, region_id, *, mode="reference", start_at=None, hours=1
         if runtime_acquired:
             serving_runtime.lock.release()
         _evaluation_lock.release()
+
+
+COMPARE_HOURS = 168  # One week keeps the shared prediction lock short.
+SAME_WITHIN_PERCENT = 0.5  # Matches frontend/src/modelQualityText.js.
+
+
+def _comparison(status, message, candidate, active=None, **values):
+    result = {"status": status, "message": message,
+              "candidate_model_version_id": candidate.id, "candidate_version": candidate.version,
+              "active_model_version_id": active.id if active else None,
+              "active_version": active.version if active else None,
+              "start_at": None, "end_at": None, "paired_points": 0, "candidate_mae": None,
+              "active_mae": None, "change_percent": None, "verdict": None,
+              "candidate_vs_last_week_percent": None}
+    result.update(values)
+    return result
+
+
+def compare_with_active(db, model_version_id, *, serving_runtime=None):
+    """Score a model and the serving model on the same week, after both training windows.
+
+    Read-only. Used before Activate so a worse model is not switched on by accident.
+    """
+    candidate = db.get(ModelVersion, model_version_id)
+    if candidate is None:
+        raise ApplicationError("model_version_not_found", "Model version was not found.", 404)
+    region = db.get(Region, candidate.region_id)
+    if region is None:
+        raise ApplicationError("region_not_found", "Region was not found.", 404)
+    active = db.get(ModelVersion, region.active_model_version_id) if region.active_model_version_id else None
+    if active is None:
+        return _comparison("no_active_model", "No model is serving this region yet.", candidate)
+    if active.id == candidate.id:
+        return _comparison("already_active", "This model is already serving the region.", candidate, active)
+    candidate_training, candidate_dataset = predictions._active_training_context(db, candidate)
+    active_training, active_dataset = predictions._active_training_context(db, active)
+    if candidate_dataset.sha256 != active_dataset.sha256:
+        return _comparison("different_data", "The two models were trained on different dataset files, "
+                           "so they cannot be scored on the same hours.", candidate, active)
+
+    if not _evaluation_lock.acquire(blocking=False):
+        raise ApplicationError("quality_busy", "A quality report is already being calculated. Try again shortly.", 503)
+    runtime_acquired = False
+    try:
+        if serving_runtime is not None:
+            runtime_acquired = serving_runtime.lock.acquire(blocking=False)
+            if not runtime_acquired:
+                raise ApplicationError("quality_busy", "Prediction service is busy. Try the comparison again shortly.", 503)
+        frame = predictions._download_dataset_frame(candidate_dataset)
+        try:
+            timezone = ZoneInfo(region.timezone)
+            boundary = max(_local_time(training.configuration_json["train_end_date"], timezone)
+                           for training in (candidate_training, active_training))
+            times = frame["date_time"].map(lambda value: _local_time(value, timezone))
+        except (KeyError, TypeError, ValueError, ZoneInfoNotFoundError) as error:
+            raise ApplicationError("quality_timeline_invalid", "Dataset timezone or training boundary is invalid.", 409) from error
+        after = times[times >= boundary]
+        if after.empty:
+            return _comparison("no_shared_hours", "The dataset has no hours after both models' training "
+                               "windows, so they cannot be compared.", candidate, active)
+        start = after.min().ceil("h")
+        reports = {}
+        for name, model, training in (("candidate", candidate, candidate_training),
+                                      ("active", active, active_training)):
+            reports[name] = _build_report(region, model, training, candidate_dataset, frame, "reference",
+                                          start, COMPARE_HOURS, window="replay")
+    finally:
+        if runtime_acquired:
+            serving_runtime.lock.release()
+        _evaluation_lock.release()
+
+    pairs = [(new["absolute_error"], old["absolute_error"])
+             for new, old in zip(reports["candidate"]["points"], reports["active"]["points"])
+             if new["absolute_error"] is not None and old["absolute_error"] is not None]
+    window = {"start_at": reports["candidate"]["start_at"], "end_at": reports["candidate"]["end_at"]}
+    if not pairs:
+        return _comparison("no_shared_hours", "Neither model has a prediction for the same hours in "
+                           "the week after both training windows.", candidate, active, **window)
+    new_mae = _mean([pair[0] for pair in pairs])
+    old_mae = _mean([pair[1] for pair in pairs])
+    change = (new_mae - old_mae) / old_mae * 100 if old_mae else None
+    if change is None:
+        verdict = "same" if new_mae == old_mae else "worse"
+    else:
+        verdict = "same" if abs(change) <= SAME_WITHIN_PERCENT else "better" if change < 0 else "worse"
+    words = {"better": "smaller", "worse": "larger", "same": "about the same"}[verdict]
+    message = (f"On {len(pairs)} shared hours, {candidate.version} has a {words} average error "
+               f"than {active.version} ({new_mae:.1f} vs {old_mae:.1f} vehicles).")
+    if verdict == "same":
+        message = (f"On {len(pairs)} shared hours, {candidate.version} and {active.version} have about "
+                   f"the same average error ({new_mae:.1f} vs {old_mae:.1f} vehicles).")
+    if verdict == "worse":
+        message += " The new model is worse on these hours."
+    baseline = (reports["candidate"]["metrics"].get("baseline") or {}).get("relative_change_percent")
+    return _comparison("compared", message, candidate, active, **window, paired_points=len(pairs),
+                       candidate_mae=new_mae, active_mae=old_mae, change_percent=change, verdict=verdict,
+                       candidate_vs_last_week_percent=baseline)

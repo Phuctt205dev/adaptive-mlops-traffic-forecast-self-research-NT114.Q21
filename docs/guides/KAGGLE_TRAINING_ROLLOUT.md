@@ -62,7 +62,7 @@ flowchart TD
     C --> G[Airflow chờ đủ các nhánh]
     F --> G
     G --> H[Lưu kết quả hợp lệ vào hệ thống]
-    H --> I[Training Monitor trở về trống]
+    H --> I[Thẻ đang chạy biến mất; lượt nằm trong Recent training runs]
     D --> J{Có lỗi ở bất kỳ nhánh nào?}
     C --> J
     J -->|Có| K[Hiện đỏ, yêu cầu dừng mọi nhánh]

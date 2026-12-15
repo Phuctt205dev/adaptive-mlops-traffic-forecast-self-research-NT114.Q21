@@ -70,3 +70,21 @@ class ModelQualityReport(BaseModel):
     coverage: QualityCoverage
     warnings: list[str]
     points: list[QualityPoint]
+
+
+class ModelActivationCheck(BaseModel):
+    status: Literal["compared", "no_active_model", "already_active", "different_data", "no_shared_hours"]
+    message: str
+    candidate_model_version_id: uuid.UUID
+    candidate_version: str
+    active_model_version_id: uuid.UUID | None
+    active_version: str | None
+    start_at: datetime | None
+    end_at: datetime | None
+    paired_points: int
+    candidate_mae: float | None
+    active_mae: float | None
+    change_percent: float | None
+    verdict: Literal["better", "worse", "same"] | None
+    # Negative means the new model beats "same hour last week" on the shared week.
+    candidate_vs_last_week_percent: float | None

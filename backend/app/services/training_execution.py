@@ -14,7 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.app.core.errors import ApplicationError
-from backend.app.db.models import Dataset, TrainingRun, TrainingRunStatus
+from backend.app.db.models import Dataset, ModelVersion, TrainingRun, TrainingRunStatus
 from backend.app.db.training_execution import TrainingExecution
 from src.cloud_training.telemetry import FIT_PURPOSES, TIME_FIELDS, RELAY_FIELDS, source_timing, timing_summary
 
@@ -554,6 +554,7 @@ def snapshot(record, run, dataset):
             "can_retry": record.state in {"failed", "cancelled"} and all(not b.get("attempt_id") or
                 (b.get("stop_confirmed") and b.get("cleanup_confirmed")) for b in record.branches_json.values()),
             "error_code": record.error_code, "error_message": record.error_message,
+            "failure": _failure_facts(record) if record.state in {"failed", "cancelling"} and record.error_code != "admin_cancelled" else None,
             "models": [{"id": key, **value} for key, value in models.items()],
             "branches": {branch: {**{key: value for key, value in item.items() if key != "provider"},
                                   "observation": timing_summary(item.get("provider", {}))}
@@ -576,6 +577,63 @@ def visible_runs(db, region_id):
                              TrainingExecution.state != "completed", TrainingExecution.dismissed.is_(False))
                       .order_by(TrainingExecution.created_at.desc()).limit(20)).all()
     return [snapshot(record, run, dataset) for record, run, dataset in rows]
+
+
+HISTORY_LIMIT = 10
+
+
+def _failure_facts(record):
+    """Where a run failed, from facts the workers already store (no exception text or secrets)."""
+    branches = record.branches_json or {}
+    branch = next((event["branch"] for event in record.events_json or []
+                   if event.get("level") == "error" and event.get("branch") in branches
+                   and event.get("code") in ERROR_MESSAGES), None)
+    branch = branch or next((name for name, item in branches.items() if item.get("failure_code")), None)
+    if branch is None:
+        return None
+    provider = branches[branch].get("provider") or {}
+    last = provider.get("last_failure") or {}
+    diagnostic = provider.get("failure_diagnostic") or {}
+    return {"branch": branch, "operation": last.get("operation"), "category": last.get("category"),
+            "http_status": last.get("http_status"), "error_type": diagnostic.get("error_type"),
+            "source": diagnostic.get("final_source") or diagnostic.get("source"),
+            "line": diagnostic.get("final_line") or diagnostic.get("line")}
+
+
+def run_history(db, region_id, limit=HISTORY_LIMIT):
+    """Last runs of a region for the Training Monitor history, kept after Dismiss (K2 question 6.2)."""
+    rows = db.execute(select(TrainingRun, TrainingExecution, Dataset)
+                      .outerjoin(TrainingExecution, TrainingExecution.training_run_id == TrainingRun.id)
+                      .join(Dataset, Dataset.id == TrainingRun.dataset_id)
+                      .where(TrainingRun.region_id == region_id)
+                      .order_by(TrainingRun.created_at.desc()).limit(limit)).all()
+    version_ids = [run.recommended_model_version_id for run, _, _ in rows if run.recommended_model_version_id]
+    versions = dict(db.execute(select(ModelVersion.id, ModelVersion.version)
+                               .where(ModelVersion.id.in_(version_ids))).all()) if version_ids else {}
+    items = []
+    for run, record, dataset in rows:
+        configuration = run.configuration_json or {}
+        status = run.status.value if hasattr(run.status, "value") else str(run.status)
+        state = record.state if record is not None else status
+        code = record.error_code if record is not None else None
+        message = record.error_message if record is not None else run.error_message
+        settled = record is not None and all(not item.get("attempt_id") or (item.get("stop_confirmed") and item.get("cleanup_confirmed"))
+                                             for item in (record.branches_json or {}).values())
+        if settled and state in {"failed", "cancelled"} and code in FINAL_MESSAGES:
+            message = FINAL_MESSAGES[code]
+        items.append({
+            "training_run_id": str(run.id), "dataset": dataset.original_filename, "state": state,
+            "backend": record.backend if record is not None else configuration.get("training_backend"),
+            "purpose": "retrain" if configuration.get("trigger_source") == "feature_drift"
+                       or configuration.get("retrain_source_model_id") else "training",
+            "trigger_source": configuration.get("trigger_source"),
+            "created_at": run.created_at, "started_at": run.started_at, "completed_at": run.completed_at,
+            "model_version": versions.get(run.recommended_model_version_id),
+            "error_code": code, "error_message": message,
+            "failure": _failure_facts(record) if record is not None and state in {"failed", "cancelling"} else None,
+            "dismissed": bool(record.dismissed) if record is not None else False,
+        })
+    return items
 
 
 def dismiss_error(db, run_id):

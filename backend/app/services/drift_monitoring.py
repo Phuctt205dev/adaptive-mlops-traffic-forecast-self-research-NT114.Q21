@@ -354,6 +354,11 @@ def _trigger_retraining(
     return queued_run
 
 
+def _too_few_hours(window: str, days: int, rows: int, needed: int) -> str:
+    return (f"The {window} {days}-day window has {rows} of {days * 24} hours with data; "
+            f"at least {needed} are needed.")
+
+
 def _check_region(
     db: Session,
     region: Region,
@@ -429,7 +434,7 @@ def _check_region(
                 current_end_at=current_end.to_pydatetime(),
                 status=DriftCheckStatus.SKIPPED,
                 check_method=check_method,
-                error_message="Reference window does not have enough rows.",
+                error_message=_too_few_hours("reference", settings.drift_reference_days, len(reference), settings.drift_min_window_rows),
             )
         if len(current) < settings.drift_min_window_rows:
             return _create_check(
@@ -443,7 +448,7 @@ def _check_region(
                 current_end_at=current_end.to_pydatetime(),
                 status=DriftCheckStatus.SKIPPED,
                 check_method=check_method,
-                error_message="Current drift window does not have enough rows.",
+                error_message=_too_few_hours("current", settings.drift_window_days, len(current), settings.drift_min_window_rows),
             )
 
         drift_report = calculate_feature_drift(

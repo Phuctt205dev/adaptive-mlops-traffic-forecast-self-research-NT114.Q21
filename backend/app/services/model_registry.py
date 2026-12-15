@@ -260,6 +260,11 @@ def register_training_result(
     ):
         if optional_key in model_info:
             configuration_json[optional_key] = model_info[optional_key]
+    # E1 proposal 3: note when the model loses to "same hour last week" on its own test hours.
+    from backend.app.services.naive_baseline import for_registration
+    baseline = for_registration(dataset, model_info)
+    if baseline is not None:
+        configuration_json["naive_baseline"] = baseline
     if training_run_id:
         training_run = db.get(TrainingRun, training_run_id)
         if training_run is None:

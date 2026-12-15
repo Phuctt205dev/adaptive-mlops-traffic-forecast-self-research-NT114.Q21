@@ -1,4 +1,5 @@
 import { apiErrorMessage } from "./apiErrors.js";
+import { requestWithRetry } from "./requestRetry.js";
 
 function defaultApiBaseUrl() {
   if (window.location.port === "30073") {
@@ -59,7 +60,9 @@ async function parseResponse(response) {
   return payload;
 }
 
-export async function apiRequest(path, options = {}) {
+// Read-only requests give up after a time limit and are sent once more on a
+// network failure (requestRetry.js); writes are sent exactly once.
+export async function apiRequest(path, { timeoutMs, ...options } = {}) {
   const token = getStoredToken();
   const headers = {
     ...(options.body instanceof FormData
@@ -69,11 +72,8 @@ export async function apiRequest(path, options = {}) {
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(options.headers || {}),
   };
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...options,
-    headers,
-  });
-  return parseResponse(response);
+  return requestWithRetry((url, init) => fetch(url, init), `${API_BASE_URL}${path}`, { ...options, headers },
+    parseResponse, { ...(timeoutMs ? { timeoutMs } : {}), isAnswer: (error) => error instanceof ApiError });
 }
 
 // fetch cannot report upload progress, so a file upload uses XMLHttpRequest with the same
@@ -181,7 +181,7 @@ export const api = {
   modelQuality: (regionId, { modelVersionId, hours = 168 } = {}, options = {}) => {
     const params = new URLSearchParams({ window: "recent", mode: "reference", hours: String(hours) });
     if (modelVersionId) params.set("model_version_id", modelVersionId);
-    return apiRequest(`/admin/regions/${regionId}/model-quality?${params.toString()}`, options);
+    return apiRequest(`/admin/regions/${regionId}/model-quality?${params.toString()}`, { timeoutMs: 60000, ...options });
   },
   featureImportance: (regionId, modelVersionId, options = {}) =>
     apiRequest(`/admin/regions/${regionId}/feature-importance${modelVersionId ? `?model_version_id=${encodeURIComponent(modelVersionId)}` : ""}`, options),
@@ -218,6 +218,8 @@ export const api = {
       method: "POST",
     });
   },
+  compareModel: (modelVersionId) =>
+    apiRequest(`/admin/model-versions/${modelVersionId}/comparison`, { timeoutMs: 60000 }),
   activateModel: (modelVersionId) =>
     apiRequest(`/admin/model-versions/${modelVersionId}/activate`, {
       method: "POST",

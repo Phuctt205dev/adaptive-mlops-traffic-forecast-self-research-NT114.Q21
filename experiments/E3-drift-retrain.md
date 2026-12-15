@@ -109,6 +109,23 @@ WAPE cả năm (số lần retrain trong năm):
 
 ![Chính sách](figures/E3-7-retrain-policies.png)
 
+### 4.5 Chấm lại khi cho thiếu 10% số giờ (15/12/2026, K2 câu 1.4)
+
+Kiểm thử K2 (khối 3) cho thấy chỉ cần thiếu **1 giờ** trong 7 ngày là cả lần kiểm bị bỏ qua: lúc bình thường bị bỏ qua 20,7% số ngày (Glasgow), 42,6% (I‑94), nên giảm đột ngột 30% chỉ được phát hiện trong 7 ngày ở 76,5% / 56,9% số mốc. Hệ thống đổi `drift_min_window_rows` **168 → 151** (90% của 7 × 24 giờ); ngưỡng PSI 1,0 giữ nguyên. Notebook này được chạy lại với cấu hình mới (bản 168 giờ còn trong lịch sử Git, commit `d0ea295`):
+
+| Chỉ số | 168 giờ | 151 giờ |
+| --- | --- | --- |
+| Tín hiệu B (PSI số xe > 1,0): J / báo nhầm | 0,64 / 5% | **không đổi** |
+| Thời điểm A bị bỏ qua vì thiếu giờ (bước 5.4) | 70/237 | 4/237 |
+| Glasgow COVID, ngày kiểm được (bước 5.1) | 88/115 | 115/115 |
+| Định kỳ 4 tuần + B > 1,0: WAPE Glasgow COVID (số lần retrain) | 26,1% (17) | 26,5% (17) |
+| Định kỳ 4 tuần + B > 1,0: các tình huống còn lại | 17,1% / 8,8% / 8,0% / 8,4% | không đổi |
+| B > 1,0: lần retrain đầu năm COVID | 24/03/2020 | 24/03/2020 |
+
+Phát lại kiểm tra hằng ngày của K2 (`scripts/k2b3_drift_replay.py`) với 151 giờ: bị bỏ qua lúc bình thường 8,3% / 9,6%; giảm đột ngột 30% được phát hiện trong 7 ngày ở 82,4% (Glasgow) / 86,3% (I‑94) số mốc; báo nhầm không đổi (0% / 1,8%).
+
+**Kết luận:** ngưỡng 1,0 và chính sách "định kỳ 4 tuần + B" vẫn đúng; đổi 151 giờ chỉ bớt các lần kiểm bị bỏ qua. Bảng 4.1–4.4 ở trên giữ số của lần chạy 168 giờ (27/11); số mới nằm trong notebook và `outputs/e3/`.
+
 ## 5. Kết luận và đề xuất
 
 **Trả lời câu hỏi:**

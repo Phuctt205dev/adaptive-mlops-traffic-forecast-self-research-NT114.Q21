@@ -1,0 +1,56 @@
+{
+  "Glasgow": {
+    "run": "07f38ab7",
+    "window": [
+      "2019-10-01",
+      "2020-01-10"
+    ],
+    "production_test_MAE": 37.81,
+    "offline_test_MAE": 37.81,
+    "final_test": {
+      "from": "2019-12-31 01:00:00",
+      "to": "2020-01-09 23:00:00",
+      "hours": 239,
+      "model_MAE": 37.81,
+      "last_week_MAE": 27.73,
+      "change_percent": 36.3,
+      "model_WAPE_percent": 20.0
+    },
+    "after_train_28d": {
+      "from": "2020-01-10 00:00:00",
+      "to": "2020-02-06 23:00:00",
+      "hours": 672,
+      "model_MAE": 29.51,
+      "last_week_MAE": 17.17,
+      "change_percent": 71.9,
+      "model_WAPE_percent": 13.8
+    }
+  },
+  "Minneapolis": {
+    "run": "05de7084",
+    "window": [
+      "2013-01-01",
+      "2015-01-01"
+    ],
+    "production_test_MAE": 213.28,
+    "offline_test_MAE": 213.28,
+    "final_test": {
+      "from": "2014-04-26 22:00:00",
+      "to": "2014-08-08 01:00:00",
+      "hours": 1376,
+      "model_MAE": 192.46,
+      "last_week_MAE": 317.0,
+      "change_percent": -39.3,
+      "model_WAPE_percent": 5.7
+    },
+    "after_train_28d": {
+      "from": "2015-06-11 20:00:00",
+      "to": "2015-07-09 19:00:00",
+      "hours": 185,
+      "model_MAE": 413.12,
+      "last_week_MAE": 406.14,
+      "change_percent": 1.7,
+      "model_WAPE_percent": 13.0
+    }
+  }
+}

@@ -201,6 +201,8 @@ Cách tính giới hạn (`core.analyze`): bài thường đạt cả ba mục t
 
 Mật khẩu tài khoản thử chỉ được đọc từ `cluster-performance-check/test-account.env` và chuyển cho k6 qua biến môi trường; không có trong trang, báo cáo hay log (có kiểm thử trong `cluster-performance-check/tests/`). Đã chạy thử toàn bộ đường đi bằng một k6 giả (không gửi tải) ngày 13/12: tiến độ, tự lưu và báo cáo đều đúng. Smoke thật đầu tiên: run `20261213-163752-smoke` (12 người × 3 phút, 70/70 request đạt, dashboard p95 1,79 s).
 
+**Cập nhật 14–15/12:** kế hoạch này được viết lại thành 23 câu có/không (K2); kết quả vòng 0 ở mục 4.4.
+
 ## 4. Kết quả
 
 ### 4.1 Bước 6.2 — Lịch sử thật: phát hành, rollback, 7 ngày sẵn sàng
@@ -265,6 +267,47 @@ Bản 6.3 (PR #35, `3ec28f2`) thêm một thư viện nên phải dựng lại m
 Bài học cho hệ thống: (1) mạng node-02 chậm là giới hạn hạ tầng — bản đổi thư viện nên kéo trước image; (2) khi rollback bị ngắt, DAG có thể bị bỏ ở trạng thái tạm dừng — phải kiểm DAG sau mọi sự cố CD; (3) chuỗi "rollout timeout 600 s + grace 900 s" có thể vượt lease 2400 s — đề xuất xem lại (chưa đổi). Hướng dẫn phục hồi: `docs/guides/CD_MODES.md`, mục "Lease hết hạn giữa lúc rollback".
 
 Sau phát hành, kiểm sau CD phát hiện nhãn route bị sai (FastAPI giữ router lồng nhau nên `route.path` chỉ là phần tương đối, có route ra `""` → "unmatched"); đã sửa bằng mẫu route đầy đủ từ OpenAPI của app (test tái hiện đúng lỗi) — chờ phát hành.
+
+### 4.4 Kết quả vòng 0: kiểm thử K2 (23 câu có/không, 13–15/12)
+
+Từ ghi chú của GVHD ("xây dựng kịch bản, cải thiện hệ thống"), kế hoạch 3.9 được viết lại thành **23 câu có/không** theo 7 tính chất (đúng, nhanh, chịu tải, sẵn sàng, chịu lỗi, quan sát được, bảo trì được), gom 4 khối. Mỗi câu có tiêu chí ghi **trước** khi đo; đo trên cụm thật (Tailscale, vùng Glasgow + Minneapolis) hoặc phát lại dữ liệu quá khứ. Tiêu chí và cách chấm nằm trong bảng điều khiển (`cluster-performance-check/app/plan.py`); kết quả từng lần ở `cluster-performance-check/runs/<mã>/`; phần phát lại ở `scripts/k2b3_*.py` và `outputs/k2b3/`.
+
+| Câu | Tính chất | Câu hỏi (rút gọn) | Tiêu chí | Kết quả vòng 0 | |
+| --- | --- | --- | --- | --- | --- |
+| 2.1 | Nhanh | Lúc vắng, trang có nhanh? | Dự báo ≤ 1 s, tổng quan ≤ 3 s (p95) | 0,23 s / 1,35 s, 100% (6 người) | ✅ |
+| 3.1 | Chịu tải | 30 người (buổi bảo vệ) | Như 2.1, ≥ 99% thành công | Trung vị 3 lần: 0,2 s / 1,1 s, 100% | ✅ |
+| 3.2 | Chịu tải | 60 người | Như 3.1 | 0,21 s / 1,26 s, 100% của 1.348 lượt; CPU node 27% | ✅ |
+| 3.3 | Chịu tải | Tăng vọt 30 → 120 người | Không sập; quá tải chỉ báo "đang bận" | 0 lỗi, 0 "đang bận", 2/2 pod sẵn sàng | ✅ |
+| 3.4 | Chịu tải | Tối đa bao nhiêu người? | ≥ 60 | Vùng thật: ≥ 300 (11/11 bậc). Cả 4 vùng: 75 (V7: 844 lần nạp model, RAM pod 2,84/3 GiB) | ✅ |
+| 3.5 | Chịu tải | 60 phút liên tục | Cuối ≤ 1,5 × đầu; RAM tăng ≤ 0,3 GiB | 3.644 lượt, 100%; p95 1,15 → 1,11 s; RAM 2,38 → 2,25 GiB | ✅ |
+| 4.1 | Sẵn sàng | Web mở được ≥ 99,5% thời gian? | Số đã ghi ≥ 7 ngày | 100%, 7,0 ngày, 0 phút mất | ✅ |
+| 5.1 | Chịu lỗi | Tắt 1 pod lúc có người xem | Lỗi ≤ 1%, tự lành ≤ 60 s | 6 lần: pod mới sẵn sàng sau 31–51 s; lỗi 2/1.014 lượt = 0,2% (một lỗi kết nối kéo dài 21 s, một lượt chờ 90 s: V8) | ✅ |
+| 6.1 | Quan sát được | Máy chủ hỏng, Grafana thấy ngay? | Thấy ngay | Có (Platform readiness, Prediction API, Services), trễ ≈ 10 s | ✅ |
+| 5.3 | Chịu lỗi | Tải lên dữ liệu xấu | Bị chặn, lý do rõ | 6/6 file bị chặn đúng lý do | ✅ |
+| 1.1 | Đúng | Model thắng cách đoán "giờ này tuần trước"? | Sai ít hơn rõ ràng | Glasgow: **kém 36%** trên phần test, 72% trên 28 ngày sau train; Minneapolis tốt hơn 39% | ❌ |
+| 1.2 | Đúng | Dao động bình thường: để yên? | Báo ≤ 5% | 0% / 1,7% | ✅ |
+| 1.3 | Đúng | Đổi nhẹ ±10%: chưa train lại? | Báo ≤ 10% | I‑94 −10%: báo 23,4%; theo đáp án E3 chỉ 2/26 lần báo đầu là retrain đáng làm | ❌ |
+| 1.4 | Đúng | Đổi mạnh đột ngột: phát hiện nhanh? | ≥ 90% mốc trong 7 ngày | −30%: 76,5% / 56,9%; −50%: 88,2% / 60,8% (thiếu 1 giờ là bỏ qua cả tuần: V10) | ❌ |
+| 1.5 | Đúng | Đổi từ từ: vẫn phát hiện? | ≥ 90% trước C + 63 ngày | 100% / 94,1% | ✅ |
+| 1.6 | Đúng | COVID ở Glasgow | Báo trước 30/03/2020 | 3/3 cảm biến báo 24–28/03, 0 lần báo trước phong tỏa | ✅ |
+| 1.7 | Đúng | Mất dữ liệu nhiều ngày: không báo nhầm? | ≤ mức bình thường + 5 điểm | Không báo nhầm | ✅ |
+| 1.8 | Đúng | Model mới chỉ dùng khi tốt hơn? | Có so sánh trước khi thay | Activate đổi ngay, không so sánh | ❌ |
+| 1.9 | Đúng | Model mới tệ: quay lại nhanh? | Quay lại được, nhanh | Activate lại v1 có hiệu lực ở lượt xem kế tiếp (pod nạp lại model khi có yêu cầu) | ✅ |
+| 6.2 | Quan sát được | Train hỏng: admin thấy lý do? | Lý do rõ | Training Monitor trống sau Dismiss; câu báo chung chung (V11) | ❌ |
+| 2.2, 5.2, 7.1 | Nhanh / chịu lỗi / bảo trì | Lần mở đầu sau phát hành; phát hành lúc có người xem; thời gian sửa → lên hệ thống | — | Đo ở lần phát hành bản sửa (khối 4) | — |
+
+**Tổng: 20/23 câu đã đo, 15 đạt, 5 không đạt** (1.1, 1.3, 1.4, 1.8, 6.2).
+
+**Bản sửa (chưa phát hành, nhánh `feat/k2-load-availability`)** nhắm 5 câu không đạt cùng V8, V10, V11; kiểm lại bằng đúng cách đo trên sau khi phát hành:
+
+| Câu / vấn đề | Sửa | Đã kiểm trước phát hành |
+| --- | --- | --- |
+| 1.4, V10 | Kiểm Drift khi có ≥ 90% số giờ (151/168) thay vì đủ 168; câu Skipped nói có bao nhiêu giờ, cần bao nhiêu | Phát lại: bị bỏ qua 20,7% → 8,3% (Glasgow), 42,6% → 9,6% (I‑94); −30% phát hiện trong 7 ngày 82,4% / 86,3%; báo nhầm không đổi. E3 chấm lại: ngưỡng 1,0 vẫn đúng (E3 mục 4.5) |
+| 1.3 | Không sửa (giữ ngưỡng E3). Lần báo thừa chỉ tạo model ứng viên, và Activate giờ có so sánh | `outputs/k2b3/q13_truth.json` |
+| 1.8 | Activate chấm model mới và model đang chạy trên cùng 1 tuần sau mốc train của cả hai; kém hơn hoặc không so được thì hỏi lại | Test backend + trình duyệt |
+| 1.1 | Lúc lưu model, chấm cách đoán "tuần trước" trên đúng phần test; bảng Models gắn nhãn "Worse than last week". Model chưa đổi (cây có số xe giờ trước cần GVHD duyệt) | Glasgow v1: 37,81 so với 27,73 (kém 36%), khớp số đo 1.1 |
+| 6.2, V11 | Training Monitor có lịch sử 10 lượt gần nhất (giữ sau Dismiss), mỗi lỗi có "Why / What to do" từ dữ liệu lỗi đã lưu | Đúng với các lượt hỏng thật của Hà Nội, Hồ Chí Minh |
+| V8 | Trang bỏ cuộc sau 30 s và gửi lại 1 lần với yêu cầu chỉ đọc khi lỗi mạng | Test với fetch giả |
 
 ## 5. Kết luận và đề xuất
 

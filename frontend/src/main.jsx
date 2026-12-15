@@ -1449,6 +1449,9 @@ function ModelManager({ selectedRegion, models, modelsLoading = false, refreshMo
   const [actionNote, setActionNote] = useState("");
   const [checkingModelId, setCheckingModelId] = useState("");
   const [activationAsk, setActivationAsk] = useState(null);
+  // The comparison can take seconds; its answer is dropped if the admin changed region meanwhile.
+  const regionIdRef = useRef(selectedRegion?.id);
+  regionIdRef.current = selectedRegion?.id;
   useEffect(() => {
     setExpandedModelId("");
     setActionError("");
@@ -1480,6 +1483,7 @@ function ModelManager({ selectedRegion, models, modelsLoading = false, refreshMo
     } finally {
       setCheckingModelId("");
     }
+    if (!belongsToRegion(model, regionIdRef.current)) return;
     if (decision.ask) {
       setActivationAsk({ model, decision });
       return;

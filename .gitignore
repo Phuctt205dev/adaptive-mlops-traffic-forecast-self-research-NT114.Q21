@@ -45,3 +45,6 @@ Deployment_test_on_rke2/
 My-worklog/
 Progress_Report/
 Proposal/
+
+# E4 load-test console, k6, test account and run results: kept on this machine only
+cluster-performance-check/

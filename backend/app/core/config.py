@@ -45,7 +45,8 @@ class Settings(BaseSettings):
     internal_training_token: str = "local-internal-training-token"
     drift_window_days: int = 7
     drift_reference_days: int = 30
-    drift_min_window_rows: int = 168
+    # 90% of a 7-day window (151 of 168 hours): a few missing hours no longer skip a check (K2 1.4).
+    drift_min_window_rows: int = 151
     drift_psi_threshold: float = 0.2
     drift_js_threshold: float = 0.15
     drift_min_drifted_features: int = 2

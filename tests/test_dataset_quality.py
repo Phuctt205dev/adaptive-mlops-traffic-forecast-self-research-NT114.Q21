@@ -308,12 +308,19 @@ class AllReasonsTests(unittest.TestCase):
         self.assertIn("wind_speed", messages["dataset_schema_invalid"])
         # Spreadsheet rows: the header is row 1, so frame row 4 is row 6.
         self.assertIn("between 0 and 100", messages["dataset_range_invalid"])
-        self.assertIn("2 rows (first at row 6)", messages["dataset_range_invalid"])
+        self.assertIn("2 rows (first at row 6) are outside", messages["dataset_range_invalid"])
         self.assertIn("1 row (first at row 8)", messages["dataset_numeric_invalid"])
         self.assertIn("30.0 days", messages["dataset_too_short"])
         self.assertEqual(result["error"], {"code": codes[0], "message": messages[codes[0]]})
         # The details still describe the file, so the admin sees what it covers.
         self.assertEqual(result["quality_report"]["observed_hours"], 30 * 24)
+
+    def test_one_row_out_of_range_reads_as_singular(self):
+        # K2 question 5.3 showed "1 row (first at row 20) are outside that".
+        frame = build_frame(hourly("2025-01-01", HOURS_90_DAYS))
+        frame.loc[18, "humidity"] = 150
+        message = self.check(to_csv(frame))["problems"][0]["message"]
+        self.assertIn("1 row (first at row 20) is outside that.", message)
 
     def test_unreadable_dates_are_counted(self):
         frame = build_frame(hourly("2025-01-01", HOURS_90_DAYS + 24)).astype({"date_time": str})

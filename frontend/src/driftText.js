@@ -68,7 +68,11 @@ export function decisionNote(check) {
     return `Drift is decided by the traffic change: PSI of traffic_volume above ${threshold}. `
       + "Weather and holiday scores are shown for reference only.";
   }
-  return `Drift is detected when at least ${summary.min_drifted_features ?? "-"} features exceed their thresholds.`;
+  // A skipped or failed check has no scores; it showed "at least - features" (K2 block 3).
+  if (!finite(summary.min_drifted_features)) {
+    return "No drift decision was made for this check; the reason is shown above.";
+  }
+  return `Drift is detected when at least ${summary.min_drifted_features} features exceed their thresholds.`;
 }
 
 export function scheduleText(check) {
@@ -91,4 +95,13 @@ export function historyRetrainText(check) {
 export function historyTrafficText(check) {
   const value = check?.feature_drift_json?.summary?.traffic_psi;
   return finite(value) ? fixed(value) : "-";
+}
+
+// Drift windows use the dataset's wall-clock hours (saved with a +00:00 suffix).
+// Show that wall time as-is, the same way the current-window picker does;
+// converting it to the browser's zone moved the reference window (00:00 → 07:00).
+export function windowTimeText(value) {
+  if (!value) return "-";
+  const wall = new Date(String(value).slice(0, 19));
+  return Number.isNaN(wall.getTime()) ? "-" : wall.toLocaleString();
 }

@@ -3,6 +3,7 @@ import { api } from "./api";
 import { GPU_TRAINING_LOCKED, localTrainingUsable } from "./trainingConfiguration.js";
 import { stages as labels, modelStatus, progressLabel, freshness, stopWaitNotice, queueWaitNotice, gpuFallbackNotices, monitorPollDelay, TRAINING_STARTED_EVENT } from "./trainingMonitorState";
 import AppDialog from "./AppDialog.jsx";
+import { failureExplanation, historyResult } from "./trainingHistoryText.js";
 
 
 const errorMessages = {
@@ -18,6 +19,41 @@ const errorMessages = {
 };
 
 const branchNames = { tree: "Tree models", lstm: "LSTM", gru: "GRU" };
+
+function dateTimeLabel(value, timezone) {
+  if (!value) return "—";
+  try {
+    return new Intl.DateTimeFormat("en-GB", { timeZone: timezone || "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(value));
+  } catch { return "—"; }
+}
+
+function Explanation({ item }) {
+  const text = failureExplanation(item);
+  if (!text) return null;
+  return <div className="training-failure-explanation">
+    <p><strong>Why:</strong> {text.reason}</p>
+    {text.action && <p><strong>What to do:</strong> {text.action}</p>}
+  </div>;
+}
+
+// Kept after Dismiss, so earlier failures and their reasons stay visible (K2 question 6.2).
+function RunHistory({ history, timezone }) {
+  return <section className="training-history" aria-label="Recent training runs">
+    <h2>Recent training runs</h2>
+    {history.length === 0 ? <p className="muted">No training runs for this region yet.</p> :
+      <div className="training-monitor-table-wrap"><table>
+        <thead><tr><th>Started</th><th>Dataset</th><th>Kind</th><th>Where</th><th>Result</th><th>Why / what to do</th></tr></thead>
+        <tbody>{history.map((item) => <tr key={item.training_run_id} className={item.state === "failed" ? "training-monitor-error-row" : ""}>
+          <td>{dateTimeLabel(item.started_at || item.created_at, timezone)}</td>
+          <td className="training-history-dataset">{item.dataset}</td>
+          <td>{item.purpose === "retrain" ? "Retrain" : "Training"}</td>
+          <td>{item.backend === "local" ? "Local" : item.backend === "kaggle" ? "Kaggle" : "—"}</td>
+          <td>{historyResult(item)}</td>
+          <td>{["failed", "cancelled"].includes(item.state) ? <Explanation item={item} /> : "—"}</td>
+        </tr>)}</tbody>
+      </table></div>}
+  </section>;
+}
 
 function timeLabel(value, timezone) {
   if (!value) return "—";
@@ -113,6 +149,7 @@ function RunCard({ run, timezone, onDismiss, snapshotAgeSeconds, capabilities })
       </div>
       {failed && <div className="training-monitor-error" role="alert">
         <strong>{errorMessages[run.error_code] || run.error_message || "Training failed. The remaining models are being stopped."}</strong>
+        <Explanation item={run} />
         {run.state === "cancelling" && <p>Waiting for confirmation that all training has stopped and temporary files have been removed.</p>}
         {run.state === "failed" && <button type="button" className="secondary" disabled={dismissing} onClick={dismiss}>Dismiss</button>}
       </div>}
@@ -212,6 +249,8 @@ function RunCard({ run, timezone, onDismiss, snapshotAgeSeconds, capabilities })
 
 export default function TrainingMonitor({ region, enabled }) {
   const [items, setItems] = useState([]);
+  const [history, setHistory] = useState([]);
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
   const [receivedAt, setReceivedAt] = useState(null);
   const [capabilities, setCapabilities] = useState(null);
@@ -233,7 +272,7 @@ export default function TrainingMonitor({ region, enabled }) {
   }, [enabled, items.length]);
 
   useEffect(() => {
-    setItems([]); setError(""); setReceivedAt(null);
+    setItems([]); setHistory([]); setLoaded(false); setError(""); setReceivedAt(null);
     if (!enabled || !region?.id) return undefined;
     let disposed = false;
     let timer;
@@ -250,6 +289,8 @@ export default function TrainingMonitor({ region, enabled }) {
         if (disposed || request.signal.aborted) return;
         shown = Array.isArray(result.items) ? result.items : [];
         setItems(shown);
+        setHistory(Array.isArray(result.history) ? result.history : []);
+        setLoaded(true);
         setError(""); setReceivedAt({ time: new Date().toISOString(), clock: performance.now() });
       } catch (failure) {
         if (!disposed && !request.signal.aborted && failure.name !== "AbortError") setError("Training updates are unavailable. The last known state is shown.");
@@ -270,14 +311,15 @@ export default function TrainingMonitor({ region, enabled }) {
     };
   }, [enabled, region?.id]);
 
-  // A successful run is omitted by the API. No retained 100% card, log,
-  // historical run or empty-state message remains on this screen.
-  if (!items.length && !error) return null;
+  // A successful run has no live card; it is listed in the history below.
+  if (!enabled || (!loaded && !error)) return null;
   return <div className="training-monitor">
+    {!items.length && !error && <p className="training-monitor-idle" role="status">No training is running for this region right now.</p>}
     {error && <div className="training-monitor-error" role="alert">{error}{receivedAt && ` Last received: ${timeLabel(receivedAt.time, region?.timezone)}.`}</div>}
     {items.map((run) => <RunCard key={run.training_run_id} run={run} timezone={region?.timezone}
       capabilities={capabilities}
       snapshotAgeSeconds={receivedAt ? Math.max(0, performance.now() - receivedAt.clock) / 1000 : 0}
       onDismiss={(id) => setItems((current) => current.filter((item) => item.training_run_id !== id))} />)}
+    <RunHistory history={history} timezone={region?.timezone} />
   </div>;
 }

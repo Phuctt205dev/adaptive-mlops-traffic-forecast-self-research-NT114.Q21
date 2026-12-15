@@ -83,8 +83,10 @@ def retry(run_id: uuid.UUID, payload: RetryRequest, request: Request,
 @router.get("/regions/{region_id}/training-monitor")
 def monitor(region_id: uuid.UUID, db: Session = Depends(get_db)):
     if not get_settings().training_control_enabled:
-        return {"items": [], "enabled": False}
-    return {"items": training_execution.visible_runs(db, region_id), "enabled": True}
+        return {"items": [], "enabled": False, "history": []}
+    # history keeps finished and dismissed runs with their reasons (K2 question 6.2).
+    return {"items": training_execution.visible_runs(db, region_id), "enabled": True,
+            "history": training_execution.run_history(db, region_id)}
 
 
 @router.post("/training-monitor/{run_id}/dismiss")

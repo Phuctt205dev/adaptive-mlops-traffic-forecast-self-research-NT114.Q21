@@ -304,7 +304,7 @@ def scan_training_csv(content: bytes) -> tuple[list[dict], dict, DatasetValidati
         if outside.any():
             range_problems.append(_problem(
                 "dataset_range_invalid",
-                f"{column} must be {_allowed_range(rules)}, but {_rows_text(outside)} are outside that.",
+                f"{column} must be {_allowed_range(rules)}, but {_rows_text(outside)} {'is' if int(outside.sum()) == 1 else 'are'} outside that.",
             ))
     problems.extend(range_problems + numeric_problems)
 

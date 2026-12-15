@@ -7,6 +7,8 @@ import TrainingMonitor from "./TrainingMonitor";
 import { announceTrainingStarted } from "./trainingMonitorState";
 import TrainingConfiguration from "./TrainingConfiguration.jsx";
 import ConfirmDialog from "./ConfirmDialog.jsx";
+import ActivateCheckDialog from "./ActivateCheckDialog.jsx";
+import { activationDecision, lastWeekWarning } from "./activationCheck.js";
 import CleanupDialog from "./CleanupDialog.jsx";
 import { readPendingCleanup } from "./cleanupProgress.js";
 import { anyPreparing, holdPage, preparedNote, runningTraining } from "./pageProgress.js";
@@ -16,10 +18,7 @@ import {
   trainingDateLimits, trainingWindowProblem,
 } from "./trainingConfiguration.js";
 import DatasetCheckReport from "./DatasetCheckReport.jsx";
-import {
-  decisionNote, driftStatusClass, driftStatusText, historyRetrainText, historyTrafficText,
-  retrainReasonText, scheduleText, skipReasonText, trafficChange,
-} from "./driftText.js";
+import { decisionNote, driftStatusClass, driftStatusText, historyRetrainText, historyTrafficText, retrainReasonText, scheduleText, skipReasonText, trafficChange, windowTimeText } from "./driftText.js";
 import {
   belongsToRegion, createRequestGate, hourBucket, isScopeLoaded, itemsForRegion, scopedItems,
 } from "./regionScope.js";
@@ -1447,20 +1446,22 @@ function ModelManager({ selectedRegion, models, modelsLoading = false, refreshMo
   const [deletingModelId, setDeletingModelId] = useState("");
   const [modelToDelete, setModelToDelete] = useState(() => readPendingCleanup(userId, "model"));
   const [actionError, setActionError] = useState("");
+  const [actionNote, setActionNote] = useState("");
+  const [checkingModelId, setCheckingModelId] = useState("");
+  const [activationAsk, setActivationAsk] = useState(null);
+  // The comparison can take seconds; its answer is dropped if the admin changed region meanwhile.
+  const regionIdRef = useRef(selectedRegion?.id);
+  regionIdRef.current = selectedRegion?.id;
   useEffect(() => {
     setExpandedModelId("");
     setActionError("");
+    setActionNote("");
+    setActivationAsk(null);
   }, [selectedRegion?.id]);
 
-  async function activate(model) {
-    if (!belongsToRegion(model, selectedRegion?.id)) return;
-    setActionError("");
-    try {
-      await api.activateModel(model.id);
-    } catch (err) {
-      setActionError(`Could not activate ${model.version}: ${err.message}`);
-      return;
-    }
+  async function switchModel(model, note = "") {
+    await api.activateModel(model.id);
+    setActionNote(note);
     try {
       await Promise.all([refreshModels(), refreshRegions()]);
     } catch (err) {
@@ -1468,10 +1469,37 @@ function ModelManager({ selectedRegion, models, modelsLoading = false, refreshMo
     }
   }
 
+  // Compare with the serving model first; ask again only when the new one looks worse.
+  async function activate(model) {
+    if (!belongsToRegion(model, selectedRegion?.id) || checkingModelId) return;
+    setActionError("");
+    setActionNote("");
+    setCheckingModelId(model.id);
+    let decision;
+    try {
+      decision = activationDecision(await api.compareModel(model.id));
+    } catch (err) {
+      decision = activationDecision(null, err);
+    } finally {
+      setCheckingModelId("");
+    }
+    if (!belongsToRegion(model, regionIdRef.current)) return;
+    if (decision.ask) {
+      setActivationAsk({ model, decision });
+      return;
+    }
+    try {
+      await switchModel(model, decision.note);
+    } catch (err) {
+      setActionError(`Could not activate ${model.version}: ${err.message}`);
+    }
+  }
+
   return (
     <div className="grid model-management">
     <Card title="Model Versions">
       {actionError && <div className="alert alert-error" role="alert">{actionError}</div>}
+      {actionNote && <div className="alert alert-success" role="status">{actionNote}</div>}
       {models.length ? (
         <div className="table-wrap">
           <table>
@@ -1489,13 +1517,19 @@ function ModelManager({ selectedRegion, models, modelsLoading = false, refreshMo
             <tbody>
               {models.map((model) => {
                 const expanded = expandedModelId === model.id;
+                const weakerThanLastWeek = lastWeekWarning(model.training_configuration);
                 return (
                   <React.Fragment key={model.id}>
                     <tr>
                       <td>{model.version}</td>
                       <td>{model.variant}</td>
                       <td>{metricText(model.cv_mean_mae)}</td>
-                      <td>{metricText(model.final_test_mae)}</td>
+                      <td>
+                        {metricText(model.final_test_mae)}
+                        {weakerThanLastWeek && <span className="last-week-warning" title={weakerThanLastWeek}>
+                          Worse than last week
+                        </span>}
+                      </td>
                       <td>
                         <span className="status-cell">
                           <StatusBadge value={model.status} />
@@ -1519,8 +1553,8 @@ function ModelManager({ selectedRegion, models, modelsLoading = false, refreshMo
                           >
                             {expanded ? "Hide" : "Details"}
                           </button>
-                          <button disabled={Boolean(deletingModelId) || model.id === selectedRegion?.active_model_version_id} onClick={() => activate(model)}>
-                            Activate
+                          <button disabled={Boolean(deletingModelId) || Boolean(checkingModelId) || model.id === selectedRegion?.active_model_version_id} onClick={() => activate(model)}>
+                            {checkingModelId === model.id ? "Comparing…" : "Activate"}
                           </button>
                           <button className="danger" disabled={Boolean(deletingModelId)} onClick={() => setModelToDelete(model)}>
                             {deletingModelId === model.id ? "Deleting…" : "Delete"}
@@ -1538,6 +1572,8 @@ function ModelManager({ selectedRegion, models, modelsLoading = false, refreshMo
                               <span>Training location: <strong>{model.training_configuration?.training_backend === "local" ? "Local · RKE2" : model.training_configuration?.training_backend === "kaggle" ? "Kaggle" : "Not recorded"}</strong></span>
                               {model.training_configuration?.retry_of && <span>Created by retrying an earlier run</span>}
                             </div>
+                            {weakerThanLastWeek && <div className="alert alert-error" role="note">{weakerThanLastWeek} A simple
+                              guess beats this model; check the Model Quality tab before activating it.</div>}
                             <table className="nested-table">
                               <thead>
                                 <tr>
@@ -1578,6 +1614,8 @@ function ModelManager({ selectedRegion, models, modelsLoading = false, refreshMo
       onBusyChange={(busy) => setDeletingModelId(busy ? modelToDelete.id : "")}
       onDeleted={() => Promise.all([refreshModels(), refreshRegions()])}
       onClose={() => setModelToDelete(null)} />}
+    {activationAsk && <ActivateCheckDialog key={activationAsk.model.id} decision={activationAsk.decision}
+      onConfirm={() => switchModel(activationAsk.model)} onClose={() => setActivationAsk(null)} />}
     </div>
   );
 }
@@ -2028,7 +2066,7 @@ function DriftMonitor({ selectedRegion, refreshModels = async () => {}, refreshR
           </div>
           <div>
             <span>Reference window</span>
-            <strong>{displayCheck ? `${formatDate(displayCheck.reference_start_at)} - ${formatDate(displayCheck.reference_end_at)}` : "-"}</strong>
+            <strong>{displayCheck ? `${windowTimeText(displayCheck.reference_start_at)} - ${windowTimeText(displayCheck.reference_end_at)}` : "-"}</strong>
           </div>
           <div>
             <span>Current window</span>

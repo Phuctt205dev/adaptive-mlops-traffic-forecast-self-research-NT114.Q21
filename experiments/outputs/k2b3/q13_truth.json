@@ -1,0 +1,38 @@
+{
+  "source": "drift_replay_checks_168.csv",
+  "rule_gain": 0.15,
+  "summary": {
+    "glasgow_GD0801/down_10": {
+      "first_alarms": 2,
+      "scored": 2,
+      "retrain_worth_it": 0,
+      "share_worth_it": 0.0,
+      "median_gain_changed": 0.016,
+      "median_gain_control": 0.016
+    },
+    "glasgow_GD0801/up_10": {
+      "first_alarms": 1,
+      "scored": 1,
+      "retrain_worth_it": 0,
+      "share_worth_it": 0.0,
+      "median_gain_changed": 0.055,
+      "median_gain_control": 0.033
+    },
+    "i94/down_10": {
+      "first_alarms": 26,
+      "scored": 26,
+      "retrain_worth_it": 2,
+      "share_worth_it": 0.077,
+      "median_gain_changed": 0.073,
+      "median_gain_control": 0.046
+    },
+    "i94/up_10": {
+      "first_alarms": 3,
+      "scored": 3,
+      "retrain_worth_it": 0,
+      "share_worth_it": 0.0,
+      "median_gain_changed": -0.044,
+      "median_gain_control": 0.122
+    }
+  }
+}

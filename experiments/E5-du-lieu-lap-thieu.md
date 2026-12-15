@@ -1,6 +1,6 @@
 # E5 — Dữ liệu thật bị lặp giờ, thiếu giờ: hệ thống xử lý được không?
 
-> **Cập nhật:** 12/12/2026 · **Trạng thái:** bước 5.1–5.4 **đã chạy**; 5.5 **người dùng duyệt 13/12** (bảng sắp lại U1–S2).
+> **Cập nhật:** 13/12/2026 · **Trạng thái:** bước 5.1–5.5 xong; quy tắc U1–S2 **đã lên production** (PR #41, run 142; PR #42, run 144) và đã kiểm bằng hai vùng dữ liệu thật (mục "Kết quả trên production").
 > **Kết luận ngắn (bước 5.1):** dữ liệu thật dự án đang có đều thiếu giờ: Glasgow khoảng 4%, I-94 khoảng 23–30%, có đoạn thiếu liền gần 10 tháng. Bản I-94 gốc còn 5.161 dòng lặp giờ, nhưng các dòng lặp luôn cùng lượng xe nên gộp lại không mất thông tin. Hai bộ synthetic (Hà Nội, Hồ Chí Minh) không thiếu, không lặp giờ nào; đó là lý do hệ thống chưa từng phải xử lý dữ liệu "bẩn".
 
 ## 1. Vì sao cần thực nghiệm này
@@ -109,9 +109,33 @@ Sau bước 5.2, bốn chỗ cần sửa: (1) upload từ chối giờ lặp; (2
 | S1 | Đo trên pod nháp (1 CPU): Glasgow 12 s, I-94 **101–106 s** (> 90 s) → lưu sẵn dữ liệu đã chuẩn hóa lúc lưu dataset; phục vụ đọc bản lưu, khác mã/khác file thì tự tính | Test bản lưu = bản tính; chưa Activate model dữ liệu thật trước khi phát hành |
 | S2 | Không cần sửa: drift đã bỏ qua vùng có dữ liệu quá khứ với lý do rõ | Test vùng 2019–2020 → `SKIPPED` |
 
+**Kết quả trên production (13/12, sau PR #41 và #42):** người dùng tạo vùng, lưu dataset thật, train trên Kaggle CPU (5 model) và Activate model được chọn. Số liệu đọc từ DB và MinIO (chỉ đọc).
+
+| Vùng | Dataset | Khoảng train | Lượt train | Thời gian train | Model chọn (MAE kiểm định chéo ± độ lệch / MAE test) |
+| --- | --- | --- | --- | --- | --- |
+| Glasgow | GD0801, 33.644 giờ, 10/2019–09/2023, thiếu khoảng 4% | 01/10/2019–10/01/2020 | `07f38ab7` | 4 phút 10 giây | RandomForest 40,07 ± 4,78 / 37,81 |
+| Minneapolis | I-94 bản dự án, 40.575 giờ, 10/2012–09/2018, thiếu khoảng 23% | 01/01/2013–01/01/2015 | `05de7084` | 6 phút 30 giây | RandomForest 274,96 ± 42,64 / 213,28 |
+
+| Model | Glasgow: MAE kiểm định chéo / test | Minneapolis: MAE kiểm định chéo / test |
+| --- | --- | --- |
+| RandomForest (chọn) | 40,07 ± 4,78 / 37,81 | 274,96 ± 42,64 / 213,28 |
+| XGBoost | 40,86 ± 5,79 / – | 291,80 ± 34,60 / – |
+| LightGBM | 44,16 ± 6,80 / – | 286,06 ± 30,89 / – |
+| LSTM | 44,71 ± 5,85 / 32,85 | 767,80 ± 397,04 / 298,78 |
+| GRU | 42,61 ± 4,62 / 29,58 | 580,50 ± 198,92 / 289,88 |
+
+"–": hệ thống chỉ chạy test cuối cho model cây được chọn và cho LSTM/GRU.
+
+- **Cả 5 model chạy hết đường trên hai bộ dữ liệu thiếu giờ.** Trước K1, LSTM/GRU hỏng với I-94 (`TypeError`, P1), và upload từ chối I-94 gốc vì lặp giờ (U1).
+- **Model được chọn theo MAE kiểm định chéo**, không theo MAE test. Ở Glasgow, GRU có MAE test thấp hơn RandomForest (29,58 so với 37,81) nhưng MAE kiểm định chéo cao hơn, nên không được chọn.
+- **Ở Minneapolis, LSTM/GRU dao động rất lớn giữa các lần kiểm định chéo** (độ lệch 397 và 199). Khoảng train kết thúc 01/01/2015, nên chứa phần đầu khối thiếu 08/2014–06/2015 (khoảng 5 tháng của khoảng train). Đây là giả thuyết, chưa kiểm: các fold rơi vào đoạn thiếu dài có ít giờ thật để đánh giá. Quy tắc T1 chỉ đếm tổng số giờ thật (≥ 60 ngày) nên khoảng này vẫn hợp lệ.
+- **Lưu I-94 mất 102,4 s để tính dữ liệu đã chuẩn hóa (S1).** Lúc đó việc tính nằm trong request lưu, nên trang admin đứng ở 100% và F5 không thấy gì. PR #42 chuyển việc này sang chạy nền: lưu trả lời ngay, danh sách dataset hiện "đang chuẩn bị". Glasgow tính 13,1 s.
+- **Sau CD:** trang dự báo Glasgow trả lời 0,5–0,6 s. RandomForest đang dùng là loại `legacy_sklearn`, không đọc dữ liệu chuẩn hóa theo giờ. Bản lưu sẵn chỉ dùng cho LSTM/GRU và cây có lag; với Glasgow, đọc bản lưu sẵn mất 0,3 s (35.064 giờ).
+
 ## 6. Giới hạn
 
 - Chỉ đo các file dự án đang giữ; dữ liệu người dùng upload sau này có thể có kiểu lỗi khác (ví dụ lặp giờ với lượng xe khác nhau, dấu thời gian lệch múi giờ).
 - Ba điểm Glasgow thiếu cùng thời điểm, nên thực chất chỉ là một mẫu về kiểu thiếu.
 - Bước 5.3 chỉ giấu các đoạn mà hai đầu có số thật và cách đầu/cuối dữ liệu hơn 42 ngày; đoạn thiếu thật ở sát đầu dữ liệu (như Glasgow 16/10/2019) khó điền hơn.
+- Kết quả production chỉ có một lượt train cho mỗi vùng; độ dao động lớn của LSTM/GRU ở Minneapolis chưa được tách nguyên nhân.
 - Module điền cả thời tiết (nhìn ±35 ngày) và các cột thời tiết này được dùng làm feature; chưa đo ảnh hưởng.

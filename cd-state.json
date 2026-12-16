@@ -3,7 +3,14 @@
   "mode": "manual",
   "epoch": 18,
   "blocked": true,
-  "active": null,
+  "active": {
+    "run_id": "49784944964",
+    "attempt": 2,
+    "commit": "20312d80dd58b352bc26399c3e6706a77bf4680f",
+    "ci_number": 151,
+    "mode": "manual",
+    "epoch": 18
+  },
   "failure": {
     "run_id": "49784944964",
     "attempt": 1,
@@ -23,5 +30,5 @@
     "epoch": 17
   },
   "last_control": 49787290157,
-  "updated_by": "Phuctt205dev"
+  "updated_by": "delivery"
 }

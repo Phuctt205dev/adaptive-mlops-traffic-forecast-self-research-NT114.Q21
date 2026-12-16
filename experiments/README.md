@@ -4,7 +4,7 @@
 > **Thư mục này trả lời:** hệ thống dự báo tốt cỡ nào, khi nào nên retrain, và chạy nhanh/ổn cỡ nào, bằng **con số đo được**.
 > **Đọc cùng:** handoff [2026-11-25-system-evaluation.md](../My-worklog/hand-offs/2026-11-25-system-evaluation.md) (nhật ký hành động chi tiết) · [project_context.md](../My-worklog/project_context.md) (hiện trạng hệ thống).
 
-**Tóm tắt cho GVHD (16/12):** [K-tom-tat-k1-k3.md](K-tom-tat-k1-k3.md), gồm kết quả ba yêu cầu K1–K3 và ba câu xin ý kiến.
+**Tóm tắt cho GVHD (16/12):** [K-tom-tat-k1-k3.md](K-tom-tat-k1-k3.md), gồm kết quả ba yêu cầu K1–K3 và hai câu xin ý kiến.
 
 Mỗi file là **một câu hỏi**. Người chưa biết dự án chỉ cần đọc phần "Kết luận ngắn" ở đầu mỗi file; người viết báo cáo lấy bảng và hình ở phần "Kết quả".
 

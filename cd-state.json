@@ -3,7 +3,14 @@
   "mode": "auto",
   "epoch": 17,
   "blocked": false,
-  "active": null,
+  "active": {
+    "run_id": "49784944964",
+    "attempt": 1,
+    "commit": "20312d80dd58b352bc26399c3e6706a77bf4680f",
+    "ci_number": 151,
+    "mode": "auto",
+    "epoch": 17
+  },
   "failure": null,
   "last_success": {
     "run_id": "49765692490",
@@ -14,5 +21,5 @@
     "epoch": 17
   },
   "last_control": 49698267493,
-  "updated_by": "delivery-result"
+  "updated_by": "delivery"
 }

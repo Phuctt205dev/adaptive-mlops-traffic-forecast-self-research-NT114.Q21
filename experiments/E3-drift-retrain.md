@@ -126,6 +126,8 @@ Phát lại kiểm tra hằng ngày của K2 (`scripts/k2b3_drift_replay.py`) v�
 
 **Kết luận:** ngưỡng 1,0 và chính sách "định kỳ 4 tuần + B" vẫn đúng; đổi 151 giờ chỉ bớt các lần kiểm bị bỏ qua. Bảng 4.1–4.4 ở trên giữ số của lần chạy 168 giờ (27/11); số mới nằm trong notebook và `outputs/e3/`.
 
+**Ghi chú 16/12/2026:** thực nghiệm E7 (`E7-drift-k2-1.3-1.4.md`) hạ tiếp số giờ tối thiểu xuống **126** (75%). Notebook và `outputs/e3/` hiện tại vẫn là lần chạy **151 giờ**. Nếu chạy lại `scripts/build_e3_notebook.py`, script sẽ đọc cấu hình mới (126 giờ), nên các số trong notebook có thể khác bảng trên.
+
 ## 5. Kết luận và đề xuất
 
 **Trả lời câu hỏi:**

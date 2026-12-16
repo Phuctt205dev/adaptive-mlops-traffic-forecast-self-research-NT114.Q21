@@ -1,0 +1,98 @@
+{
+  "source": "experiments\\outputs\\k2b3\\drift_replay_checks_151.csv",
+  "threshold": 1.0,
+  "psi_after_change": {
+    "normal/Glasgow": {
+      "checks": 1190,
+      "alarm_share": 0.0,
+      "p10": 0.044374,
+      "median": 0.122725,
+      "p90": 0.31440049999999997
+    },
+    "normal/I-94": {
+      "checks": 3570,
+      "alarm_share": 0.016526610644257703,
+      "p10": 0.0280272,
+      "median": 0.0791255,
+      "p90": 0.2321513000000001
+    },
+    "up_10/Glasgow": {
+      "checks": 1190,
+      "alarm_share": 0.0008403361344537816,
+      "p10": 0.0718965,
+      "median": 0.179636,
+      "p90": 0.34675
+    },
+    "up_10/I-94": {
+      "checks": 3570,
+      "alarm_share": 0.0025210084033613447,
+      "p10": 0.07491410000000001,
+      "median": 0.1726335,
+      "p90": 0.3666095
+    },
+    "down_10/Glasgow": {
+      "checks": 1190,
+      "alarm_share": 0.009243697478991597,
+      "p10": 0.0893725,
+      "median": 0.18817099999999998,
+      "p90": 0.43194699999999997
+    },
+    "down_10/I-94": {
+      "checks": 3570,
+      "alarm_share": 0.1980392156862745,
+      "p10": 0.07656790000000001,
+      "median": 0.2927775,
+      "p90": 1.4488762000000002
+    },
+    "down_30/Glasgow": {
+      "checks": 1190,
+      "alarm_share": 0.7067226890756303,
+      "p10": 0.49406649999999996,
+      "median": 1.6311550000000001,
+      "p90": 2.7966695
+    },
+    "down_30/I-94": {
+      "checks": 3570,
+      "alarm_share": 0.8358543417366947,
+      "p10": 1.6695414,
+      "median": 3.7400575,
+      "p90": 4.9038851999999995
+    },
+    "down_50/Glasgow": {
+      "checks": 1190,
+      "alarm_share": 0.8504201680672269,
+      "p10": 3.1773085,
+      "median": 4.756224,
+      "p90": 6.290758500000001
+    },
+    "down_50/I-94": {
+      "checks": 3570,
+      "alarm_share": 0.8521008403361344,
+      "p10": 4.9443293,
+      "median": 6.2940055,
+      "p90": 6.457505
+    }
+  },
+  "sudden_change_models": {
+    "down_30/Glasgow": {
+      "detected": 14,
+      "psi_below": 3,
+      "no_data": 0
+    },
+    "down_30/I-94": {
+      "detected": 44,
+      "psi_below": 1,
+      "no_data": 6
+    },
+    "down_50/Glasgow": {
+      "detected": 17,
+      "psi_below": 0,
+      "no_data": 0
+    },
+    "down_50/I-94": {
+      "detected": 44,
+      "psi_below": 1,
+      "no_data": 6
+    }
+  }
+}

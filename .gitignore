@@ -48,3 +48,6 @@ Proposal/
 
 # E4 load-test console, k6, test account and run results: kept on this machine only
 cluster-performance-check/
+
+# E7 caches, rebuilt by e7_step2_options.py / e7_step3_window_hours.py
+experiments/outputs/e7/*_checks.csv

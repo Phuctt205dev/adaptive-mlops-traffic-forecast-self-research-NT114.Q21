@@ -46,9 +46,11 @@ Quy tắc tự retrain (chỉ khi vùng bật **Auto retrain** và công tắc t
 3. Các chặn cũ giữ nguyên: đang có training chạy (`training_already_running`),
    thời gian chờ 72 giờ (`cooldown_active`).
 
-Một lần kiểm cần ít nhất **151 giờ có dữ liệu** (90% của 7 × 24) trong mỗi khung
-(`drift_min_window_rows`); trước 15/12/2026 là đủ 168 giờ, nên thiếu 1 giờ là bỏ
-qua cả tuần (K2 câu 1.4, E3 mục 4.5). Lần bị bỏ qua ghi rõ số giờ có và số giờ cần.
+Một lần kiểm cần ít nhất **126 giờ có dữ liệu** (75% của 7 × 24) trong mỗi khung
+(`drift_min_window_rows`). Trước 15/12/2026 là đủ 168 giờ, nên thiếu 1 giờ là bỏ
+qua cả tuần (K2 câu 1.4, E3 mục 4.5); từ 15/12 là 151 giờ (90%); từ 16/12 là 126 giờ
+(thực nghiệm E7: bắt thêm được các lần giảm đột ngột mà không báo nhầm thêm).
+Lần bị bỏ qua ghi rõ số giờ có và số giờ cần.
 
 Lượt retrain vẫn có `trigger_source = feature_drift` (các dịch vụ khác nhận ra lượt
 retrain theo trường này) và thêm `trigger_reason` = `traffic_drift` hoặc `scheduled`.

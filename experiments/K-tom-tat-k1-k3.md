@@ -1,6 +1,7 @@
 # Tóm tắt kết quả ba yêu cầu của thầy (K1–K3) và hai câu xin ý kiến
 
 > **Ngày:** 16/12/2026 · **Đề tài:** hệ thống MLOps dự báo lưu lượng giao thông · Ba yêu cầu thầy giao ngày 12/12. Số liệu chi tiết nằm trong các file thực nghiệm được dẫn ở từng dòng.
+> **Nguồn tham khảo:** ISO/IEC 25010, Google SRE Book, Grafana k6, USE Method, Principles of Chaos, Microsoft Well-Architected (danh sách và liên kết ở mục "Nguồn tham khảo" của [E4](E4-san-sang-chiu-loi-chiu-tai.md)); cách đoán ngây thơ theo *Forecasting: Principles and Practice* (mục 8 của [E1](E1-chi-so-danh-gia.md)).
 
 ## 1. Kết quả từng yêu cầu
 

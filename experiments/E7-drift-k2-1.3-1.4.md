@@ -142,3 +142,7 @@ $py = '.\.venv\Scripts\python.exe'
 ```
 
 `k2b3_drift_replay.py` không có tham số thì đọc số giờ tối thiểu từ cấu hình hệ thống (nay là 126).
+
+## 7. Nguồn tham khảo
+
+Không dùng tài liệu tham khảo ngoài. Cách tính PSI là mã của hệ thống (`src/feature_drift.py`); ngưỡng 1,0 lấy từ [E3](E3-drift-retrain.md).

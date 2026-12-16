@@ -1,0 +1,21 @@
+{
+  "week": [
+    "2023-06-12",
+    "2023-06-19"
+  ],
+  "hours": 161,
+  "week_mae_random_forest": 38.9,
+  "week_mae_last_week": 13.5,
+  "week_mean_actual": 254.7,
+  "week_mean_random_forest": 232.1,
+  "yearly_mean_traffic": {
+    "2019": 241.7,
+    "2020": 228.9,
+    "2021": 193.7,
+    "2022": 228.2,
+    "2023": 248.1
+  },
+  "development_mean_traffic": 219.1,
+  "final_test_mean_traffic": 249.1,
+  "final_test_mean_random_forest": 215.8
+}

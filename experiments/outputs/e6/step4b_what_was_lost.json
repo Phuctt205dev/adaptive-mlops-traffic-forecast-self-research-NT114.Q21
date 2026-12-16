@@ -1,0 +1,766 @@
+{
+  "data": "data/real/i94-minneapolis/TrafficVolumeData_I94_Minneapolis_2012_2018.csv",
+  "test_rows": 6086,
+  "holiday_test_hours": 119,
+  "rows": [
+    {
+      "seed": 42,
+      "model": "RandomForest",
+      "decision": "full",
+      "dropped": [
+        "air_pollution_index",
+        "clouds_all",
+        "dew_point",
+        "is_holiday",
+        "rain_p_h",
+        "snow_p_h",
+        "visibility_in_miles",
+        "weather_type",
+        "wind_direction",
+        "wind_speed"
+      ],
+      "full": {
+        "all": 225.814753532698,
+        "holiday": 476.69050420168065,
+        "normal": 220.81153343388635
+      },
+      "proposed": {
+        "all": 258.0761992003506,
+        "holiday": 944.0023529411767,
+        "normal": 244.39676023685826
+      },
+      "give_back": {
+        "air_pollution_index": {
+          "all": 258.2740211414175,
+          "holiday": 947.3608403361342,
+          "normal": 244.53154896374502,
+          "recovered_share": -0.006131837460256258
+        },
+        "clouds_all": {
+          "all": 254.8959513637857,
+          "holiday": 922.2141176470586,
+          "normal": 241.58761186525894,
+          "recovered_share": 0.09857735047978906
+        },
+        "dew_point": {
+          "all": 254.14559973710152,
+          "holiday": 934.5948739495799,
+          "normal": 240.57538629126864,
+          "recovered_share": 0.12183581305502773
+        },
+        "is_holiday": {
+          "all": 235.2165958483952,
+          "holiday": 273.90773109243696,
+          "normal": 234.44497776660523,
+          "recovered_share": 0.7085734342920629
+        },
+        "rain_p_h": {
+          "all": 257.4094097929675,
+          "holiday": 956.4384033613446,
+          "normal": 243.46866063348418,
+          "recovered_share": 0.020668305266048403
+        },
+        "snow_p_h": {
+          "all": 257.7677469054661,
+          "holiday": 945.0100840336135,
+          "normal": 244.0620592704318,
+          "recovered_share": 0.009561018996546818
+        },
+        "visibility_in_miles": {
+          "all": 257.87899424909625,
+          "holiday": 941.1035294117647,
+          "normal": 244.25343371878668,
+          "recovered_share": 0.006112712780631879
+        },
+        "weather_type": {
+          "all": 254.61002628984556,
+          "holiday": 948.1321848739495,
+          "normal": 240.77910005027655,
+          "recovered_share": 0.10744009881678737
+        },
+        "wind_direction": {
+          "all": 253.0492145908643,
+          "holiday": 984.0007563025213,
+          "normal": 238.47183341712756,
+          "recovered_share": 0.15582019049216572
+        },
+        "wind_speed": {
+          "all": 250.38349819257314,
+          "holiday": 932.774537815126,
+          "normal": 236.77456008044243,
+          "recovered_share": 0.23844873807036598
+        }
+      }
+    },
+    {
+      "seed": 42,
+      "model": "XGBoost",
+      "decision": "full",
+      "dropped": [
+        "air_pollution_index",
+        "clouds_all",
+        "is_holiday",
+        "rain_p_h",
+        "snow_p_h",
+        "visibility_in_miles",
+        "weather_type",
+        "wind_direction",
+        "wind_speed"
+      ],
+      "full": {
+        "all": 219.8223773625349,
+        "holiday": 472.3461315251198,
+        "normal": 214.7862910971842
+      },
+      "proposed": {
+        "all": 245.88833435138824,
+        "holiday": 920.5121544589515,
+        "normal": 232.43429805294682
+      },
+      "give_back": {
+        "air_pollution_index": {
+          "all": 249.9054051004191,
+          "holiday": 895.0264400193671,
+          "normal": 237.03974343536885,
+          "recovered_share": -0.15411176926090592
+        },
+        "clouds_all": {
+          "all": 244.6322351675695,
+          "holiday": 872.2301081168551,
+          "normal": 232.116038271145,
+          "recovered_share": 0.04818926020463767
+        },
+        "is_holiday": {
+          "all": 225.66689388539655,
+          "holiday": 358.8730199477252,
+          "normal": 223.0103614568031,
+          "recovered_share": 0.7757797066357104
+        },
+        "rain_p_h": {
+          "all": 247.60434001392335,
+          "holiday": 928.3548035501432,
+          "normal": 234.02811994340044,
+          "recovered_share": -0.06583321162038787
+        },
+        "snow_p_h": {
+          "all": 248.2379863214383,
+          "holiday": 904.9647297738981,
+          "normal": 235.14087177965138,
+          "recovered_share": -0.09014255532819546
+        },
+        "visibility_in_miles": {
+          "all": 247.94091515254317,
+          "holiday": 885.4454752817875,
+          "normal": 235.2271489961195,
+          "recovered_share": -0.07874565288482147
+        },
+        "weather_type": {
+          "all": 244.1042415632686,
+          "holiday": 959.2142030090845,
+          "normal": 229.84278934070247,
+          "recovered_share": 0.06844532080224688
+        },
+        "wind_direction": {
+          "all": 248.68217090552784,
+          "holiday": 973.2191845549255,
+          "normal": 234.2327147928618,
+          "recovered_share": -0.1071833485850659
+        },
+        "wind_speed": {
+          "all": 245.06858561017816,
+          "holiday": 909.5563738205853,
+          "normal": 231.8166923980048,
+          "recovered_share": 0.03144901764246095
+        }
+      }
+    },
+    {
+      "seed": 42,
+      "model": "LightGBM",
+      "decision": "full",
+      "dropped": [
+        "air_pollution_index",
+        "clouds_all",
+        "is_holiday",
+        "rain_p_h",
+        "snow_p_h",
+        "visibility_in_miles",
+        "weather_type",
+        "wind_direction",
+        "wind_speed"
+      ],
+      "full": {
+        "all": 215.33715962407481,
+        "holiday": 415.3215702450045,
+        "normal": 211.34886653476852
+      },
+      "proposed": {
+        "all": 244.6588736124483,
+        "holiday": 913.3125034214017,
+        "normal": 231.32390093819566
+      },
+      "give_back": {
+        "air_pollution_index": {
+          "all": 244.6588736124483,
+          "holiday": 913.3125034214017,
+          "normal": 231.32390093819566,
+          "recovered_share": 0.0
+        },
+        "clouds_all": {
+          "all": 244.58973493707515,
+          "holiday": 877.8315284312869,
+          "normal": 231.96098122066638,
+          "recovered_share": 0.002357934307679561
+        },
+        "is_holiday": {
+          "all": 221.92088573643636,
+          "holiday": 291.25015998895816,
+          "normal": 220.53825063738321,
+          "recovered_share": 0.7754658504965946
+        },
+        "rain_p_h": {
+          "all": 243.70675590147766,
+          "holiday": 914.6081978362831,
+          "normal": 230.32695506517098,
+          "recovered_share": 0.03247142071395176
+        },
+        "snow_p_h": {
+          "all": 244.44300762560675,
+          "holiday": 893.4126561628534,
+          "normal": 231.50059298241385,
+          "recovered_share": 0.007361983918373393
+        },
+        "visibility_in_miles": {
+          "all": 244.6588736124483,
+          "holiday": 913.3125034214017,
+          "normal": 231.32390093819566,
+          "recovered_share": 0.0
+        },
+        "weather_type": {
+          "all": 240.17389164362567,
+          "holiday": 928.8373394569552,
+          "normal": 226.43986276985555,
+          "recovered_share": 0.15295770126538313
+        },
+        "wind_direction": {
+          "all": 243.73031787727288,
+          "holiday": 968.04828975625,
+          "normal": 229.28523011900273,
+          "recovered_share": 0.03166785323476004
+        },
+        "wind_speed": {
+          "all": 238.9296800139166,
+          "holiday": 869.5051809149802,
+          "normal": 226.35410022386685,
+          "recovered_share": 0.1953908151755188
+        }
+      }
+    },
+    {
+      "seed": 7,
+      "model": "RandomForest",
+      "decision": "full",
+      "dropped": [
+        "air_pollution_index",
+        "clouds_all",
+        "dew_point",
+        "is_holiday",
+        "rain_p_h",
+        "snow_p_h",
+        "visibility_in_miles",
+        "weather_type",
+        "wind_direction",
+        "wind_speed"
+      ],
+      "full": {
+        "all": 223.9177620768978,
+        "holiday": 463.5215966386556,
+        "normal": 219.13933802580866
+      },
+      "proposed": {
+        "all": 258.16757854091355,
+        "holiday": 955.5546218487394,
+        "normal": 244.25957482822187
+      },
+      "give_back": {
+        "air_pollution_index": {
+          "all": 257.84092496439916,
+          "holiday": 952.3575630252101,
+          "normal": 243.99016580079325,
+          "recovered_share": 0.009537381809259735
+        },
+        "clouds_all": {
+          "all": 255.75206703910615,
+          "holiday": 922.0826050420169,
+          "normal": 242.46342383107088,
+          "recovered_share": 0.07052626119457414
+        },
+        "dew_point": {
+          "all": 252.73886953664152,
+          "holiday": 924.158151260504,
+          "normal": 239.34874141109435,
+          "recovered_share": 0.15850330205347687
+        },
+        "is_holiday": {
+          "all": 235.74299769963852,
+          "holiday": 288.92,
+          "normal": 234.6824876822524,
+          "recovered_share": 0.6547357958789414
+        },
+        "rain_p_h": {
+          "all": 257.2735873589659,
+          "holiday": 963.0164705882354,
+          "normal": 243.19894296408023,
+          "recovered_share": 0.02610207219320108
+        },
+        "snow_p_h": {
+          "all": 257.9518006353379,
+          "holiday": 954.3756302521007,
+          "normal": 244.0630063124965,
+          "recovered_share": 0.006300118594864296
+        },
+        "visibility_in_miles": {
+          "all": 258.0884125314931,
+          "holiday": 954.271512605042,
+          "normal": 244.2044190827328,
+          "recovered_share": 0.002311428719731996
+        },
+        "weather_type": {
+          "all": 255.41494577719354,
+          "holiday": 957.8103361344537,
+          "normal": 241.40706049941346,
+          "recovered_share": 0.08036927049264751
+        },
+        "wind_direction": {
+          "all": 251.86732993756164,
+          "holiday": 986.6766386554622,
+          "normal": 237.21301323948384,
+          "recovered_share": 0.1839498500662394
+        },
+        "wind_speed": {
+          "all": 250.31301511666115,
+          "holiday": 940.7678151260504,
+          "normal": 236.5432612703201,
+          "recovered_share": 0.22933154787864993
+        }
+      }
+    },
+    {
+      "seed": 7,
+      "model": "XGBoost",
+      "decision": "full",
+      "dropped": [
+        "air_pollution_index",
+        "clouds_all",
+        "is_holiday",
+        "rain_p_h",
+        "snow_p_h",
+        "visibility_in_miles",
+        "weather_type",
+        "wind_direction",
+        "wind_speed"
+      ],
+      "full": {
+        "all": 219.80102203756502,
+        "holiday": 450.86381705468443,
+        "normal": 215.19293210844867
+      },
+      "proposed": {
+        "all": 249.0686334957232,
+        "holiday": 940.5818200952866,
+        "normal": 235.27777222450683
+      },
+      "give_back": {
+        "air_pollution_index": {
+          "all": 248.63610599466423,
+          "holiday": 912.611474333691,
+          "normal": 235.39443198220502,
+          "recovered_share": 0.01477836692199192
+        },
+        "clouds_all": {
+          "all": 246.24313696755652,
+          "holiday": 925.4328568402459,
+          "normal": 232.69804283904134,
+          "recovered_share": 0.09654004503258078
+        },
+        "is_holiday": {
+          "all": 224.5765022844458,
+          "holiday": 336.74703774332,
+          "normal": 222.33948305877027,
+          "recovered_share": 0.8368339605127
+        },
+        "rain_p_h": {
+          "all": 249.07887134025492,
+          "holiday": 941.6662297609473,
+          "normal": 235.26658783898753,
+          "recovered_share": -0.0003498011631856687
+        },
+        "snow_p_h": {
+          "all": 250.4627762480155,
+          "holiday": 928.4606255282874,
+          "normal": 236.9414516184944,
+          "recovered_share": -0.04763431940065959
+        },
+        "visibility_in_miles": {
+          "all": 248.69330006792794,
+          "holiday": 920.1474424410267,
+          "normal": 235.30247671575788,
+          "recovered_share": 0.012824190601677294
+        },
+        "weather_type": {
+          "all": 244.0235764387208,
+          "holiday": 960.8361190026548,
+          "normal": 229.72816960696142,
+          "recovered_share": 0.1723767948817742
+        },
+        "wind_direction": {
+          "all": 248.26742995102626,
+          "holiday": 980.4795697636965,
+          "normal": 233.66490864422087,
+          "recovered_share": 0.027375091603985383
+        },
+        "wind_speed": {
+          "all": 245.15602371499133,
+          "holiday": 888.8344154678473,
+          "normal": 232.31913271137313,
+          "recovered_share": 0.13368394569285016
+        }
+      }
+    },
+    {
+      "seed": 7,
+      "model": "LightGBM",
+      "decision": "full",
+      "dropped": [
+        "air_pollution_index",
+        "clouds_all",
+        "is_holiday",
+        "rain_p_h",
+        "snow_p_h",
+        "visibility_in_miles",
+        "weather_type",
+        "wind_direction",
+        "wind_speed"
+      ],
+      "full": {
+        "all": 214.55413800122776,
+        "holiday": 415.81537530144715,
+        "normal": 210.5403811319926
+      },
+      "proposed": {
+        "all": 244.8036827019867,
+        "holiday": 883.6947618961502,
+        "normal": 232.06226516819996
+      },
+      "give_back": {
+        "air_pollution_index": {
+          "all": 244.8036827019867,
+          "holiday": 883.6947618961502,
+          "normal": 232.06226516819996,
+          "recovered_share": 0.0
+        },
+        "clouds_all": {
+          "all": 241.6499468934381,
+          "holiday": 879.0648031631567,
+          "normal": 228.93796970287391,
+          "recovered_share": 0.10425729840718771
+        },
+        "is_holiday": {
+          "all": 221.55400242408396,
+          "holiday": 283.3864044920946,
+          "normal": 220.32087759651682,
+          "recovered_share": 0.7685960403007129
+        },
+        "rain_p_h": {
+          "all": 244.93766654783767,
+          "holiday": 903.2429034690413,
+          "normal": 231.80907207932364,
+          "recovered_share": -0.004429284710774561
+        },
+        "snow_p_h": {
+          "all": 241.78993659405486,
+          "holiday": 885.2462483366699,
+          "normal": 228.95747453650984,
+          "recovered_share": 0.09962947005467569
+        },
+        "visibility_in_miles": {
+          "all": 244.8036827019867,
+          "holiday": 883.6947618961502,
+          "normal": 232.06226516819996,
+          "recovered_share": 0.0
+        },
+        "weather_type": {
+          "all": 240.1575165344034,
+          "holiday": 936.9930547383223,
+          "normal": 226.26051149899757,
+          "recovered_share": 0.1535945817877622
+        },
+        "wind_direction": {
+          "all": 243.60182986378786,
+          "holiday": 979.1745463566497,
+          "normal": 228.93228850922935,
+          "recovered_share": 0.039731270341027386
+        },
+        "wind_speed": {
+          "all": 237.98552919558736,
+          "holiday": 859.9155608072535,
+          "normal": 225.5823661719929,
+          "recovered_share": 0.22539689684083994
+        }
+      }
+    },
+    {
+      "seed": 2026,
+      "model": "RandomForest",
+      "decision": "full",
+      "dropped": [
+        "air_pollution_index",
+        "clouds_all",
+        "dew_point",
+        "is_holiday",
+        "rain_p_h",
+        "snow_p_h",
+        "visibility_in_miles",
+        "weather_type",
+        "wind_direction",
+        "wind_speed"
+      ],
+      "full": {
+        "all": 225.62159546500166,
+        "holiday": 485.1210924369749,
+        "normal": 220.44639182168592
+      },
+      "proposed": {
+        "all": 258.20171108555155,
+        "holiday": 939.0044537815126,
+        "normal": 244.6244484107033
+      },
+      "give_back": {
+        "air_pollution_index": {
+          "all": 258.16670177456456,
+          "holiday": 933.0132773109242,
+          "normal": 244.70822306016427,
+          "recovered_share": 0.0010745606735941418
+        },
+        "clouds_all": {
+          "all": 256.6411104721218,
+          "holiday": 921.6196638655463,
+          "normal": 243.3794299201162,
+          "recovered_share": 0.047900401324708866
+        },
+        "dew_point": {
+          "all": 253.38846204403552,
+          "holiday": 923.7769747899159,
+          "normal": 240.0188905647729,
+          "recovered_share": 0.14773578760660003
+        },
+        "is_holiday": {
+          "all": 236.0400655603023,
+          "holiday": 293.8717647058824,
+          "normal": 234.88672683090329,
+          "recovered_share": 0.6802199778342959
+        },
+        "rain_p_h": {
+          "all": 258.0452061562055,
+          "holiday": 948.0487394957985,
+          "normal": 244.2844519300598,
+          "recovered_share": 0.004803694718853013
+        },
+        "snow_p_h": {
+          "all": 258.38164015773907,
+          "holiday": 937.3030252100842,
+          "normal": 244.84189743589744,
+          "recovered_share": -0.005522665244135271
+        },
+        "visibility_in_miles": {
+          "all": 258.25188744659874,
+          "holiday": 935.8213445378152,
+          "normal": 244.73910625104742,
+          "recovered_share": -0.0015400915586543799
+        },
+        "weather_type": {
+          "all": 255.0524643991675,
+          "holiday": 952.2586554621848,
+          "normal": 241.14806742640076,
+          "recovered_share": 0.0966616178733778
+        },
+        "wind_direction": {
+          "all": 252.3067022674992,
+          "holiday": 984.8688235294117,
+          "normal": 237.69720127367185,
+          "recovered_share": 0.18093885505839297
+        },
+        "wind_speed": {
+          "all": 250.3684094643444,
+          "holiday": 931.7230252100841,
+          "normal": 236.78014077425843,
+          "recovered_share": 0.24043197735818625
+        }
+      }
+    },
+    {
+      "seed": 2026,
+      "model": "XGBoost",
+      "decision": "full",
+      "dropped": [
+        "air_pollution_index",
+        "clouds_all",
+        "is_holiday",
+        "rain_p_h",
+        "snow_p_h",
+        "visibility_in_miles",
+        "weather_type",
+        "wind_direction",
+        "wind_speed"
+      ],
+      "full": {
+        "all": 220.28741394623384,
+        "holiday": 488.79272994674557,
+        "normal": 214.93260707442877
+      },
+      "proposed": {
+        "all": 247.2469225283951,
+        "holiday": 891.4847469810678,
+        "normal": 234.39887474728766
+      },
+      "give_back": {
+        "air_pollution_index": {
+          "all": 249.35680856665147,
+          "holiday": 913.9421793192374,
+          "normal": 236.10296926389333,
+          "recovered_share": -0.07826129440847675
+        },
+        "clouds_all": {
+          "all": 244.42869167722765,
+          "holiday": 895.3158748851102,
+          "normal": 231.44803560185676,
+          "recovered_share": 0.10453569072220509
+        },
+        "is_holiday": {
+          "all": 224.20213126070672,
+          "holiday": 336.69492885044644,
+          "normal": 221.95868515492845,
+          "recovered_share": 0.8547927050471833
+        },
+        "rain_p_h": {
+          "all": 246.79307794210513,
+          "holiday": 927.7873728135053,
+          "normal": 233.211995138402,
+          "recovered_share": 0.01683430485785129
+        },
+        "snow_p_h": {
+          "all": 245.15714700700732,
+          "holiday": 925.1671920263467,
+          "normal": 231.59569311773276,
+          "recovered_share": 0.07751534175851192
+        },
+        "visibility_in_miles": {
+          "all": 248.15318105630564,
+          "holiday": 904.8794273568802,
+          "normal": 235.05607642922865,
+          "recovered_share": -0.03361554329333033
+        },
+        "weather_type": {
+          "all": 243.17211176226337,
+          "holiday": 924.8801253182547,
+          "normal": 229.57679525259974,
+          "recovered_share": 0.15114558760273428
+        },
+        "wind_direction": {
+          "all": 247.249673236956,
+          "holiday": 965.5017712056136,
+          "normal": 232.92555732305112,
+          "recovered_share": -0.00010203110908076067
+        },
+        "wind_speed": {
+          "all": 242.86509808951837,
+          "holiday": 901.5687206813267,
+          "normal": 229.72855860763045,
+          "recovered_share": 0.1625335426839388
+        }
+      }
+    },
+    {
+      "seed": 2026,
+      "model": "LightGBM",
+      "decision": "full",
+      "dropped": [
+        "air_pollution_index",
+        "clouds_all",
+        "is_holiday",
+        "rain_p_h",
+        "snow_p_h",
+        "visibility_in_miles",
+        "weather_type",
+        "wind_direction",
+        "wind_speed"
+      ],
+      "full": {
+        "all": 216.2853533214804,
+        "holiday": 404.1034137885738,
+        "normal": 212.5396939959258
+      },
+      "proposed": {
+        "all": 243.68656877876762,
+        "holiday": 896.9412606680258,
+        "normal": 230.65869743054887
+      },
+      "give_back": {
+        "air_pollution_index": {
+          "all": 243.68656877876762,
+          "holiday": 896.9412606680258,
+          "normal": 230.65869743054887,
+          "recovered_share": 0.0
+        },
+        "clouds_all": {
+          "all": 241.17112507688552,
+          "holiday": 867.0004077851225,
+          "normal": 228.69019921090927,
+          "recovered_share": 0.0918004424220946
+        },
+        "is_holiday": {
+          "all": 222.5288518038189,
+          "holiday": 317.68905428449966,
+          "normal": 220.63106998796482,
+          "recovered_share": 0.772145199468585
+        },
+        "rain_p_h": {
+          "all": 243.4656945811997,
+          "holiday": 903.0861907154367,
+          "normal": 230.3108698719699,
+          "recovered_share": 0.008060744528366628
+        },
+        "snow_p_h": {
+          "all": 242.12666451287376,
+          "holiday": 881.0060832946327,
+          "normal": 229.38547952292413,
+          "recovered_share": 0.05692828729898597
+        },
+        "visibility_in_miles": {
+          "all": 243.68656877876762,
+          "holiday": 896.9412606680258,
+          "normal": 230.65869743054887,
+          "recovered_share": 0.0
+        },
+        "weather_type": {
+          "all": 241.12712014807752,
+          "holiday": 915.6305386224817,
+          "normal": 227.67548502180736,
+          "recovered_share": 0.0934063904821939
+        },
+        "wind_direction": {
+          "all": 244.2293391026958,
+          "holiday": 1014.2753444114207,
+          "normal": 228.87229626178103,
+          "recovered_share": -0.01980825722035019
+        },
+        "wind_speed": {
+          "all": 238.3987162913653,
+          "holiday": 874.5792302750896,
+          "normal": 225.71135561362723,
+          "recovered_share": 0.19297875656811556
+        }
+      }
+    }
+  ]
+}

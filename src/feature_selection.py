@@ -10,6 +10,15 @@ from src.shap_reporting import _values_array, _sample_indices, _take, resolve_sh
 MODEL_KEYS = {"RandomForest": "random_forest_lag", "XGBoost": "xgboost_lag",
               "LightGBM": "lightgbm_lag", "LSTM": "lstm", "GRU": "gru"}
 
+# Rare but decisive inputs are kept whatever their average SHAP. E6 step 4b (16/12/2026):
+# holidays are about 2% of I-94 hours, so Holiday ranked low, yet dropping it doubled the
+# holiday-hour error (453 -> 921 vehicles/hour).
+ALWAYS_KEEP_GROUPS = ("is_holiday",)
+
+
+def _missing_kept_groups(groups, available):
+    return [key for key in ALWAYS_KEEP_GROUPS if key in available and key not in groups]
+
 
 def feature_group(name):
     name = str(name)
@@ -44,7 +53,8 @@ def reusable_groups(config, model_name, names, train_end):
     if (config.get("mode") != "reuse" or profile.get("status") != "validated"
             or profile.get("model_name") != model_name or not isinstance(groups, list)
             or not groups or len(groups) != len(set(groups)) or not all(isinstance(x, str) for x in groups)
-            or not set(groups) <= {feature_group(x) for x in names}):
+            or not set(groups) <= {feature_group(x) for x in names}
+            or _missing_kept_groups(groups, {feature_group(x) for x in names})):
         return None
     if set(profile.get("available_groups", [])) != {feature_group(x) for x in names}:
         return None
@@ -110,7 +120,7 @@ def rank_training_features(model, inputs, names, *, sequence=False, shap_config=
         cumulative += value
         if cumulative >= retain_share * total:
             break
-    return selected
+    return selected + _missing_kept_groups(selected, groups)
 
 
 def selection_summary(model_name, config, folds, names, *, selected_groups=None, selection_train_end=None, reused=False):

@@ -298,7 +298,7 @@ Từ ghi chú của GVHD ("xây dựng kịch bản, cải thiện hệ thống"
 
 **Tổng: 20/23 câu đã đo, 15 đạt, 5 không đạt** (1.1, 1.3, 1.4, 1.8, 6.2).
 
-**Bản sửa (chưa phát hành, nhánh `feat/k2-load-availability`)** nhắm 5 câu không đạt cùng V8, V10, V11; kiểm lại bằng đúng cách đo trên sau khi phát hành:
+**Bản sửa (PR #43, phát hành 16/12 09:00, run 147)** nhắm 5 câu không đạt cùng V8, V10, V11; kiểm lại bằng đúng cách đo trên ở mục 4.5:
 
 | Câu / vấn đề | Sửa | Đã kiểm trước phát hành |
 | --- | --- | --- |
@@ -308,6 +308,41 @@ Từ ghi chú của GVHD ("xây dựng kịch bản, cải thiện hệ thống"
 | 1.1 | Lúc lưu model, chấm cách đoán "tuần trước" trên đúng phần test; bảng Models gắn nhãn "Worse than last week". Model chưa đổi (cây có số xe giờ trước cần GVHD duyệt) | Glasgow v1: 37,81 so với 27,73 (kém 36%), khớp số đo 1.1 |
 | 6.2, V11 | Training Monitor có lịch sử 10 lượt gần nhất (giữ sau Dismiss), mỗi lỗi có "Why / What to do" từ dữ liệu lỗi đã lưu | Đúng với các lượt hỏng thật của Hà Nội, Hồ Chí Minh |
 | V8 | Trang bỏ cuộc sau 30 s và gửi lại 1 lần với yêu cầu chỉ đọc khi lỗi mạng | Test với fetch giả |
+
+### 4.5 Kết quả vòng 1: phát hành bản sửa và đo lại (15–16/12)
+
+**Khối 4: đo trong lượt phát hành PR #43.** Gộp 15/12 23:23:55 (master `3c94a6e`). Máy đo k6 trên laptop qua Tailscale, 30 người giả lập (0,5 lượt xem/s) cả 4 vùng; kết quả ở `cluster-performance-check/runs/<mã>/`.
+
+| Lần | Lúc | Có tải | CD làm tới đâu | Kết quả cho người xem |
+| --- | --- | --- | --- | --- |
+| 1 | 15/12 23:30–23:32 | Có, từ trước khi gộp (`20261215-232023-release`) | Dừng ở bước kiểm RAM: node-03 còn 2.693 MiB < ≈ 3.344 MiB slot mới cần (pod API phình 1,14 → 2,36 GiB sau 13 phút có tải). Không đổi gì trên cụm | 769 s, 0 lỗi |
+| 2 | 15/12 23:47 – 16/12 00:05 (Manual) | Có, bắt đầu sau bước kiểm RAM (`20261215-235102-release`) | Dựng slot mới → chuyển người xem sang (23:52:58) → Verify đạt → tắt slot cũ → Verify cuối gặp `model-quality` trả 503 "đang bận" → **tự quay lại bản cũ** (rollback 23:58:43 → 00:04:53) | 897 s, 0 lỗi k6, 0 lỗi 5xx, luôn ≥ 2 pod sẵn sàng; p95 tổng quan đỉnh 3,37 s ≈ 1 phút lúc sang pod mới, nền 1,4–2,0 s; cửa sổ dự báo đỉnh 0,97 s |
+| 3 | 16/12 08:40–09:01 (Manual) | Không | Đạt toàn bộ; Pages phát hành 09:00:51; 2 pod mới 10/10 file backend khớp master, log 0 lỗi | Smoke sau phát hành (`20261216-090036-smoke`, 12 người, 4 vùng): 0/70 lỗi |
+
+Trước lần 2, hai pod API được khởi động lại lần lượt (người dùng duyệt, luôn còn 1 pod phục vụ) để lấy lại RAM.
+
+| Câu | Tiêu chí | Kết quả | |
+| --- | --- | --- | --- |
+| 2.2 | Lần mở đầu sau phát hành không chậm hẳn | Lần mở đầu mỗi vùng trên pod mới (lần 3): tổng quan 0,74–2,00 s, cửa sổ dự báo 0,16–0,27 s; Smoke trên bản cũ (13/12): p95 tổng quan 1,78 s, cửa sổ 0,16 s. Khi phát hành lúc có 30 người xem (lần 2): p95 tổng quan lên 3,37 s trong ≈ 1 phút | ✅ |
+| 5.2 | Phát hành lúc có người xem: không lỗi | Lần 2: 0 lỗi suốt lúc đổi slot, tắt slot cũ và quay lại bản cũ | ✅ |
+| 7.1 | Có số đo thời gian; quay lại được | Lên hệ thống ≈ 21 phút (run bắt đầu 08:40:10 → bản mới phục vụ 09:00:13, Pages 09:00:51; gồm ≈ 1 phút chờ duyệt; bước deploy 14 phút 44 s). Quay lại: CD tự quay lại bản cũ thật ở lần 2, ≈ 6 phút, 0 lỗi. Tính từ lúc gộp thì 9,5 giờ vì 2 lần CD tự chặn và 1 đêm nghỉ | ✅ |
+
+**Đo lại 5 câu không đạt (cùng cách đo vòng 0, trên mã production `3c94a6e`).** Phát lại Drift chạy lại với cấu hình đọc từ pod production (151 giờ, ngưỡng 1,0, cửa sổ 7 ngày, tham chiếu 30 ngày); cách tính kiểm lại bằng tệp 168 giờ, ra đúng các số vòng 0.
+
+| Câu | Tiêu chí | Vòng 0 | Vòng 1 | |
+| --- | --- | --- | --- | --- |
+| 1.1 | Model thắng cách đoán "giờ này tuần trước" | Glasgow kém 36% (test), 72% (28 ngày sau train) | Không đổi (model không đổi). Hệ thống nay ghi và gắn nhãn "Worse than last week" khi đăng ký model mới; các model đã có trước 16/12 chưa có dấu này | ❌ |
+| 1.3 | Đổi nhẹ ±10%: báo ≤ 10% | I‑94 −10%: 23,4% | 21,5% (Glasgow 1,0%). Báo thừa chỉ tạo model ứng viên; Activate nay so sánh trước (1.8) | ❌ |
+| 1.4 | Giảm mạnh: ≥ 90% phát hiện trong 7 ngày | −30%: 76,5% / 56,9%; −50%: 88,2% / 60,8% | −30%: 82,4% / 86,3%; −50%: 100% / 86,3% (Glasgow / I‑94). Lần kiểm bị bỏ qua 20,7% → 8,3% và 42,6% → 9,6% | ❌ |
+| 1.8 | Có so sánh trước khi thay | Activate đổi ngay | Người dùng bấm Activate `model_v2` Glasgow: hộp hỏi lại "model_v2 is worse than the serving model", 78,2 so với 76,5 trên 168 giờ chung (kém 2,1%), kém cách đoán tuần trước 184%; nút mặc định "Keep current model"; model đang dùng không đổi | ✅ |
+| 6.2 | Lý do rõ | Training Monitor trống sau Dismiss; câu báo chung chung | Bảng "Recent training runs" (Hà Nội, Hồ Chí Minh) có Why / What to do cho mọi lượt hỏng/dừng, khớp nguyên nhân đã chẩn đoán (khoảng train ngoài dữ liệu; Kaggle mất kết nối lúc dọn). Còn 1 câu mơ hồ ("execution validation during execution") và tên tệp/dòng mã hơi kỹ thuật | ✅ |
+
+**Tổng sau vòng 1: 23/23 câu đã đo, 20 đạt, 3 không đạt** (1.1, 1.3, 1.4). Vòng 0: 15/20 đạt.
+
+**Phát hiện mới trong lượt phát hành (sửa ở PR sau):**
+- **V12**: bước kiểm RAM của CD so RAM trống thật của node; pod API phình theo lượng xem nên sau một lúc đông người, CD từ chối phát hành. Ngay cả lúc vắng, node-03 chỉ dư ≈ 200–800 MiB.
+- **V13**: bước Verify của CD coi mọi 503 là hỏng, trong khi `model-quality` cố ý trả 503 "đang bận" khi bộ dự báo đang phục vụ → lúc có người xem, bản mới đúng vẫn bị quay lại.
+- Ba câu còn ❌ cần đổi model hoặc đổi cách quyết Drift, không phải sửa nhỏ: 1.1 (cây có số xe giờ trước, để sau), 1.3 và 1.4 (giữ ngưỡng PSI 1,0 theo E3; 1.4 tốt lên rõ nhờ V10).
 
 ## 5. Kết luận và đề xuất
 

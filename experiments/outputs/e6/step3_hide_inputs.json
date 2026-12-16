@@ -1,0 +1,93 @@
+{
+  "data": "data\\real\\glasgow\\TrafficVolumeData_Glasgow_GD1351_R_2019_2023.csv",
+  "model": "RandomForest (system tree branch)",
+  "seeds": [
+    42,
+    7,
+    2026
+  ],
+  "final_test": [
+    "2023-02-15 23:00:00",
+    "2023-09-30 23:00:00",
+    5046
+  ],
+  "last_week_guess_mae": 19.93,
+  "last_week_guess_hours": 4808,
+  "variants": [
+    {
+      "variant": "Đủ thông tin (như hệ thống)",
+      "hidden_columns": [],
+      "inputs": 21,
+      "mae_mean": 43.52,
+      "mae_min": 43.45,
+      "mae_max": 43.6,
+      "train_seconds_mean": 16.6,
+      "vs_full_percent": 0.0
+    },
+    {
+      "variant": "Che Snowfall + Visibility (xếp cuối)",
+      "hidden_columns": [
+        "snow_p_h",
+        "visibility_in_miles"
+      ],
+      "inputs": 19,
+      "mae_mean": 43.56,
+      "mae_min": 43.45,
+      "mae_max": 43.7,
+      "train_seconds_mean": 15.5,
+      "vs_full_percent": 0.1
+    },
+    {
+      "variant": "Che Temperature",
+      "hidden_columns": [
+        "temperature"
+      ],
+      "inputs": 20,
+      "mae_mean": 43.64,
+      "mae_min": 43.54,
+      "mae_max": 43.7,
+      "train_seconds_mean": 13.4,
+      "vs_full_percent": 0.3
+    },
+    {
+      "variant": "Che Temperature + Dew point",
+      "hidden_columns": [
+        "temperature",
+        "dew_point"
+      ],
+      "inputs": 19,
+      "mae_mean": 44.04,
+      "mae_min": 44.01,
+      "mae_max": 44.1,
+      "train_seconds_mean": 12.0,
+      "vs_full_percent": 1.2
+    },
+    {
+      "variant": "Che Day of week",
+      "hidden_columns": [
+        "day",
+        "is_weekend"
+      ],
+      "inputs": 19,
+      "mae_mean": 49.37,
+      "mae_min": 49.28,
+      "mae_max": 49.42,
+      "train_seconds_mean": 14.6,
+      "vs_full_percent": 13.4
+    },
+    {
+      "variant": "Che Time of day (xếp đầu)",
+      "hidden_columns": [
+        "hour",
+        "hour_sin",
+        "hour_cos"
+      ],
+      "inputs": 18,
+      "mae_mean": 59.07,
+      "mae_min": 58.97,
+      "mae_max": 59.13,
+      "train_seconds_mean": 12.3,
+      "vs_full_percent": 35.7
+    }
+  ]
+}

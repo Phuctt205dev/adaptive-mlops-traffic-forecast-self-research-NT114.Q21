@@ -1,0 +1,1330 @@
+{
+  "runs": [
+    {
+      "dataset": "Glasgow",
+      "seed": 42,
+      "development_rows": 28597,
+      "test_rows": 5046,
+      "retrain_seconds_without_selection": 30.7,
+      "retrain_seconds_with_selection": 83.9,
+      "winner_without_selection": "LightGBM",
+      "winner_with_selection": "LightGBM",
+      "models": {
+        "RandomForest": {
+          "decision": "reduced",
+          "full_cv_mae": 59.51533967454656,
+          "reduced_cv_mae": 60.55908798433347,
+          "proposed_groups": [
+            "hour",
+            "month",
+            "day_of_week",
+            "temperature",
+            "air_pollution_index",
+            "wind_direction",
+            "wind_speed",
+            "is_holiday",
+            "humidity"
+          ],
+          "dropped_groups": [
+            "clouds_all",
+            "dew_point",
+            "rain_p_h",
+            "snow_p_h",
+            "visibility_in_miles",
+            "weather_type"
+          ],
+          "fold_groups": [
+            [
+              "hour",
+              "month",
+              "day_of_week",
+              "temperature",
+              "is_holiday",
+              "air_pollution_index",
+              "wind_direction",
+              "humidity"
+            ],
+            [
+              "hour",
+              "month",
+              "day_of_week",
+              "temperature",
+              "wind_direction",
+              "air_pollution_index",
+              "dew_point",
+              "humidity"
+            ],
+            [
+              "hour",
+              "month",
+              "day_of_week",
+              "temperature",
+              "air_pollution_index",
+              "wind_direction",
+              "wind_speed",
+              "is_holiday",
+              "humidity"
+            ]
+          ],
+          "full": {
+            "inputs": 21,
+            "test_mae": 43.601,
+            "fit_seconds": 15.44,
+            "fit_peak_extra_mib": 248.1,
+            "predict_ms": 101.0,
+            "model_mib": 238.72
+          },
+          "proposed": {
+            "inputs": 12,
+            "test_mae": 43.604,
+            "fit_seconds": 10.7,
+            "fit_peak_extra_mib": 244.0,
+            "predict_ms": 115.4,
+            "model_mib": 239.6
+          }
+        },
+        "XGBoost": {
+          "decision": "reduced",
+          "full_cv_mae": 59.139567057291664,
+          "reduced_cv_mae": 59.466714223225914,
+          "proposed_groups": [
+            "hour",
+            "month",
+            "day_of_week",
+            "temperature",
+            "wind_direction",
+            "wind_speed",
+            "dew_point",
+            "air_pollution_index",
+            "is_holiday"
+          ],
+          "dropped_groups": [
+            "clouds_all",
+            "humidity",
+            "rain_p_h",
+            "snow_p_h",
+            "visibility_in_miles",
+            "weather_type"
+          ],
+          "fold_groups": [
+            [
+              "hour",
+              "month",
+              "day_of_week",
+              "temperature",
+              "dew_point",
+              "air_pollution_index",
+              "wind_direction",
+              "wind_speed",
+              "is_holiday"
+            ],
+            [
+              "hour",
+              "month",
+              "day_of_week",
+              "temperature",
+              "dew_point",
+              "wind_direction",
+              "wind_speed",
+              "humidity",
+              "is_holiday"
+            ],
+            [
+              "hour",
+              "month",
+              "day_of_week",
+              "temperature",
+              "wind_direction",
+              "wind_speed",
+              "dew_point",
+              "air_pollution_index",
+              "is_holiday"
+            ]
+          ],
+          "full": {
+            "inputs": 21,
+            "test_mae": 45.063,
+            "fit_seconds": 0.6,
+            "fit_peak_extra_mib": 16.5,
+            "predict_ms": 12.4,
+            "model_mib": 1.33
+          },
+          "proposed": {
+            "inputs": 12,
+            "test_mae": 45.689,
+            "fit_seconds": 0.64,
+            "fit_peak_extra_mib": 3.8,
+            "predict_ms": 12.0,
+            "model_mib": 1.34
+          }
+        },
+        "LightGBM": {
+          "decision": "reduced",
+          "full_cv_mae": 58.540295954833915,
+          "reduced_cv_mae": 58.52593753395225,
+          "proposed_groups": [
+            "hour",
+            "day_of_week",
+            "month",
+            "wind_direction",
+            "temperature",
+            "wind_speed",
+            "dew_point",
+            "air_pollution_index",
+            "is_holiday"
+          ],
+          "dropped_groups": [
+            "clouds_all",
+            "humidity",
+            "rain_p_h",
+            "snow_p_h",
+            "visibility_in_miles",
+            "weather_type"
+          ],
+          "fold_groups": [
+            [
+              "hour",
+              "month",
+              "day_of_week",
+              "temperature",
+              "wind_direction",
+              "air_pollution_index",
+              "dew_point",
+              "wind_speed",
+              "is_holiday"
+            ],
+            [
+              "hour",
+              "month",
+              "day_of_week",
+              "temperature",
+              "wind_direction",
+              "dew_point",
+              "wind_speed",
+              "air_pollution_index"
+            ],
+            [
+              "hour",
+              "day_of_week",
+              "month",
+              "wind_direction",
+              "temperature",
+              "wind_speed",
+              "dew_point",
+              "air_pollution_index",
+              "is_holiday"
+            ]
+          ],
+          "full": {
+            "inputs": 21,
+            "test_mae": 44.728,
+            "fit_seconds": 0.35,
+            "fit_peak_extra_mib": 4.7,
+            "predict_ms": 23.9,
+            "model_mib": 0.78
+          },
+          "proposed": {
+            "inputs": 12,
+            "test_mae": 44.626,
+            "fit_seconds": 0.29,
+            "fit_peak_extra_mib": 2.6,
+            "predict_ms": 27.2,
+            "model_mib": 0.78
+          }
+        }
+      }
+    },
+    {
+      "dataset": "Glasgow",
+      "seed": 7,
+      "development_rows": 28597,
+      "test_rows": 5046,
+      "retrain_seconds_without_selection": 26.9,
+      "retrain_seconds_with_selection": 81.8,
+      "winner_without_selection": "LightGBM",
+      "winner_with_selection": "LightGBM",
+      "models": {
+        "RandomForest": {
+          "decision": "reduced",
+          "full_cv_mae": 59.552003077353476,
+          "reduced_cv_mae": 60.34078892152748,
+          "proposed_groups": [
+            "hour",
+            "month",
+            "day_of_week",
+            "temperature",
+            "air_pollution_index",
+            "wind_direction",
+            "wind_speed",
+            "humidity",
+            "is_holiday"
+          ],
+          "dropped_groups": [
+            "clouds_all",
+            "dew_point",
+            "rain_p_h",
+            "snow_p_h",
+            "visibility_in_miles",
+            "weather_type"
+          ],
+          "fold_groups": [
+            [
+              "hour",
+              "month",
+              "day_of_week",
+              "temperature",
+              "air_pollution_index",
+              "is_holiday",
+              "wind_direction"
+            ],
+            [
+              "hour",
+              "month",
+              "day_of_week",
+              "temperature",
+              "wind_direction",
+              "air_pollution_index",
+              "dew_point",
+              "is_holiday"
+            ],
+            [
+              "hour",
+              "month",
+              "day_of_week",
+              "temperature",
+              "air_pollution_index",
+              "wind_direction",
+              "wind_speed",
+              "humidity",
+              "is_holiday"
+            ]
+          ],
+          "full": {
+            "inputs": 21,
+            "test_mae": 43.454,
+            "fit_seconds": 14.89,
+            "fit_peak_extra_mib": 248.0,
+            "predict_ms": 97.5,
+            "model_mib": 238.65
+          },
+          "proposed": {
+            "inputs": 12,
+            "test_mae": 43.7,
+            "fit_seconds": 10.83,
+            "fit_peak_extra_mib": 243.7,
+            "predict_ms": 100.4,
+            "model_mib": 239.58
+          }
+        },
+        "XGBoost": {
+          "decision": "reduced",
+          "full_cv_mae": 59.12107594807943,
+          "reduced_cv_mae": 59.16168975830078,
+          "proposed_groups": [
+            "hour",
+            "day_of_week",
+            "month",
+            "wind_direction",
+            "temperature",
+            "wind_speed",
+            "dew_point",
+            "air_pollution_index",
+            "is_holiday"
+          ],
+          "dropped_groups": [
+            "clouds_all",
+            "humidity",
+            "rain_p_h",
+            "snow_p_h",
+            "visibility_in_miles",
+            "weather_type"
+          ],
+          "fold_groups": [
+            [
+              "hour",
+              "month",
+              "day_of_week",
+              "temperature",
+              "wind_direction",
+              "air_pollution_index",
+              "wind_speed",
+              "dew_point",
+              "is_holiday"
+            ],
+            [
+              "hour",
+              "month",
+              "day_of_week",
+              "temperature",
+              "wind_direction",
+              "dew_point",
+              "wind_speed",
+              "humidity",
+              "air_pollution_index"
+            ],
+            [
+              "hour",
+              "day_of_week",
+              "month",
+              "wind_direction",
+              "temperature",
+              "wind_speed",
+              "dew_point",
+              "air_pollution_index",
+              "is_holiday"
+            ]
+          ],
+          "full": {
+            "inputs": 21,
+            "test_mae": 44.992,
+            "fit_seconds": 0.59,
+            "fit_peak_extra_mib": 15.4,
+            "predict_ms": 17.2,
+            "model_mib": 1.33
+          },
+          "proposed": {
+            "inputs": 12,
+            "test_mae": 45.737,
+            "fit_seconds": 0.67,
+            "fit_peak_extra_mib": 3.6,
+            "predict_ms": 11.8,
+            "model_mib": 1.35
+          }
+        },
+        "LightGBM": {
+          "decision": "reduced",
+          "full_cv_mae": 58.6706404225883,
+          "reduced_cv_mae": 58.613842598474776,
+          "proposed_groups": [
+            "hour",
+            "day_of_week",
+            "month",
+            "wind_direction",
+            "dew_point",
+            "temperature",
+            "wind_speed",
+            "air_pollution_index",
+            "is_holiday"
+          ],
+          "dropped_groups": [
+            "clouds_all",
+            "humidity",
+            "rain_p_h",
+            "snow_p_h",
+            "visibility_in_miles",
+            "weather_type"
+          ],
+          "fold_groups": [
+            [
+              "hour",
+              "month",
+              "day_of_week",
+              "temperature",
+              "air_pollution_index",
+              "wind_direction",
+              "dew_point",
+              "wind_speed",
+              "is_holiday"
+            ],
+            [
+              "hour",
+              "month",
+              "day_of_week",
+              "temperature",
+              "wind_direction",
+              "wind_speed",
+              "dew_point",
+              "air_pollution_index",
+              "is_holiday"
+            ],
+            [
+              "hour",
+              "day_of_week",
+              "month",
+              "wind_direction",
+              "dew_point",
+              "temperature",
+              "wind_speed",
+              "air_pollution_index",
+              "is_holiday"
+            ]
+          ],
+          "full": {
+            "inputs": 21,
+            "test_mae": 44.559,
+            "fit_seconds": 0.39,
+            "fit_peak_extra_mib": 5.4,
+            "predict_ms": 26.6,
+            "model_mib": 0.78
+          },
+          "proposed": {
+            "inputs": 12,
+            "test_mae": 44.552,
+            "fit_seconds": 0.33,
+            "fit_peak_extra_mib": 2.6,
+            "predict_ms": 23.6,
+            "model_mib": 0.78
+          }
+        }
+      }
+    },
+    {
+      "dataset": "Glasgow",
+      "seed": 2026,
+      "development_rows": 28597,
+      "test_rows": 5046,
+      "retrain_seconds_without_selection": 26.8,
+      "retrain_seconds_with_selection": 85.0,
+      "winner_without_selection": "LightGBM",
+      "winner_with_selection": "LightGBM",
+      "models": {
+        "RandomForest": {
+          "decision": "reduced",
+          "full_cv_mae": 59.5224385694969,
+          "reduced_cv_mae": 60.114340933463886,
+          "proposed_groups": [
+            "hour",
+            "day_of_week",
+            "month",
+            "temperature",
+            "air_pollution_index",
+            "wind_direction",
+            "wind_speed",
+            "humidity",
+            "is_holiday"
+          ],
+          "dropped_groups": [
+            "clouds_all",
+            "dew_point",
+            "rain_p_h",
+            "snow_p_h",
+            "visibility_in_miles",
+            "weather_type"
+          ],
+          "fold_groups": [
+            [
+              "hour",
+              "month",
+              "day_of_week",
+              "temperature",
+              "air_pollution_index",
+              "is_holiday",
+              "wind_direction",
+              "clouds_all"
+            ],
+            [
+              "hour",
+              "month",
+              "day_of_week",
+              "temperature",
+              "wind_direction",
+              "air_pollution_index",
+              "dew_point",
+              "humidity"
+            ],
+            [
+              "hour",
+              "day_of_week",
+              "month",
+              "temperature",
+              "air_pollution_index",
+              "wind_direction",
+              "wind_speed",
+              "humidity",
+              "is_holiday"
+            ]
+          ],
+          "full": {
+            "inputs": 21,
+            "test_mae": 43.512,
+            "fit_seconds": 15.01,
+            "fit_peak_extra_mib": 251.0,
+            "predict_ms": 104.2,
+            "model_mib": 238.67
+          },
+          "proposed": {
+            "inputs": 12,
+            "test_mae": 43.706,
+            "fit_seconds": 10.59,
+            "fit_peak_extra_mib": 244.6,
+            "predict_ms": 97.2,
+            "model_mib": 239.6
+          }
+        },
+        "XGBoost": {
+          "decision": "reduced",
+          "full_cv_mae": 59.02292124430338,
+          "reduced_cv_mae": 59.347241719563804,
+          "proposed_groups": [
+            "hour",
+            "month",
+            "day_of_week",
+            "temperature",
+            "wind_direction",
+            "wind_speed",
+            "dew_point",
+            "air_pollution_index",
+            "is_holiday"
+          ],
+          "dropped_groups": [
+            "clouds_all",
+            "humidity",
+            "rain_p_h",
+            "snow_p_h",
+            "visibility_in_miles",
+            "weather_type"
+          ],
+          "fold_groups": [
+            [
+              "hour",
+              "month",
+              "day_of_week",
+              "temperature",
+              "dew_point",
+              "air_pollution_index",
+              "wind_direction",
+              "wind_speed",
+              "is_holiday"
+            ],
+            [
+              "hour",
+              "month",
+              "day_of_week",
+              "temperature",
+              "wind_speed",
+              "wind_direction",
+              "dew_point",
+              "humidity",
+              "air_pollution_index"
+            ],
+            [
+              "hour",
+              "month",
+              "day_of_week",
+              "temperature",
+              "wind_direction",
+              "wind_speed",
+              "dew_point",
+              "air_pollution_index",
+              "is_holiday"
+            ]
+          ],
+          "full": {
+            "inputs": 21,
+            "test_mae": 45.153,
+            "fit_seconds": 0.61,
+            "fit_peak_extra_mib": 16.3,
+            "predict_ms": 14.8,
+            "model_mib": 1.33
+          },
+          "proposed": {
+            "inputs": 12,
+            "test_mae": 45.124,
+            "fit_seconds": 0.61,
+            "fit_peak_extra_mib": 3.5,
+            "predict_ms": 10.7,
+            "model_mib": 1.35
+          }
+        },
+        "LightGBM": {
+          "decision": "reduced",
+          "full_cv_mae": 58.44453251026346,
+          "reduced_cv_mae": 58.7229971169558,
+          "proposed_groups": [
+            "hour",
+            "day_of_week",
+            "month",
+            "wind_direction",
+            "temperature",
+            "dew_point",
+            "wind_speed",
+            "air_pollution_index",
+            "is_holiday"
+          ],
+          "dropped_groups": [
+            "clouds_all",
+            "humidity",
+            "rain_p_h",
+            "snow_p_h",
+            "visibility_in_miles",
+            "weather_type"
+          ],
+          "fold_groups": [
+            [
+              "hour",
+              "month",
+              "day_of_week",
+              "temperature",
+              "air_pollution_index",
+              "wind_direction",
+              "humidity",
+              "wind_speed",
+              "dew_point"
+            ],
+            [
+              "hour",
+              "month",
+              "day_of_week",
+              "temperature",
+              "wind_direction",
+              "dew_point",
+              "wind_speed",
+              "air_pollution_index",
+              "humidity"
+            ],
+            [
+              "hour",
+              "day_of_week",
+              "month",
+              "wind_direction",
+              "temperature",
+              "dew_point",
+              "wind_speed",
+              "air_pollution_index",
+              "is_holiday"
+            ]
+          ],
+          "full": {
+            "inputs": 21,
+            "test_mae": 44.512,
+            "fit_seconds": 0.36,
+            "fit_peak_extra_mib": 5.9,
+            "predict_ms": 25.2,
+            "model_mib": 0.78
+          },
+          "proposed": {
+            "inputs": 12,
+            "test_mae": 44.381,
+            "fit_seconds": 0.31,
+            "fit_peak_extra_mib": 2.7,
+            "predict_ms": 24.4,
+            "model_mib": 0.78
+          }
+        }
+      }
+    },
+    {
+      "dataset": "I-94",
+      "seed": 42,
+      "development_rows": 34489,
+      "test_rows": 6086,
+      "retrain_seconds_without_selection": 87.6,
+      "retrain_seconds_with_selection": 159.4,
+      "winner_without_selection": "RandomForest",
+      "winner_with_selection": "RandomForest",
+      "models": {
+        "RandomForest": {
+          "decision": "full",
+          "full_cv_mae": 280.03492654449855,
+          "reduced_cv_mae": 302.50498411041525,
+          "proposed_groups": [
+            "hour",
+            "day_of_week",
+            "temperature",
+            "humidity",
+            "month"
+          ],
+          "dropped_groups": [
+            "air_pollution_index",
+            "clouds_all",
+            "dew_point",
+            "is_holiday",
+            "rain_p_h",
+            "snow_p_h",
+            "visibility_in_miles",
+            "weather_type",
+            "wind_direction",
+            "wind_speed"
+          ],
+          "fold_groups": [
+            [
+              "hour",
+              "day_of_week",
+              "is_holiday",
+              "humidity",
+              "temperature"
+            ],
+            [
+              "hour",
+              "day_of_week",
+              "temperature",
+              "dew_point",
+              "humidity"
+            ],
+            [
+              "hour",
+              "day_of_week",
+              "temperature",
+              "humidity",
+              "month"
+            ]
+          ],
+          "full": {
+            "inputs": 27,
+            "test_mae": 225.815,
+            "fit_seconds": 19.47,
+            "fit_peak_extra_mib": 315.7,
+            "predict_ms": 150.3,
+            "model_mib": 297.06
+          },
+          "proposed": {
+            "inputs": 8,
+            "test_mae": 258.076,
+            "fit_seconds": 8.16,
+            "fit_peak_extra_mib": 304.4,
+            "predict_ms": 135.1,
+            "model_mib": 298.13
+          }
+        },
+        "XGBoost": {
+          "decision": "full",
+          "full_cv_mae": 281.9040832519531,
+          "reduced_cv_mae": 297.55919392903644,
+          "proposed_groups": [
+            "hour",
+            "day_of_week",
+            "dew_point",
+            "month",
+            "humidity",
+            "temperature"
+          ],
+          "dropped_groups": [
+            "air_pollution_index",
+            "clouds_all",
+            "is_holiday",
+            "rain_p_h",
+            "snow_p_h",
+            "visibility_in_miles",
+            "weather_type",
+            "wind_direction",
+            "wind_speed"
+          ],
+          "fold_groups": [
+            [
+              "hour",
+              "day_of_week",
+              "is_holiday",
+              "humidity",
+              "dew_point",
+              "month"
+            ],
+            [
+              "hour",
+              "day_of_week",
+              "dew_point",
+              "humidity",
+              "temperature",
+              "month"
+            ],
+            [
+              "hour",
+              "day_of_week",
+              "dew_point",
+              "month",
+              "humidity",
+              "temperature"
+            ]
+          ],
+          "full": {
+            "inputs": 27,
+            "test_mae": 219.822,
+            "fit_seconds": 0.9,
+            "fit_peak_extra_mib": 20.1,
+            "predict_ms": 16.7,
+            "model_mib": 1.31
+          },
+          "proposed": {
+            "inputs": 9,
+            "test_mae": 245.888,
+            "fit_seconds": 0.63,
+            "fit_peak_extra_mib": 4.0,
+            "predict_ms": 10.8,
+            "model_mib": 1.35
+          }
+        },
+        "LightGBM": {
+          "decision": "full",
+          "full_cv_mae": 281.3031260992773,
+          "reduced_cv_mae": 294.2254727111122,
+          "proposed_groups": [
+            "hour",
+            "day_of_week",
+            "dew_point",
+            "month",
+            "humidity",
+            "temperature"
+          ],
+          "dropped_groups": [
+            "air_pollution_index",
+            "clouds_all",
+            "is_holiday",
+            "rain_p_h",
+            "snow_p_h",
+            "visibility_in_miles",
+            "weather_type",
+            "wind_direction",
+            "wind_speed"
+          ],
+          "fold_groups": [
+            [
+              "hour",
+              "day_of_week",
+              "dew_point",
+              "is_holiday",
+              "humidity",
+              "month"
+            ],
+            [
+              "hour",
+              "day_of_week",
+              "dew_point",
+              "humidity",
+              "month",
+              "temperature"
+            ],
+            [
+              "hour",
+              "day_of_week",
+              "dew_point",
+              "month",
+              "humidity",
+              "temperature"
+            ]
+          ],
+          "full": {
+            "inputs": 27,
+            "test_mae": 215.337,
+            "fit_seconds": 0.41,
+            "fit_peak_extra_mib": 8.5,
+            "predict_ms": 29.8,
+            "model_mib": 0.8
+          },
+          "proposed": {
+            "inputs": 9,
+            "test_mae": 244.659,
+            "fit_seconds": 0.28,
+            "fit_peak_extra_mib": 2.4,
+            "predict_ms": 28.0,
+            "model_mib": 0.79
+          }
+        }
+      }
+    },
+    {
+      "dataset": "I-94",
+      "seed": 7,
+      "development_rows": 34489,
+      "test_rows": 6086,
+      "retrain_seconds_without_selection": 89.1,
+      "retrain_seconds_with_selection": 152.9,
+      "winner_without_selection": "RandomForest",
+      "winner_with_selection": "RandomForest",
+      "models": {
+        "RandomForest": {
+          "decision": "full",
+          "full_cv_mae": 279.59383862986164,
+          "reduced_cv_mae": 301.41101808082317,
+          "proposed_groups": [
+            "hour",
+            "day_of_week",
+            "temperature",
+            "humidity",
+            "month"
+          ],
+          "dropped_groups": [
+            "air_pollution_index",
+            "clouds_all",
+            "dew_point",
+            "is_holiday",
+            "rain_p_h",
+            "snow_p_h",
+            "visibility_in_miles",
+            "weather_type",
+            "wind_direction",
+            "wind_speed"
+          ],
+          "fold_groups": [
+            [
+              "hour",
+              "day_of_week",
+              "is_holiday",
+              "humidity",
+              "dew_point"
+            ],
+            [
+              "hour",
+              "day_of_week",
+              "temperature",
+              "humidity",
+              "dew_point"
+            ],
+            [
+              "hour",
+              "day_of_week",
+              "temperature",
+              "humidity",
+              "month"
+            ]
+          ],
+          "full": {
+            "inputs": 27,
+            "test_mae": 223.918,
+            "fit_seconds": 19.91,
+            "fit_peak_extra_mib": 304.6,
+            "predict_ms": 149.8,
+            "model_mib": 297.05
+          },
+          "proposed": {
+            "inputs": 8,
+            "test_mae": 258.168,
+            "fit_seconds": 8.23,
+            "fit_peak_extra_mib": 309.9,
+            "predict_ms": 147.1,
+            "model_mib": 298.14
+          }
+        },
+        "XGBoost": {
+          "decision": "full",
+          "full_cv_mae": 280.96503194173175,
+          "reduced_cv_mae": 298.3789367675781,
+          "proposed_groups": [
+            "hour",
+            "day_of_week",
+            "dew_point",
+            "month",
+            "humidity",
+            "temperature"
+          ],
+          "dropped_groups": [
+            "air_pollution_index",
+            "clouds_all",
+            "is_holiday",
+            "rain_p_h",
+            "snow_p_h",
+            "visibility_in_miles",
+            "weather_type",
+            "wind_direction",
+            "wind_speed"
+          ],
+          "fold_groups": [
+            [
+              "hour",
+              "day_of_week",
+              "is_holiday",
+              "humidity",
+              "dew_point",
+              "month"
+            ],
+            [
+              "hour",
+              "day_of_week",
+              "dew_point",
+              "humidity",
+              "temperature",
+              "month"
+            ],
+            [
+              "hour",
+              "day_of_week",
+              "dew_point",
+              "month",
+              "humidity",
+              "temperature"
+            ]
+          ],
+          "full": {
+            "inputs": 27,
+            "test_mae": 219.801,
+            "fit_seconds": 0.93,
+            "fit_peak_extra_mib": 19.8,
+            "predict_ms": 14.8,
+            "model_mib": 1.32
+          },
+          "proposed": {
+            "inputs": 9,
+            "test_mae": 249.069,
+            "fit_seconds": 0.59,
+            "fit_peak_extra_mib": 3.8,
+            "predict_ms": 13.8,
+            "model_mib": 1.35
+          }
+        },
+        "LightGBM": {
+          "decision": "full",
+          "full_cv_mae": 280.36048492735455,
+          "reduced_cv_mae": 294.1668565264966,
+          "proposed_groups": [
+            "hour",
+            "day_of_week",
+            "month",
+            "dew_point",
+            "humidity",
+            "temperature"
+          ],
+          "dropped_groups": [
+            "air_pollution_index",
+            "clouds_all",
+            "is_holiday",
+            "rain_p_h",
+            "snow_p_h",
+            "visibility_in_miles",
+            "weather_type",
+            "wind_direction",
+            "wind_speed"
+          ],
+          "fold_groups": [
+            [
+              "hour",
+              "day_of_week",
+              "is_holiday",
+              "dew_point",
+              "humidity",
+              "month"
+            ],
+            [
+              "hour",
+              "day_of_week",
+              "dew_point",
+              "humidity",
+              "month",
+              "temperature"
+            ],
+            [
+              "hour",
+              "day_of_week",
+              "month",
+              "dew_point",
+              "humidity",
+              "temperature"
+            ]
+          ],
+          "full": {
+            "inputs": 27,
+            "test_mae": 214.554,
+            "fit_seconds": 0.41,
+            "fit_peak_extra_mib": 8.5,
+            "predict_ms": 28.7,
+            "model_mib": 0.8
+          },
+          "proposed": {
+            "inputs": 9,
+            "test_mae": 244.804,
+            "fit_seconds": 0.36,
+            "fit_peak_extra_mib": 2.4,
+            "predict_ms": 29.3,
+            "model_mib": 0.79
+          }
+        }
+      }
+    },
+    {
+      "dataset": "I-94",
+      "seed": 2026,
+      "development_rows": 34489,
+      "test_rows": 6086,
+      "retrain_seconds_without_selection": 31.7,
+      "retrain_seconds_with_selection": 98.3,
+      "winner_without_selection": "LightGBM",
+      "winner_with_selection": "LightGBM",
+      "models": {
+        "RandomForest": {
+          "decision": "full",
+          "full_cv_mae": 280.35226088301243,
+          "reduced_cv_mae": 301.7961003376376,
+          "proposed_groups": [
+            "hour",
+            "day_of_week",
+            "temperature",
+            "humidity",
+            "month"
+          ],
+          "dropped_groups": [
+            "air_pollution_index",
+            "clouds_all",
+            "dew_point",
+            "is_holiday",
+            "rain_p_h",
+            "snow_p_h",
+            "visibility_in_miles",
+            "weather_type",
+            "wind_direction",
+            "wind_speed"
+          ],
+          "fold_groups": [
+            [
+              "hour",
+              "day_of_week",
+              "is_holiday",
+              "humidity",
+              "temperature"
+            ],
+            [
+              "hour",
+              "day_of_week",
+              "temperature",
+              "dew_point",
+              "humidity"
+            ],
+            [
+              "hour",
+              "day_of_week",
+              "temperature",
+              "humidity",
+              "month"
+            ]
+          ],
+          "full": {
+            "inputs": 27,
+            "test_mae": 225.622,
+            "fit_seconds": 19.19,
+            "fit_peak_extra_mib": 314.6,
+            "predict_ms": 153.9,
+            "model_mib": 297.12
+          },
+          "proposed": {
+            "inputs": 8,
+            "test_mae": 258.202,
+            "fit_seconds": 8.46,
+            "fit_peak_extra_mib": 299.0,
+            "predict_ms": 143.2,
+            "model_mib": 298.21
+          }
+        },
+        "XGBoost": {
+          "decision": "full",
+          "full_cv_mae": 280.97352600097656,
+          "reduced_cv_mae": 300.78155517578125,
+          "proposed_groups": [
+            "hour",
+            "day_of_week",
+            "dew_point",
+            "month",
+            "humidity",
+            "temperature"
+          ],
+          "dropped_groups": [
+            "air_pollution_index",
+            "clouds_all",
+            "is_holiday",
+            "rain_p_h",
+            "snow_p_h",
+            "visibility_in_miles",
+            "weather_type",
+            "wind_direction",
+            "wind_speed"
+          ],
+          "fold_groups": [
+            [
+              "hour",
+              "day_of_week",
+              "is_holiday",
+              "dew_point",
+              "humidity",
+              "month",
+              "temperature"
+            ],
+            [
+              "hour",
+              "day_of_week",
+              "dew_point",
+              "humidity",
+              "temperature",
+              "month",
+              "wind_direction"
+            ],
+            [
+              "hour",
+              "day_of_week",
+              "dew_point",
+              "month",
+              "humidity",
+              "temperature"
+            ]
+          ],
+          "full": {
+            "inputs": 27,
+            "test_mae": 220.287,
+            "fit_seconds": 1.2,
+            "fit_peak_extra_mib": 21.2,
+            "predict_ms": 21.4,
+            "model_mib": 1.31
+          },
+          "proposed": {
+            "inputs": 9,
+            "test_mae": 247.247,
+            "fit_seconds": 0.57,
+            "fit_peak_extra_mib": 3.5,
+            "predict_ms": 11.3,
+            "model_mib": 1.35
+          }
+        },
+        "LightGBM": {
+          "decision": "full",
+          "full_cv_mae": 279.97303450128885,
+          "reduced_cv_mae": 294.87746039595845,
+          "proposed_groups": [
+            "hour",
+            "day_of_week",
+            "month",
+            "dew_point",
+            "humidity",
+            "temperature"
+          ],
+          "dropped_groups": [
+            "air_pollution_index",
+            "clouds_all",
+            "is_holiday",
+            "rain_p_h",
+            "snow_p_h",
+            "visibility_in_miles",
+            "weather_type",
+            "wind_direction",
+            "wind_speed"
+          ],
+          "fold_groups": [
+            [
+              "hour",
+              "day_of_week",
+              "is_holiday",
+              "dew_point",
+              "humidity",
+              "month"
+            ],
+            [
+              "hour",
+              "day_of_week",
+              "dew_point",
+              "humidity",
+              "temperature",
+              "month"
+            ],
+            [
+              "hour",
+              "day_of_week",
+              "month",
+              "dew_point",
+              "humidity",
+              "temperature"
+            ]
+          ],
+          "full": {
+            "inputs": 27,
+            "test_mae": 216.285,
+            "fit_seconds": 0.38,
+            "fit_peak_extra_mib": 9.2,
+            "predict_ms": 38.0,
+            "model_mib": 0.8
+          },
+          "proposed": {
+            "inputs": 9,
+            "test_mae": 243.687,
+            "fit_seconds": 0.27,
+            "fit_peak_extra_mib": 2.5,
+            "predict_ms": 29.6,
+            "model_mib": 0.79
+          }
+        }
+      }
+    }
+  ]
+}

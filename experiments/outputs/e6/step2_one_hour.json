@@ -1,0 +1,85 @@
+{
+  "data": "data\\real\\glasgow\\TrafficVolumeData_Glasgow_GD1351_R_2019_2023.csv",
+  "model": "RandomForest (system tree branch: calendar + weather inputs)",
+  "inputs": [
+    "is_holiday",
+    "air_pollution_index",
+    "humidity",
+    "wind_speed",
+    "wind_direction",
+    "visibility_in_miles",
+    "dew_point",
+    "temperature",
+    "rain_p_h",
+    "snow_p_h",
+    "clouds_all",
+    "hour",
+    "day",
+    "month",
+    "hour_sin",
+    "hour_cos",
+    "is_weekend",
+    "weather_type_Clouds",
+    "weather_type_Drizzle",
+    "weather_type_Rain",
+    "weather_type_Snow"
+  ],
+  "development_rows": 28597,
+  "final_test": [
+    "2023-02-15 23:00:00",
+    "2023-09-30 23:00:00"
+  ],
+  "seed": 42,
+  "cases": [
+    {
+      "time": "2023-06-12 08:00",
+      "title": "Thứ Hai 12/06/2023, 8 giờ",
+      "temperature_c": 18.1,
+      "average_prediction": 219.1,
+      "prediction": 234.7,
+      "actual": 274,
+      "contributions": {
+        "Time of day": 18.5,
+        "Day of week": 7.3,
+        "Humidity": -5.0,
+        "Wind direction": 3.0,
+        "Rainfall": -2.1,
+        "Air pollution": -1.6,
+        "Wind speed": -1.6,
+        "Month": -1.4,
+        "Holiday": 1.3,
+        "Weather conditions": -1.0,
+        "Cloud cover": -0.9,
+        "Temperature": -0.8,
+        "Dew point": -0.2,
+        "Visibility": 0.0,
+        "Snowfall": -0.0
+      }
+    },
+    {
+      "time": "2023-06-11 03:00",
+      "title": "Chủ nhật 11/06/2023, 3 giờ",
+      "temperature_c": 15.2,
+      "average_prediction": 219.1,
+      "prediction": 149.3,
+      "actual": 104,
+      "contributions": {
+        "Time of day": -78.0,
+        "Day of week": -13.5,
+        "Temperature": 11.9,
+        "Humidity": 4.7,
+        "Wind direction": -3.8,
+        "Cloud cover": 3.5,
+        "Wind speed": 2.6,
+        "Dew point": 2.6,
+        "Rainfall": 1.6,
+        "Air pollution": -0.6,
+        "Month": -0.6,
+        "Weather conditions": -0.5,
+        "Holiday": 0.2,
+        "Visibility": 0.0,
+        "Snowfall": -0.0
+      }
+    }
+  ]
+}

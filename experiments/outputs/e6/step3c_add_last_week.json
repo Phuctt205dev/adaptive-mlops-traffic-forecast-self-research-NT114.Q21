@@ -1,0 +1,115 @@
+{
+  "data": "data\\real\\glasgow\\TrafficVolumeData_Glasgow_GD1351_R_2019_2023.csv",
+  "seeds": [
+    42,
+    7,
+    2026
+  ],
+  "extra_inputs": [
+    "last_week_traffic",
+    "last_week_holiday"
+  ],
+  "test_hours": 4808,
+  "holiday_week_hours": 197,
+  "development_rows": 28075,
+  "mae": [
+    {
+      "method": "Chép cùng giờ tuần trước",
+      "all": 19.9,
+      "all_range": [
+        19.93,
+        19.93
+      ],
+      "normal": 19.6,
+      "normal_range": [
+        19.61,
+        19.61
+      ],
+      "holiday_weeks": 27.2,
+      "holiday_weeks_range": [
+        27.24,
+        27.24
+      ]
+    },
+    {
+      "method": "RandomForest hiện tại",
+      "all": 44.0,
+      "all_range": [
+        43.87,
+        44.02
+      ],
+      "normal": 44.2,
+      "normal_range": [
+        44.08,
+        44.23
+      ],
+      "holiday_weeks": 39.1,
+      "holiday_weeks_range": [
+        39.0,
+        39.19
+      ]
+    },
+    {
+      "method": "RandomForest + số xe tuần trước",
+      "all": 23.3,
+      "all_range": [
+        23.12,
+        23.38
+      ],
+      "normal": 23.2,
+      "normal_range": [
+        23.0,
+        23.27
+      ],
+      "holiday_weeks": 26.0,
+      "holiday_weeks_range": [
+        25.82,
+        26.26
+      ]
+    },
+    {
+      "method": "RandomForest đoán phần chênh so với tuần trước",
+      "all": 23.4,
+      "all_range": [
+        23.31,
+        23.52
+      ],
+      "normal": 23.4,
+      "normal_range": [
+        23.24,
+        23.49
+      ],
+      "holiday_weeks": 24.4,
+      "holiday_weeks_range": [
+        23.99,
+        24.97
+      ]
+    }
+  ],
+  "explained_hour": {
+    "time": "2023-06-12 08:00",
+    "average_prediction": 218.8,
+    "prediction": 235.6,
+    "actual": 274,
+    "last_week_traffic": 291,
+    "contributions": {
+      "Traffic last week (mới)": 33.8,
+      "Dew point": -6.1,
+      "Temperature": 5.9,
+      "Air pollution": -5.8,
+      "Weather conditions": -4.1,
+      "Time of day": -2.4,
+      "Day of week": 2.4,
+      "Humidity": -2.2,
+      "Wind speed": -1.8,
+      "Rainfall": -1.8,
+      "Month": -1.1,
+      "Holiday": 0.6,
+      "Cloud cover": -0.6,
+      "Holiday last week (mới)": -0.3,
+      "Wind direction": 0.2,
+      "Visibility": 0.0,
+      "Snowfall": -0.0
+    }
+  }
+}

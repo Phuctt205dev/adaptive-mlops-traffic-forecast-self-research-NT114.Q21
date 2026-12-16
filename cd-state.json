@@ -2,8 +2,10 @@
   "schema": "traffic-cd-control/v1",
   "mode": "manual",
   "epoch": 18,
-  "blocked": true,
-  "active": {
+  "blocked": false,
+  "active": null,
+  "failure": null,
+  "last_success": {
     "run_id": "49784944964",
     "attempt": 2,
     "commit": "20312d80dd58b352bc26399c3e6706a77bf4680f",
@@ -11,24 +13,6 @@
     "mode": "manual",
     "epoch": 18
   },
-  "failure": {
-    "run_id": "49784944964",
-    "attempt": 1,
-    "commit": "20312d80dd58b352bc26399c3e6706a77bf4680f",
-    "ci_number": 151,
-    "mode": "auto",
-    "epoch": 17,
-    "recovery_required": false,
-    "url": "https://github.com/Phuctt205dev/adaptive-mlops-traffic-forecast-self-research-NT114.Q21/actions/runs/49784944964"
-  },
-  "last_success": {
-    "run_id": "49765692490",
-    "attempt": 1,
-    "commit": "4d81030b362cc2a40379376bed61ab0fb4f84255",
-    "ci_number": 149,
-    "mode": "auto",
-    "epoch": 17
-  },
   "last_control": 49787290157,
-  "updated_by": "delivery"
+  "updated_by": "delivery-result"
 }

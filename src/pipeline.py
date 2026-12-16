@@ -24,6 +24,11 @@ from src.feature_selection import (MODEL_KEYS, validate_selection, reusable_grou
                                   columns_for_groups, selection_summary, wrap_tree_model, guard_quality_holdout)
 from src.training_progress import report as report_progress, set_fold, start_fit
 
+# Trees keep all inputs on retrain. E6 (16/12/2026): the reduced trees barely changed
+# CV MAE on Glasgow and were refused on I-94 (9/9), while retraining took 2-3x longer.
+# SHAP still explains the saved tree; only the extra reduced fits are skipped.
+TREE_INPUT_REDUCTION = False
+
 class _NullMLflowData:
     @staticmethod
     def from_pandas(*_args, **_kwargs):
@@ -267,6 +272,7 @@ def run_pipeline(
     shap_config = resolve_shap_config(shap_config)
     selection_config = validate_selection(feature_selection)
     selecting = selection_config.get("enabled", False)
+    reducing = selecting and TREE_INPUT_REDUCTION
     print(f"\nTraining {model_role} model...")
     print(f"Random state: {random_state}")
     print(f"Data path: {data_path}")
@@ -386,7 +392,7 @@ def run_pipeline(
             selection_folds = []
             splits = list(time_series_split.split(X_development))
             cached_groups = (reusable_groups(selection_config, model_name, list(X_development.columns),
-                             development_part.iloc[splits[0][0][-1]]["date_time"]) if selecting else None)
+                             development_part.iloc[splits[0][0][-1]]["date_time"]) if reducing else None)
 
             # TimeSeriesSplit always trains on the past and validates on the
             # following period. This is more stable than one validation slice.
@@ -426,7 +432,9 @@ def run_pipeline(
                            "full_metrics": None if cached_groups else [fold_mae, fold_rmse, fold_mape],
                            "reduced_metrics": [fold_mae, fold_rmse, fold_mape] if cached_groups else None,
                            "selected_groups": cached_groups, "status": "reused" if cached_groups else "full"}
-                    if not cached_groups:
+                    if not reducing:
+                        row["reason"] = "tree_reduction_off"
+                    elif not cached_groups:
                         try:
                             report_progress(model_name, "explaining")
                             groups = rank_training_features(fold_model, fold_X, list(fold_X.columns),

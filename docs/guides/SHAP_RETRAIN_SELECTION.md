@@ -24,6 +24,18 @@ not extend the Feature Importance page or add periodic evaluation.
   reduction only when mean validation MAE is at most 2% above the full baseline;
   otherwise retain full features. The final subset comes from the last training
   fold, not from an explanation of the model fit on all Development.
+- **Since 16 December 2026 (E6, X3), only LSTM/GRU are reduced.** Tree
+  retraining keeps every input and skips the SHAP ranking and reduced fits inside
+  the folds (`TREE_INPUT_REDUCTION = False` in `src/pipeline.py`). The saved SHAP
+  explanation of the tree is unchanged. Tree profiles are stored with mode
+  `full` and fold reason `tree_reduction_off`. A tree profile reduced before this
+  change is not reused. E6 found that reduced trees barely changed CV MAE on
+  Glasgow, were refused 9/9 on I-94, and made retraining 2-3x longer.
+- **Holiday is always kept (E6, X2).** Holidays are rare, so their average SHAP
+  is small even when they matter on the day. `ALWAYS_KEEP_GROUPS` in
+  `src/feature_selection.py` adds `is_holiday` to every proposal. A cached
+  profile that dropped it is refreshed, not reused. On I-94, dropping Holiday
+  doubled the error on holiday hours (453 to 921 vehicles/hour).
 - A valid cached profile may be reused without repeating the full/reduced fit
   comparison. Its algorithm, input groups and (for neural models) sequence length
   must match. Its selection timestamp must precede the first validation fold.

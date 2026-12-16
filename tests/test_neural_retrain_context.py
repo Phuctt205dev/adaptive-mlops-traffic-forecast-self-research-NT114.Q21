@@ -50,13 +50,21 @@ class NeuralRetrainContextTests(unittest.TestCase):
                         pd.date_range("2025-01-13", periods=12, freq="h"), 72)
                     profile = {"status": "validated", "model_name": name, "sequence_length": 72,
                         "available_groups": sorted({feature_group(value) for value in pre["sequence_feature_names"]}),
-                        "selected_groups": ["temperature"], "selection_train_end": "2025-01-11"}
+                        "selected_groups": ["temperature", "is_holiday"], "selection_train_end": "2025-01-11"}
                     reused = cv._run_neural_cross_validation(name, prepared["feature_df"], prepared["hourly_df"],
                         prepared["audit_df"], 2, 72, 1, 8, 42, str(Path(tmp) / "m.keras"),
                         str(Path(tmp) / "pre.pkl"), str(Path(tmp) / "pred.csv"), 0,
                         train_start_date="2025-01-12", train_end_date="2025-01-25",
                         feature_selection={"enabled": True, "mode": "reuse", "profiles": {name.lower(): profile}})
                     self.assertTrue(reused["feature_selection_result"]["profile_reused"])
+                    # X2: a profile that dropped Holiday is refreshed, never reused.
+                    without_holiday = {**profile, "selected_groups": ["temperature"]}
+                    refreshed = cv._run_neural_cross_validation(name, prepared["feature_df"], prepared["hourly_df"],
+                        prepared["audit_df"], 2, 72, 1, 8, 42, str(Path(tmp) / "m.keras"),
+                        str(Path(tmp) / "pre.pkl"), str(Path(tmp) / "pred.csv"), 0,
+                        train_start_date="2025-01-12", train_end_date="2025-01-25",
+                        feature_selection={"enabled": True, "mode": "reuse", "profiles": {name.lower(): without_holiday}})
+                    self.assertFalse(refreshed["feature_selection_result"]["profile_reused"])
                     self.assertEqual(reused["cv_metrics"]["WAPE"]["mean"], 7.)
                     self.assertEqual(reused["cv_metrics"]["R2"]["mean"], .4)
 

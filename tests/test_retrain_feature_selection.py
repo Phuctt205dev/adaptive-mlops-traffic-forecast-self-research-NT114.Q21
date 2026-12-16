@@ -96,7 +96,8 @@ class SelectionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.object(pipeline, "mlflow", pipeline._NullMLflow()), \
                 patch.object(pipeline, "load_observed_target_data", return_value=raw), \
                 patch.object(pipeline, "train_random_forest", side_effect=tiny), \
-                patch.object(pipeline, "rank_training_features", side_effect=ranking):
+                patch.object(pipeline, "rank_training_features", side_effect=ranking), \
+                patch.object(pipeline, "TREE_INPUT_REDUCTION", True):
             result = pipeline.run_pipeline("2025-01-01", "2025-02-01", artifact_root=tmp,
                 selected_models=["random_forest_lag"], cv_splits=2,
                 feature_selection={"enabled": True}, shap_config={"max_samples": 3})
@@ -137,7 +138,7 @@ class SelectionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             transform_sequence_source(source, pre)
 
-    def tiny_pipeline(self, *, selecting=True, fail_rank=False):
+    def tiny_pipeline(self, *, selecting=True, fail_rank=False, reduction=True, selection=None):
         raw = pd.DataFrame({"date_time": pd.date_range("2025-01-01", periods=90, freq="h"),
                             "temperature": np.arange(90.), "humidity": np.zeros(90), "traffic_volume": np.arange(90.)})
         ranking_bounds, inputs = [], []
@@ -153,14 +154,20 @@ class SelectionTests(unittest.TestCase):
                 patch.object(pipeline, "preprocess", side_effect=lambda frame: frame), \
                 patch.object(pipeline, "load_observed_target_data", return_value=raw), \
                 patch.object(pipeline, "train_random_forest", side_effect=trainer), \
-                patch.object(pipeline, "rank_training_features", side_effect=rank):
+                patch.object(pipeline, "rank_training_features", side_effect=rank), \
+                patch.object(pipeline, "TREE_INPUT_REDUCTION", reduction):
             info = pipeline.run_pipeline("2025-01-01", "2025-02-01", artifact_root=tmp,
                        selected_models=["random_forest_lag"], cv_splits=2,
-                       feature_selection={"enabled": True} if selecting else None,
+                       feature_selection=(selection or {"enabled": True}) if selecting else None,
                        shap_config={"max_samples": 2})
             restored = joblib.load(info["versioned_model_file"])
             self.assertEqual(info["shap_report"]["status"], "completed")
-            if selecting:
+            if selecting and not reduction:
+                profile = info["feature_profiles"]["random_forest_lag"]
+                self.assertEqual(profile["mode"], "full")
+                self.assertTrue(all(row["reason"] == "tree_reduction_off" for row in profile["folds"]))
+                self.assertFalse(ranking_bounds)
+            elif selecting:
                 profile = info["feature_profiles"]["random_forest_lag"]
                 self.assertEqual(profile["mode"], "full" if fail_rank else "reduced")
                 self.assertFalse(profile["final_test_used"])
@@ -182,6 +189,40 @@ class SelectionTests(unittest.TestCase):
 
     def test_shap_timeout_falls_back_to_full_training(self):
         self.tiny_pipeline(fail_rank=True)
+
+    def test_tree_retrain_keeps_all_inputs_without_extra_fits(self):
+        # X3: 2 CV fits + 1 final fit, all with every input, and no ranking.
+        calls = self.tiny_pipeline(reduction=False)
+        self.assertEqual(len(calls), 3)
+        self.assertTrue(all(columns == ["temperature", "humidity"] for columns, _ in calls))
+        self.assertFalse(pipeline.TREE_INPUT_REDUCTION)
+
+    def test_tree_retrain_ignores_a_reduced_tree_profile(self):
+        # A tree profile reduced before X3 must not shrink the next retrain.
+        selection = {"enabled": True, "mode": "reuse",
+                     "profiles": {"random_forest_lag": self.profile(available_groups=["humidity", "temperature"])}}
+        calls = self.tiny_pipeline(reduction=False, selection=selection)
+        self.assertTrue(all(columns == ["temperature", "humidity"] for columns, _ in calls))
+
+    def test_holiday_is_kept_even_when_its_shap_is_small(self):
+        # X2: Holiday carries no signal here, so it ranks last, but it is still kept.
+        X = pd.DataFrame({"temperature": np.arange(48.), "humidity": np.zeros(48),
+                          "is_holiday": [0] * 47 + [1]})
+        model = RandomForestRegressor(n_estimators=3, max_depth=3, random_state=1).fit(X, X.temperature)
+        groups = fs.rank_training_features(model, X, list(X.columns), shap_config={"max_samples": 8}, retain_share=.5)
+        self.assertEqual(groups[0], "temperature")
+        self.assertIn("is_holiday", groups)
+        self.assertNotIn("humidity", groups)
+        self.assertEqual(fs.feature_group("is_holiday_binary"), "is_holiday")
+
+    def test_profile_without_holiday_is_not_reused(self):
+        names = ["temperature", "humidity", "is_holiday"]
+        available = ["humidity", "is_holiday", "temperature"]
+        dropped = {"mode": "reuse", "profiles": {"random_forest_lag": self.profile(available_groups=available)}}
+        self.assertIsNone(fs.reusable_groups(dropped, "RandomForest", names, "2025-01-04"))
+        kept = {"mode": "reuse", "profiles": {"random_forest_lag": self.profile(
+            selected_groups=["temperature", "is_holiday"], available_groups=available)}}
+        self.assertEqual(fs.reusable_groups(kept, "RandomForest", names, "2025-01-04"), ["temperature", "is_holiday"])
 
     def test_neural_selection_uses_training_tensor_and_checks_both_models(self):
         for name in ("LSTM", "GRU"):

@@ -1,7 +1,7 @@
 # E4 — Hệ thống sẵn sàng, chịu lỗi và chịu tải đến đâu?
 
-> **Cập nhật:** 13/12/2026 · **Trạng thái:** 6.1, 6.2 đã chạy (chỉ đọc); 6.3 đã phát hành (27/11); **6.4–6.6 đã viết kế hoạch (mục 3.9, Khối 2 của GVHD), chờ người dùng duyệt** · **Notebook:** [notebooks/E4-san-sang-chiu-loi-chiu-tai.ipynb](notebooks/E4-san-sang-chiu-loi-chiu-tai.ipynb) (dựng bằng `scripts/build_e4_notebook.py`)
-> **Kết luận ngắn (tạm, sau 6.1):** phần phục vụ dự báo đã được thiết kế để chịu mất một pod (2 pod ở 2 node, luôn giữ tối thiểu 1, xả request trước khi tắt). Điểm yếu nằm ở chỗ khác: cơ sở dữ liệu và kho file chỉ có một bản trên node-02, đường vào đi qua một máy (node-01) và một tài khoản ngrok miễn phí giới hạn 20.000 request mỗi tháng. Hệ thống chưa tự ghi độ trễ và lỗi của request nên chưa có số uptime; bước 6.3 thêm phần đo này.
+> **Cập nhật:** 16/12/2026 · **Trạng thái:** 6.1–6.6 xong: kiểm thử K2 vòng 0 (13–15/12) và vòng 1 (15–16/12) đã chạy trên cụm thật, kết luận ở mục 5; chờ người dùng xác nhận · **Notebook:** [notebooks/E4-san-sang-chiu-loi-chiu-tai.ipynb](notebooks/E4-san-sang-chiu-loi-chiu-tai.ipynb) (dựng bằng `scripts/build_e4_notebook.py`, phần 6.1–6.3)
+> **Kết luận ngắn:** phần web và dự báo **sẵn sàng, chịu lỗi và chịu tải đủ cho mục đích của đề tài**. Hệ thống đạt 20/23 câu kiểm thử: 100% thời gian có pod API sẵn sàng trong 7 ngày; mất 1 pod lúc có người xem thì tự lành sau 31–51 s, lỗi 0,2%; 60 người xem p95 ≤ 1,3 s; vùng thật chịu ≥ 300 người; chạy 60 phút không chậm dần; phát hành lúc có 30 người xem không lỗi, phát hành hỏng thì tự quay lại bản cũ. Ba câu còn trượt đều thuộc phần dự báo: 1.1 (model Glasgow kém cách đoán "giờ này tuần trước") và 1.3, 1.4 (cách quyết Drift, xem [E7](E7-drift-k2-1.3-1.4.md)). Điểm yếu còn lại về hạ tầng: DB và kho file chỉ có một bản ở node-02, RAM node sát mức, CD hiểu nhầm 503 "đang bận" là hỏng (V12, V13).
 
 ## 1. Vì sao cần thực nghiệm này
 
@@ -343,15 +343,44 @@ Trước lần 2, hai pod API được khởi động lại lần lượt (ngư�
 - **V12**: bước kiểm RAM của CD so RAM trống thật của node; pod API phình theo lượng xem nên sau một lúc đông người, CD từ chối phát hành. Ngay cả lúc vắng, node-03 chỉ dư ≈ 200–800 MiB.
 - **V13**: bước Verify của CD coi mọi 503 là hỏng, trong khi `model-quality` cố ý trả 503 "đang bận" khi bộ dự báo đang phục vụ → lúc có người xem, bản mới đúng vẫn bị quay lại.
 - Ba câu còn ❌ cần đổi model hoặc đổi cách quyết Drift, không phải sửa nhỏ: 1.1 (cây có số xe giờ trước, để sau), 1.3 và 1.4 (giữ ngưỡng PSI 1,0 theo E3; 1.4 tốt lên rõ nhờ V10).
+- **Sau vòng 1 (16/12):** thực nghiệm [E7](E7-drift-k2-1.3-1.4.md) thử 5 cách quyết Drift, quét ngưỡng và 16 tổ hợp cửa sổ/số giờ: không cách nào đạt cả 1.3 lẫn 1.4. Hạ số giờ tối thiểu 151 → 126 làm I‑94 đạt 1.4 (−30%: 90%, −50%: 92%), Glasgow −30% lên 88% (còn thiếu 1 model), báo nhầm không đổi. Đã áp dụng trên nhánh, chưa phát hành; bảng trên giữ số đo trên production (151 giờ).
 
 ## 5. Kết luận và đề xuất
 
-(Bổ sung ở 6.6.)
+**Trả lời câu hỏi của E4** (số đo ở mục 4.4–4.5, đo trên cụm thật qua Tailscale, vùng Glasgow + Minneapolis):
+
+| Tính chất | Trả lời | Bằng chứng chính |
+| --- | --- | --- |
+| Sẵn sàng | **Có.** Web và API dự báo luôn có pod phục vụ, kể cả lúc phát hành | 7 ngày: 100% số phút có pod API sẵn sàng (4.1); phát hành lúc có 30 người xem: 0 lỗi (5.2); lần mở đầu sau phát hành 0,74–2,00 s (2.2) |
+| Chịu lỗi | **Có, với phần web và dự báo.** Mất 1 pod thì pod còn lại phục vụ tiếp; phát hành hỏng thì CD tự quay lại bản cũ | Tắt pod 6 lần: tự lành 31–51 s, lỗi 2/1.014 lượt = 0,2% (5.1); CD tự quay lại bản cũ ≈ 6 phút, 0 lỗi (7.1); file dữ liệu xấu bị chặn 6/6 (5.3); Grafana thấy hỏng sau ≈ 10 s (6.1) |
+| Chịu tải | **Đủ cho buổi bảo vệ và lượng xem hiện tại** (thật: cao nhất 0,47 request/s) | 30 và 60 người: p95 dự báo ≈ 0,2 s, tổng quan 1,1–1,3 s, 100% thành công (3.1, 3.2); tăng vọt 30 → 120: 0 lỗi (3.3); vùng thật ≥ 300 người, cả 4 vùng 75 người (3.4); 60 phút không chậm dần, RAM không tăng (3.5) |
+| Phần dự báo (đúng) | **Một phần.** 6/9 câu đạt | Đạt: 1.2, 1.5, 1.6, 1.7, 1.8, 1.9. Trượt: 1.1, 1.3, 1.4 (dưới) |
+
+**Tổng: 20/23 câu đạt** (vòng 0: 15/20). Năm câu trượt ở vòng 0 có hai câu (1.8, 6.2) được sửa và đạt ở vòng 1 nhờ PR #43; câu 1.4 tốt lên rõ (I‑94 −30%: 56,9% → 86,3%).
+
+**Ba câu còn trượt và lý do:**
+1. **1.1 — model Glasgow kém cách đoán "giờ này tuần trước"** (kém 36% trên phần test). Nguyên nhân tìm ở [E6](E6-xai-chon-dac-trung.md): model cây không được biết số xe quá khứ. Cho biết số xe tuần trước thì sai số giảm gần một nửa (44 → 23 xe/giờ), nhưng phải đổi cả train và chuỗi dự báo (X1), để sau. Hệ thống đã gắn nhãn "Worse than last week" để admin thấy.
+2. **1.3 và 1.4 — cách quyết Drift.** [E7](E7-drift-k2-1.3-1.4.md): với cùng chỉ số PSI số xe, hai câu kéo ngưỡng về hai phía ngược nhau; không phương án nào đạt cả hai. Giữ ngưỡng 1,0 (E3) vì bỏ sót lần giảm mạnh tệ hơn báo thừa: báo thừa chỉ tạo model ứng viên và Activate đã có so sánh (1.8). Cải tiến số giờ tối thiểu 126 giờ (E7) đưa câu 1.4 tới chỗ chỉ thiếu 1 model Glasgow.
+
+**Đã áp dụng vào hệ thống nhờ E4:** đo request trong API và Prometheus/Grafana (6.3, PR #35, #36); Drift cho thiếu giờ, Activate so sánh trước khi thay, nhãn "Worse than last week", lịch sử và lý do lỗi ở Training Monitor, web gửi lại 1 lần khi lỗi mạng (PR #43); Grafana dễ đọc cho người ngoài (PR #44); số giờ tối thiểu 126 (nhánh `feat/e7-drift-min-hours`, chưa phát hành).
+
+**Đề xuất còn lại:**
+
+| # | Việc | Vì sao | Ai làm |
+| --- | --- | --- | --- |
+| V12 | Bước kiểm RAM của CD tính theo RAM đặt trước của pod, không theo RAM trống tức thời | Sau một lúc đông người, CD từ chối phát hành (4.5, lần 1) | AI hạ tầng |
+| V13 | Verify của CD coi 503 "đang bận" của `model-quality` là bình thường | Bản mới đúng vẫn bị quay lại khi có người xem (4.5, lần 2) | AI hạ tầng |
+| V5, V6 | Grafana đủ RAM; cảnh báo gửi tới một nơi nhận (email) | Grafana từng hết RAM; cảnh báo hiện không tới ai | AI hạ tầng |
+| V7 | Giảm số lần nạp model khi xem cả 4 vùng | Cả 4 vùng chỉ chịu 75 người (3.4) | AI hạ tầng |
+| — | DB và kho file có bản thứ hai | Hiện chỉ một bản ở node-02 (3.3) | Ngoài phạm vi khóa luận; ghi là giới hạn |
+| — | Phát hiện Drift bằng sai số của model (MAE tăng) | Không bị mùa vắng che như PSI; khớp tiêu chí "độ chính xác giảm" của đề cương | Để sau (E7 mục 5) |
 
 ## 6. Giới hạn
 
 - Bước 6.2: xem giới hạn ở cuối mục 4.1.
-- Khảo sát là một ảnh chụp lúc ~14:00 27/11, gần như không có người dùng; tài nguyên lúc có tải sẽ đo ở 6.4.
+- Khảo sát là một ảnh chụp lúc ~14:00 27/11, gần như không có người dùng; tài nguyên lúc có tải đã đo ở mục 4.4 (khối 1).
+- Kiểm thử K2 dùng người giả lập (k6) từ một laptop qua Tailscale; lượng người xem thật vẫn rất thấp, nên các mức 30/60/300 người là tình huống giả định (buổi bảo vệ), không phải tải đã gặp.
+- Câu 1.3–1.7 chấm bằng phát lại offline đúng hàm Drift trên dữ liệu quá khứ có mô phỏng thay đổi, vì dữ liệu thật của các vùng đã kết thúc (2018, 2023).
 - Không có access log nên chưa biết lưu lượng người dùng thật; số request đã dùng của ngrok trong tháng chỉ xem được trên trang tài khoản ngrok của người dùng.
 
 ## Nguồn tham khảo

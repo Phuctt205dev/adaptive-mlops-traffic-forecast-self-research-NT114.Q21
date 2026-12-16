@@ -127,7 +127,7 @@ Trả lại từng nhóm bị bỏ vào bản đề xuất (9 lần): **Holiday 
 2. **Bộ chọn tự động an toàn nhưng ít lợi cho model cây.** 18/18 quyết định đúng; không làm model nhẹ hơn hay dự báo nhanh hơn; retrain lâu hơn 2–3 lần. Với LSTM/GRU, production cho thấy bộ chọn có lúc giảm sai số (GRU Glasgow 35,4 → 33,3) — chưa đo chi phí offline vì chạy CPU mất nhiều giờ (hạn chế).
 3. **Điểm yếu của SHAP trung bình:** thông tin hiếm mà mạnh (ngày lễ) bị chấm thấp (bước 4b).
 
-Đề xuất cải tiến hệ thống (chưa làm, cần người dùng duyệt và PR riêng):
+Đề xuất cải tiến hệ thống. **X2 và X3 đã phát hành 16/12** (PR #44, CD run 149): retrain cây giữ đủ thông tin, Holiday luôn được giữ; thử offline seed 42, một lượt retrain Glasgow 83,9 → 28,8 s, I-94 159,4 → 83,2 s, model thắng và MAE Final Test không đổi. **X1 để sau** (người dùng xem lại).
 
 | # | Đề xuất | Bằng chứng | Ảnh hưởng dự kiến |
 | --- | --- | --- | --- |

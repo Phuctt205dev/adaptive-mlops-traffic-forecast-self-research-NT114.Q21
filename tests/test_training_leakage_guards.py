@@ -237,5 +237,44 @@ class TreeFitsGetNoValidationDataTests(unittest.TestCase):
             self.assertEqual((args, kwargs), ((), {}), name)
 
 
+class GapFillingDoesNotReachModelInputsTests(unittest.TestCase):
+    """Gap filling may look up to 35 days ahead (and at other years), but the
+    traffic it fills never becomes a label, a lag/rolling input or a sequence
+    input. Changing all traffic after a cut-off must leave every model input
+    and label before the cut-off unchanged."""
+
+    def test_future_traffic_does_not_change_earlier_features_or_sequences(self):
+        from src.sequence_serving import SEQUENCE_CATEGORICAL_COLUMN, SEQUENCE_NUMERIC_COLUMNS, prepare_sequence_source
+        from src.time_series_features import create_time_series_features
+        from src.time_series_preprocess import prepare_hourly_time_series
+        from tests.test_imputation_speedup import gapped_frame
+
+        cutoff_hour = 60 * 24
+        # A day-long gap 4 days before the cut-off and short gaps around it.
+        frame = gapped_frame(120, ((300, 3), (cutoff_hour - 96, 24), (cutoff_hour - 5, 2), (cutoff_hour + 30, 48)))
+        cutoff = pd.Timestamp("2024-01-01") + pd.Timedelta(hours=cutoff_hour)
+        changed = frame.copy()
+        later = changed["date_time"] >= cutoff
+        changed.loc[later, "traffic_volume"] = changed.loc[later, "traffic_volume"] * 3 + 500
+
+        prepared = [prepare_hourly_time_series(data, include_quality_report=False) for data in (frame, changed)]
+        hourly = [item[0] for item in prepared]
+        gap = (hourly[0]["date_time"] >= cutoff - pd.Timedelta(hours=96)) & (hourly[0]["date_time"] < cutoff)
+        # The filled traffic of the earlier gap did look ahead ...
+        self.assertFalse(hourly[0].loc[gap, "traffic_volume"].equals(hourly[1].loc[gap, "traffic_volume"]))
+
+        # ... but no tree feature row or label before the cut-off changed.
+        features = [create_time_series_features(h, a)[0] for h, a, _report in prepared]
+        before = [table[pd.to_datetime(table["date_time"]) < cutoff].reset_index(drop=True) for table in features]
+        self.assertGreater(len(before[0]), 1000)
+        pd.testing.assert_frame_equal(before[0], before[1], check_exact=True)
+
+        # ... and no sequence input before the cut-off changed.
+        columns = [*SEQUENCE_NUMERIC_COLUMNS, SEQUENCE_CATEGORICAL_COLUMN]
+        sources = [prepare_sequence_source(h, a) for h, a, _report in prepared]
+        earlier = [source.loc[source["date_time"] < cutoff, columns].reset_index(drop=True) for source in sources]
+        pd.testing.assert_frame_equal(earlier[0], earlier[1], check_exact=True)
+
+
 if __name__ == "__main__":
     unittest.main()

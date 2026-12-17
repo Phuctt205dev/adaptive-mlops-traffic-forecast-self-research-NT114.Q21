@@ -1,5 +1,6 @@
-"""Shared holdout sizing for tree and recurrent training."""
+"""Shared holdout sizing and seeding for tree and recurrent training."""
 import math
+import random
 
 
 def final_test_size(total_rows, ratio=0.15):
@@ -9,3 +10,19 @@ def final_test_size(total_rows, ratio=0.15):
     if total_rows - size <= 1:
         raise ValueError("The training window is too short for development and final test data.")
     return size
+
+
+def seed_global_generators(random_state):
+    """Seed Python's and NumPy's global generators at a training entry point.
+
+    Estimators still receive ``random_state`` explicitly; this only covers code
+    that draws from the global generators. TensorFlow is seeded per fit by
+    ``src.neural_utils.configure_reproducibility``, so TensorFlow is not
+    imported here and tree-only jobs stay light.
+    """
+    import numpy as np
+
+    seed = int(random_state)
+    random.seed(seed)
+    np.random.seed(seed)
+    return seed

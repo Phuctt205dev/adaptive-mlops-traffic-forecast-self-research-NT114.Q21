@@ -11,6 +11,7 @@ def build_original_xgboost(random_state):
         subsample=0.8,
         colsample_bytree=0.8,
         random_state=random_state,
+        n_jobs=training_threads(),
     )
 
 

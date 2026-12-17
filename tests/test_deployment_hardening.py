@@ -94,7 +94,12 @@ class SecretTests(unittest.TestCase):
         self.assertEqual(eks['data']['APP_ENV'], 'production')
         api = json.loads((ROOT / 'deployment/rke2/roles/api.json').read_text(encoding='utf-8'))
         main = next(c for c in api['spec']['template']['spec']['containers'] if c['name'] == 'api')
-        self.assertIn({'name': 'APP_ENV', 'value': 'production'}, main['env'])
+        # RKE2 reads APP_ENV from the cluster's traffic-config ConfigMap (envFrom), so production
+        # mode is switched on there after the cluster secrets are rotated
+        # (docs/operations/rke2-production-secrets.md); a literal here crash-looped the API
+        # on a cluster still holding placeholder secrets.
+        self.assertNotIn('APP_ENV', {item['name'] for item in main['env']})
+        self.assertIn({'configMapRef': {'name': 'traffic-config'}}, main['envFrom'])
         compose = yaml.safe_load((ROOT / 'docker-compose.yml').read_text(encoding='utf-8'))
         self.assertEqual(compose['services']['traffic-api']['environment']['APP_ENV'], 'development')
 

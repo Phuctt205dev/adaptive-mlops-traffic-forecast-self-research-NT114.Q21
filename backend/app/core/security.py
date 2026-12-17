@@ -55,14 +55,29 @@ def verify_password(password: str, password_hash: str) -> bool:
         return False
 
 
-def create_access_token(user_id: uuid.UUID, role: str, token_version: int = 0) -> str:
+def session_fingerprint(user) -> str:
+    """Short HMAC of the account state an access token depends on.
+
+    It changes when the password (its salted hash), the role or the activation
+    changes, so tokens issued before such a change stop working. It needs no
+    database column: the RKE2 delivery keeps the schema at a reviewed migration
+    head and does not run migrations. Reactivating an account restores the
+    previous fingerprint, so a token from before a deactivation works again once
+    the account is active (it is always refused while the account is inactive).
+    """
+    material = f"{user.id}|{user.password_hash}|{getattr(user.role, 'value', user.role)}|{bool(user.is_active)}"
+    digest = hmac.new(get_settings().auth_secret_key.encode("utf-8"), material.encode("utf-8"), hashlib.sha256)
+    return _base64url_encode(digest.digest()[:16])
+
+
+def create_access_token(user_id: uuid.UUID, role: str, fingerprint: str = "") -> str:
     settings = get_settings()
     now = datetime.now(UTC)
     payload: dict[str, Any] = {
         "sub": str(user_id),
         "role": role,
-        # The user's token_version: raising it on the user row revokes this token.
-        "tv": int(token_version or 0),
+        # session_fingerprint(user): a password, role or activation change revokes this token.
+        "sv": fingerprint,
         "iat": int(now.timestamp()),
         "exp": int(
             (now + timedelta(minutes=settings.access_token_expire_minutes)).timestamp()

@@ -12,7 +12,7 @@ from backend.app.api.routes.auth import router as auth_router
 from backend.app.api.routes.users import router as users_router
 from backend.app.core import rate_limit
 from backend.app.core.errors import ApplicationError, register_exception_handlers
-from backend.app.core.security import create_access_token, decode_access_token
+from backend.app.core.security import create_access_token, decode_access_token, session_fingerprint
 from backend.app.db.models import Base, User, UserRole
 from backend.app.db.session import get_db
 from backend.app.schemas.user import UserCreate, UserUpdate
@@ -54,10 +54,23 @@ class DatabaseCase(unittest.TestCase):
 
 
 class TokenRevocationTests(DatabaseCase):
-    def test_tokens_carry_the_users_token_version(self):
+    def test_tokens_carry_the_users_session_fingerprint(self):
         user = users.create_user(self.session, UserCreate(email="a@example.com", password="secret123"))
-        self.assertEqual(user.token_version, 0)
-        self.assertEqual(decode_access_token(create_access_token(user.id, "user", 3))["tv"], 3)
+        fingerprint = session_fingerprint(user)
+        self.assertEqual(decode_access_token(create_access_token(user.id, "user", fingerprint))["sv"], fingerprint)
+        # The fingerprint is an HMAC, never the password hash itself.
+        self.assertNotIn(user.password_hash, fingerprint)
+
+    def test_the_user_table_needs_no_new_column(self):
+        # RKE2 delivery runs no migrations; revocation must work on the reviewed schema.
+        self.assertNotIn("token_version", User.__table__.columns)
+
+    def test_a_token_without_a_fingerprint_is_refused(self):
+        user = users.create_user(self.session, UserCreate(email="a@example.com", password="secret123"))
+        legacy = {"Authorization": "Bearer " + create_access_token(user.id, "user")}
+        response = self.client().get("/api/v1/auth/me", headers=legacy)
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.json()["error"]["code"], "token_revoked")
 
     def test_changing_the_password_revokes_old_tokens_and_returns_a_new_one(self):
         users.create_user(self.session, UserCreate(email="a@example.com", password="secret123"))
@@ -88,14 +101,16 @@ class TokenRevocationTests(DatabaseCase):
         client.patch(f"/api/v1/admin/users/{plain.id}", headers=admin_headers, json={"is_active": False})
         self.assertEqual(client.get("/api/v1/auth/me", headers=plain_headers).status_code, 403)   # inactive first
         client.patch(f"/api/v1/admin/users/{plain.id}", headers=admin_headers, json={"is_active": True})
-        self.assertEqual(client.get("/api/v1/auth/me", headers=plain_headers).status_code, 401)
+        # Documented trade-off of a column-free fingerprint: reactivation restores it.
+        self.assertEqual(client.get("/api/v1/auth/me", headers=plain_headers).status_code, 200)
         self.assertEqual(client.get("/api/v1/auth/me", headers=admin_headers).status_code, 200)
         self.assertIsNotNone(admin)
 
     def test_a_change_that_changes_nothing_keeps_sessions(self):
         user = users.create_user(self.session, UserCreate(email="a@example.com", password="secret123"))
+        before = session_fingerprint(user)
         users.update_user(self.session, user.id, UserUpdate(role="user", is_active=True))
-        self.assertEqual(users.get_user_or_404(self.session, user.id).token_version, 0)
+        self.assertEqual(session_fingerprint(users.get_user_or_404(self.session, user.id)), before)
 
 
 class LoginTimingTests(DatabaseCase):

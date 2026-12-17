@@ -29,6 +29,13 @@ def get_current_user(
         raise ApplicationError("invalid_token", "Invalid access token.", 401)
     if not user.is_active:
         raise ApplicationError("inactive_user", "User account is inactive.", 403)
+    try:
+        token_version = int(payload.get("tv", 0))
+    except (TypeError, ValueError) as error:
+        raise ApplicationError("invalid_token", "Invalid access token.", 401) from error
+    if token_version != (user.token_version or 0):
+        # The password, role or activation changed after this token was issued.
+        raise ApplicationError("token_revoked", "Your session has ended. Please sign in again.", 401)
     return user
 
 

@@ -53,10 +53,10 @@ def warm_active_models(app):
 
 
 def install(app):
-    import hmac
     from fastapi import Header, HTTPException
     from fastapi.responses import JSONResponse
     from backend.app.core.config import get_settings
+    from backend.app.core.internal_auth import internal_token_matches
     state = ServingState()
     app.state.serving_lifecycle = state
     app.add_middleware(InflightMiddleware, state=state)
@@ -73,7 +73,7 @@ def install(app):
         return readiness()
 
     def authorize(token):
-        if not token or not hmac.compare_digest(token, get_settings().internal_training_token):
+        if not internal_token_matches(token, get_settings().internal_training_token):
             raise HTTPException(status_code=403, detail='Invalid lifecycle token')
 
     @app.post('/api/v1/internal/lifecycle/drain', include_in_schema=False)

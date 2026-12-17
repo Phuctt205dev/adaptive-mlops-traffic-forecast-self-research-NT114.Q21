@@ -72,7 +72,20 @@ def load_observed_target_data(
     ].copy()
 
 
-def preprocess(df):
+def preprocess(df, *, drop_first=True, dropna=True):
+    """Feature engineering shared by training and legacy (non-lag) serving.
+
+    Training keeps the defaults: ``drop_first=True`` drops the alphabetically first
+    ``weather_type`` of the *training set* and ``dropna=True`` removes incomplete rows.
+
+    Serving must NOT use those defaults on a small batch. A batch that lacks the training
+    baseline category would drop a different category, whose real column then silently
+    becomes 0 after aligning to the model, and ``dropna`` would silently remove the very
+    rows that were asked for. Serving therefore calls ``drop_first=False, dropna=False``
+    and aligns to the model's trained columns (see ``src.inference.prepare_input``), which
+    reproduces the training encoding exactly: the baseline column is not a model feature,
+    every other category gets its own indicator.
+    """
     # =========================
     # 1. FIX HOLIDAY
     # =========================
@@ -104,7 +117,7 @@ def preprocess(df):
     df = pd.get_dummies(
         df,
         columns=["weather_type"],
-        drop_first=True
+        drop_first=drop_first
     )
 
     # =========================
@@ -119,7 +132,8 @@ def preprocess(df):
     # =========================
     # 5. DROP NA
     # =========================
-    df = df.dropna()
+    if dropna:
+        df = df.dropna()
 
     return df
 

@@ -1,11 +1,12 @@
 """Worker storage/finalization contract; no model construction or fitting."""
-import uuid,json,os
+import uuid,json,os,sys
 from pathlib import Path
 from urllib.parse import urlparse
-from fastapi import Depends,Header
+from fastapi import Depends
 from sqlalchemy.orm import Session
 from backend.app.core.config import get_settings
 from backend.app.core.errors import ApplicationError
+from backend.app.core.internal_auth import require_internal_token  # noqa: F401  (used by worker_runtime)
 from backend.app.db.session import get_db
 from backend.app.db.models import Dataset,Region,TrainingRun,TrainingRunStatus
 from backend.app.services.model_registry import mark_training_run_failed,register_training_result
@@ -21,9 +22,6 @@ def download_dataset(storage_uri, destination):
     get_s3_client().download_file(parsed.netloc,parsed.path.lstrip('/'),str(destination))
     return destination
 
-def require_internal_token(x_internal_token: str | None = Header(default=None)) -> None:
-    if x_internal_token != get_settings().internal_training_token:
-        raise ApplicationError("internal_token_invalid", "Invalid internal token.", 403)
 
 
 def _get_training_context(db: Session, training_run_id: uuid.UUID):
@@ -178,16 +176,28 @@ def finalize_parallel_training_run(
     _token: None = Depends(require_internal_token),
     db: Session = Depends(get_db),
 ):
-    training_run, _dataset, _region = _get_training_context(db, training_run_id)
+    return finalize_training_run(training_run_id, db)
+
+
+def finalize_training_run(training_run_id: uuid.UUID, db: Session, *, context=None):
+    """Pick the best production candidate of a run's branches and register it.
+
+    ``context`` is the module whose helpers are used (``_read_branch_result``,
+    ``register_training_result`` and so on). They are looked up on it at call time, so a
+    result bridge installed on that module (``TrainingResultBridge.install``) applies.
+    Defaults to this module; the retired ``internal_training`` routes pass themselves.
+    """
+    ctx = context if context is not None else sys.modules[__name__]
+    training_run, _dataset, _region = ctx._get_training_context(db, training_run_id)
 
     try:
         config = training_run.configuration_json or {}
         selected_models = normalize_selected_models(config.get("selected_models"))
-        tree_info = _read_branch_result(training_run, "tree")
+        tree_info = ctx._read_branch_result(training_run, "tree")
         branch_infos = [
             tree_info,
-            _read_optional_branch_result(training_run, "lstm"),
-            _read_optional_branch_result(training_run, "gru"),
+            ctx._read_optional_branch_result(training_run, "lstm"),
+            ctx._read_optional_branch_result(training_run, "gru"),
         ]
 
         candidates = [
@@ -229,7 +239,7 @@ def finalize_parallel_training_run(
         model_comparison = [
             entry
             for candidate in candidates
-            for entry in _comparison_entries(candidate)
+            for entry in ctx._comparison_entries(candidate)
         ]
         for entry in model_comparison:
             entry["selected"] = bool(entry.get("selected")) or (
@@ -248,7 +258,7 @@ def finalize_parallel_training_run(
         best_info["benchmark_only"] = False
         best_info["inference_supported"] = True
 
-        completed_run, model_version = register_training_result(
+        completed_run, model_version = ctx.register_training_result(
             db,
             training_run.region_id,
             training_run.dataset_id,
@@ -269,5 +279,5 @@ def finalize_parallel_training_run(
             "candidates": model_comparison,
         }
     except Exception as error:
-        mark_training_run_failed(db, training_run.id, str(error))
+        ctx.mark_training_run_failed(db, training_run.id, str(error))
         raise

@@ -1,6 +1,38 @@
+import logging
 from functools import lru_cache
+from typing import Literal
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+logger = logging.getLogger(__name__)
+
+# Defaults and template placeholders that must never protect a production deployment.
+DEFAULT_AUTH_SECRET_KEY = "change-me-in-production"
+DEFAULT_INTERNAL_TRAINING_TOKEN = "local-internal-training-token"
+DEFAULT_BOOTSTRAP_ADMIN_PASSWORD = "admin123456"
+DEFAULT_MINIO_ACCESS_KEY = "minioadmin"
+DEFAULT_MINIO_SECRET_KEY = "minioadmin123"
+DEFAULT_AIRFLOW_PASSWORD = "admin"
+MIN_AUTH_SECRET_LENGTH = 32
+KNOWN_DEFAULT_SECRETS = {
+    "auth_secret_key": {DEFAULT_AUTH_SECRET_KEY, "local-dev-auth-secret-change-me"},
+    "internal_training_token": {DEFAULT_INTERNAL_TRAINING_TOKEN},
+    "bootstrap_admin_password": {DEFAULT_BOOTSTRAP_ADMIN_PASSWORD},
+    "aws_access_key_id": {DEFAULT_MINIO_ACCESS_KEY},
+    "aws_secret_access_key": {DEFAULT_MINIO_SECRET_KEY},
+    "airflow_admin_password": {DEFAULT_AIRFLOW_PASSWORD},
+}
+# Placeholders used by the committed .env/secret templates ("replace-with-...", "change-me").
+PLACEHOLDER_MARKERS = ("replace-with", "change-me", "changeme")
+PRIVATE_NETWORKS = [
+    "127.0.0.0/8",
+    "::1/128",
+    "10.0.0.0/8",
+    "172.16.0.0/12",
+    "192.168.0.0/16",
+    "fc00::/7",
+]
 
 
 class Settings(BaseSettings):
@@ -10,7 +42,13 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    # development (default, docker-compose), test, or production (k8s overlays). Production
+    # refuses to start with a default/placeholder secret; development only warns.
+    app_env: Literal["development", "test", "production"] = "development"
     app_name: str = "Traffic Management API"
+    # LOG_FORMAT=json emits one JSON object per line (request id included); text is human readable.
+    log_format: Literal["json", "text"] = "text"
+    log_level: str = "INFO"
     api_v1_prefix: str = "/api/v1"
     database_url: str = (
         "postgresql+psycopg://traffic:traffic_dev_password"
@@ -20,15 +58,18 @@ class Settings(BaseSettings):
     mlflow_health_url: str = "http://localhost:5000/health"
     external_health_timeout_seconds: float = 2.0
     s3_endpoint_url: str = "http://localhost:9000"
-    aws_access_key_id: str = "minioadmin"
-    aws_secret_access_key: str = "minioadmin123"
+    aws_access_key_id: str = DEFAULT_MINIO_ACCESS_KEY
+    aws_secret_access_key: str = DEFAULT_MINIO_SECRET_KEY
     aws_default_region: str = "us-east-1"
+    s3_connect_timeout_seconds: float = 3.0
+    s3_read_timeout_seconds: float = 30.0
+    s3_max_attempts: int = 3
     dataset_bucket: str = "traffic-datasets"
     dataset_contract_version: str = "traffic-training-csv/v1"
     dataset_max_upload_bytes: int = 100 * 1024 * 1024
     airflow_api_url: str = "http://localhost:8080/api/v1"
     airflow_admin_username: str = "admin"
-    airflow_admin_password: str = "admin"
+    airflow_admin_password: str = DEFAULT_AIRFLOW_PASSWORD
     training_dag_id: str = "traffic_region_training"
     training_control_enabled: bool = False
     cloud_training_enabled: bool = False
@@ -42,7 +83,7 @@ class Settings(BaseSettings):
     local_training_service_account: str = "traffic-local-training"
     kaggle_username: str = ""
     drift_dag_id: str = "traffic_region_drift_monitoring"
-    internal_training_token: str = "local-internal-training-token"
+    internal_training_token: str = DEFAULT_INTERNAL_TRAINING_TOKEN
     drift_window_days: int = 7
     drift_reference_days: int = 30
     # 75% of a 7-day window (126 of 168 hours): weeks with a few missing days still get checked
@@ -64,18 +105,61 @@ class Settings(BaseSettings):
     retrain_quality_mae_increase: float = .15
     retrain_quality_min_hours: int = 24
     retrain_quality_min_coverage: float = .8
-    auth_secret_key: str = "change-me-in-production"
+    auth_secret_key: str = DEFAULT_AUTH_SECRET_KEY
     access_token_expire_minutes: int = 60 * 24
     auth_rate_limit_per_minute: int = 20
     prediction_rate_limit_per_minute: int = 120
+    # Rate-limit buckets are per process (each API pod/worker counts on its own); at most
+    # this many client keys are remembered, the least recently used are evicted first.
+    rate_limit_max_keys: int = 10_000
+    # X-Forwarded-For is trusted only when the direct peer is one of these networks
+    # (the ingress/nginx/ngrok hop). Anything else is rate limited by its own address.
+    trusted_proxies: list[str] = PRIVATE_NETWORKS
+    # Seconds a forecast dashboard response is reused within the same hour (0 disables).
+    forecast_dashboard_cache_seconds: float = 30
+    # Prediction requests one API pod computes at the same time (the rest queue briefly).
+    prediction_max_concurrency: int = 2
+    # Loaded tabular models kept in memory per process (the API pod's memory budget).
+    model_cache_max_entries: int = 2
     bootstrap_admin_email: str = "admin@example.com"
-    bootstrap_admin_password: str = "admin123456"
+    # Empty disables the bootstrap account (allowed in production).
+    bootstrap_admin_password: str = DEFAULT_BOOTSTRAP_ADMIN_PASSWORD
     cors_origins: list[str] = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",
         "http://localhost:30073",
         "http://127.0.0.1:30073",
     ]
+
+    def insecure_settings(self) -> list[str]:
+        """Names of settings that still hold a known default or template placeholder."""
+        problems = []
+        for name, defaults in KNOWN_DEFAULT_SECRETS.items():
+            value = getattr(self, name)
+            if name == "bootstrap_admin_password" and not value:
+                continue   # no bootstrap account is created
+            lowered = value.strip().lower()
+            if value in defaults or any(marker in lowered for marker in PLACEHOLDER_MARKERS):
+                problems.append(name)
+        if len(self.auth_secret_key) < MIN_AUTH_SECRET_LENGTH and "auth_secret_key" not in problems:
+            problems.append("auth_secret_key")
+        return problems
+
+    @model_validator(mode="after")
+    def _refuse_default_secrets_in_production(self):
+        problems = self.insecure_settings()
+        if not problems:
+            return self
+        names = ", ".join(name.upper() for name in problems)
+        if self.app_env == "production":
+            raise ValueError(
+                "Refusing to start with APP_ENV=production: these settings still use a default "
+                f"or placeholder value: {names}. Set strong values (AUTH_SECRET_KEY needs at "
+                f"least {MIN_AUTH_SECRET_LENGTH} characters)."
+            )
+        if self.app_env == "development":
+            logger.warning("Insecure default settings in use (development only): %s", names)
+        return self
 
 
 @lru_cache

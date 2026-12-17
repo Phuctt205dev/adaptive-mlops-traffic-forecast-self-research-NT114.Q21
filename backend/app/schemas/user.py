@@ -40,6 +40,13 @@ class UserRead(BaseModel):
     updated_at: datetime
 
 
+class PasswordChangeResponse(UserRead):
+    """The updated user, plus a new access token: the old one is revoked by the change."""
+
+    access_token: str | None = None
+    token_type: str = "bearer"
+
+
 class UserList(BaseModel):
     items: list[UserRead]
     page: int

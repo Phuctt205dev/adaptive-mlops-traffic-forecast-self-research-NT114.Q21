@@ -8,9 +8,9 @@ from fastapi.staticfiles import StaticFiles
 from backend.app.api.router import api_router
 from backend.app.core.config import get_settings
 from backend.app.core.errors import register_exception_handlers
+from backend.app.core.logging_config import configure_logging
 from backend.app.core.middleware import register_operational_middleware
 from backend.app.db.session import SessionLocal
-from backend.app.legacy.router import router as legacy_router
 from backend.app.services.users import ensure_bootstrap_admin
 
 
@@ -18,7 +18,9 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
 def create_app() -> FastAPI:
+    # Settings validation runs here: APP_ENV=production refuses default secrets.
     settings = get_settings()
+    configure_logging(settings.log_format, settings.log_level)
     application = FastAPI(title=settings.app_name, version="0.2.0")
     register_operational_middleware(application)
     application.add_middleware(
@@ -27,10 +29,10 @@ def create_app() -> FastAPI:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        expose_headers=["X-Request-ID"],
     )
     register_exception_handlers(application)
     application.include_router(api_router, prefix=settings.api_v1_prefix)
-    application.include_router(legacy_router)
     application.mount(
         "/web",
         StaticFiles(directory=PROJECT_ROOT / "docs"),

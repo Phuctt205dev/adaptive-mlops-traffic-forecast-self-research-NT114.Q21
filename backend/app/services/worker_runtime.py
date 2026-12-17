@@ -172,8 +172,11 @@ def build_app(project):
     if role not in NODES or os.environ.get('POD_NODE_NAME')!=NODES[role] or not os.environ.get('POD_NAME'):
         raise RuntimeError('Worker placement does not match its reviewed role')
     settings=training.get_settings()
+    from backend.app.core.logging_config import configure_logging
+    configure_logging(settings.log_format,settings.log_level)
     token=os.environ.get('INTERNAL_TRAINING_TOKEN','')
-    if not token or not hmac.compare_digest(token,settings.internal_training_token):
+    from backend.app.core.internal_auth import internal_token_matches
+    if not internal_token_matches(token,settings.internal_training_token):
         raise RuntimeError('Worker token configuration is invalid')
     for path in ['/app/models','/app/results/training-receive','/app/models/distributed-serving/v1']:
         Path(path).mkdir(parents=True,exist_ok=True)

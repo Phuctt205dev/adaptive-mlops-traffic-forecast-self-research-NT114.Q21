@@ -36,7 +36,11 @@ drift_check_status_column = postgresql.ENUM(
 
 
 def upgrade() -> None:
-    drift_check_status.create(op.get_bind(), checkfirst=True)
+    bind = op.get_bind()
+    drift_check_status.create(bind, checkfirst=True)
+    # A database built by the old 20260611_01 (create_all with later models) already has it.
+    if sa.inspect(bind).has_table("drift_checks"):
+        return
     op.create_table(
         "drift_checks",
         sa.Column("id", sa.Uuid(), nullable=False),

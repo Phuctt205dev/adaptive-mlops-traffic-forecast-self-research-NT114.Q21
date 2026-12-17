@@ -4,43 +4,58 @@ The release manifest verifies this source before application imports.
 """
 
 import asyncio
-import copy
-import functools
-import gc
-import hashlib
-import importlib
-import json
+import logging
 import os
 import re
-import sys
 import threading
-import time
 import uuid
-from collections import OrderedDict
-from datetime import datetime, timezone
 from pathlib import Path
 from contextlib import nullcontext
 from backend.app.services.artifact_cache import configured
+from backend.app.services.model_cache import ModelCache, inference_gate, install as install_model_cache
 from backend.app.services.restore_cache import bootstrap_keys
+
+logger = logging.getLogger(__name__)
 
 PROTECTED = re.compile(r"^/api/v1/regions/[^/]+/(predictions|forecast-dashboard|prediction-window)/?$")
 
 
 class PredictionRuntime:
+    """Artifact restore + model cache for the deployed API role.
+
+    ``build_app`` installs ``self.cache`` as the process model cache, so every code path
+    (predictions, model quality, warm-up) loads models through it. Nothing in the
+    prediction service is monkey-patched any more, so the import order of routes and
+    services does not matter.
+
+    ``lock`` only guards artifact restoration (``ensure_file``). Predictions are not
+    serialized by it: they share ``inference`` (see ``model_cache.InferenceGate``), which a
+    quality report takes exclusively.
+    """
+
     def __init__(self, error_class, loader, *, root="/app/models", client=None,
                  max_models=2, file_budget=900 * 1024 * 1024, dashboard_ttl=30):
         self.error_class = error_class
-        self.loader = loader
         self.root = Path(root).resolve()
         self.client = client
         self.lock = threading.RLock()
-        self.models = OrderedDict()
-        self.dashboards = OrderedDict()
+        self.inference = inference_gate
         self.max_models = max_models
-        # Serialized file sizes are a cache admission estimate, not a RAM limit.
         self.file_budget = file_budget
         self.dashboard_ttl = dashboard_ttl
         self.disk_cache = configured(self.root)
+        self.cache = ModelCache(loader, resolver=self.ensure_file, hold=self.disk_hold,
+                                max_entries=max_models, file_budget=file_budget)
+
+    @property
+    def models(self):
+        """Loaded models keyed by (path, mtime_ns, size, model id): region cleanup evicts from here."""
+        return self.cache.entries
+
+    @property
+    def dashboards(self):
+        from backend.app.services.predictions import dashboard_cache
+        return dashboard_cache.entries
 
     def disk_hold(self):
         return self.disk_cache.hold() if self.disk_cache else nullcontext()
@@ -82,7 +97,7 @@ class PredictionRuntime:
                         return self.disk_cache.ensure(relative.as_posix(),client=self._s3(),
                             bucket=os.environ['TRAFFIC_API_RUNTIME_BUCKET'],pinned=pins)
                 except Exception as error:
-                    print('Prediction artifact cache deferred:',type(error).__name__,flush=True)
+                    logger.warning('Prediction artifact cache deferred: %s', type(error).__name__)
                     raise self.error_class('model_artifact_unavailable',
                         'The requested model is temporarily unavailable. Please try again shortly.',503) from None
             if path.is_file() and path.stat().st_size > 0:
@@ -103,9 +118,9 @@ class PredictionRuntime:
                 if temporary.stat().st_size != head["ContentLength"]:
                     raise ValueError("Incomplete download")
                 os.replace(temporary, path)
-                print("PREDICTION ARTIFACT RESTORED:", key, flush=True)
+                logger.info("Prediction artifact restored: %s", key)
             except Exception as error:
-                print("PREDICTION ARTIFACT RESTORE FAILED:", key, type(error).__name__, flush=True)
+                logger.error("Prediction artifact restore failed: %s (%s)", key, type(error).__name__)
                 raise self.error_class(
                     "model_artifact_unavailable",
                     "The active model is temporarily unavailable. Please try again shortly.", 503,
@@ -114,75 +129,14 @@ class PredictionRuntime:
                 temporary.unlink(missing_ok=True)
             return path
 
-    def load_model(self, filename):
-        with self.lock,self.disk_hold():
-            path = self.ensure_file(filename)
-            stat = path.stat()
-            key = (str(path), stat.st_mtime_ns, stat.st_size)
-            if key in self.models:
-                self.models.move_to_end(key)
-                return self.models[key][0]
-            # Evict old versions of the same path and make space BEFORE loading.
-            for old in list(self.models):
-                if old[0] == key[0]:
-                    del self.models[old]
-            evicted = False
-            while self.models and (
-                len(self.models) >= self.max_models
-                or sum(item[1] for item in self.models.values()) + stat.st_size > self.file_budget
-            ):
-                self.models.popitem(last=False)
-                evicted = True
-            if evicted:
-                gc.collect()
-            model = self.loader(str(path))
-            if stat.st_size <= self.file_budget:
-                self.models[key] = (model, stat.st_size)
-            print("PREDICTION MODEL LOADED:", path.name, "cached=", len(self.models), flush=True)
-            return model
+    def load_model(self, filename, model_id=""):
+        return self.cache.load(filename, model_id=model_id)
 
-    def serialized(self, function):
-        @functools.wraps(function)
-        def wrapped(*args, **kwargs):
-            with self.lock:
-                return function(*args, **kwargs)
-        return wrapped
+    def try_exclusive(self):
+        return self.inference.try_exclusive()
 
-    def dashboard(self, predictions, function):
-        @functools.wraps(function)
-        def wrapped(db, region_id):
-            with self.lock:
-                region = db.get(predictions.Region, region_id)
-                if region is None or not region.is_active or not region.active_model_version_id:
-                    return function(db, region_id)
-                model = db.get(predictions.ModelVersion, region.active_model_version_id)
-                if model is None:
-                    return function(db, region_id)
-                training = db.get(predictions.TrainingRun, model.training_run_id)
-                dataset = db.get(predictions.Dataset, training.dataset_id) if training else None
-                if training is None or dataset is None:
-                    return function(db, region_id)
-                # A promotion, dataset change, region timezone edit or hour change
-                # invalidates the response cache. No prediction POST is cached.
-                key = (
-                    str(region_id), str(model.id), model.artifact_uri, dataset.sha256,
-                    region.timezone, json.dumps(training.configuration_json or {}, sort_keys=True),
-                    datetime.now(timezone.utc).strftime("%Y-%m-%dT%H"),
-                )
-                cached = self.dashboards.get(key)
-                if cached and time.monotonic() - cached[0] < self.dashboard_ttl:
-                    self.dashboards.move_to_end(key)
-                    return copy.deepcopy(cached[1])
-                result = function(db, region_id)
-                # Remove older entries for this region and retain at most two.
-                for old in list(self.dashboards):
-                    if old[0] == key[0]:
-                        del self.dashboards[old]
-                self.dashboards[key] = (time.monotonic(), copy.deepcopy(result))
-                while len(self.dashboards) > 2:
-                    self.dashboards.popitem(last=False)
-                return result
-        return wrapped
+    def release_exclusive(self):
+        self.inference.release_exclusive()
 
 
 class PredictionGate:
@@ -190,13 +144,18 @@ class PredictionGate:
 
     Installed inside existing CORS middleware, so busy replies retain CORS.
     Health/login/OPTIONS requests bypass the gate; each pod remains responsive.
+    ``concurrency`` requests run at once (PREDICTION_MAX_CONCURRENCY, default 2); the rest
+    wait up to ``timeout`` seconds, and more than ``capacity`` in total are answered 503.
     """
-    def __init__(self, app, *, capacity=9, timeout=60):
+    def __init__(self, app, *, capacity=9, timeout=60, concurrency=None):
+        if concurrency is None:
+            from backend.app.core.config import get_settings
+            concurrency = get_settings().prediction_max_concurrency
         self.app = app
-        self.capacity = capacity  # one active request plus eight waiting
+        self.capacity = max(capacity, concurrency)  # running plus waiting requests
         self.timeout = timeout
         self.count = 0
-        self.semaphore = asyncio.Semaphore(1)
+        self.semaphore = asyncio.Semaphore(max(1, concurrency))
 
     async def busy(self, scope, receive, send):
         from starlette.responses import JSONResponse
@@ -229,35 +188,18 @@ class PredictionGate:
                 self.semaphore.release()
             self.count -= 1
 
-def install_neural_restore(predictions, runtime):
-    if getattr(predictions, "_rke2_neural_restore", False):
-        raise RuntimeError("Neural restore is already installed")
-    for name in ("_load_keras_model_from_path", "_load_neural_preprocessors"):
-        original = getattr(predictions, name)
-
-        def wrap(loader):
-            @functools.wraps(loader)
-            def restored(filename):
-                path = predictions._resolve_model_path(filename)
-                # The verified base gate serializes prediction work; use its
-                # same lock for restoration/loading without changing math.
-                with runtime.lock,runtime.disk_hold():
-                    runtime.ensure_file(path)
-                    return loader(path)
-            return restored
-
-        setattr(predictions, name, wrap(original))
-    predictions._rke2_neural_restore = True
-
-
 def build_app():
+    from backend.app.core.errors import ApplicationError
     from backend.app.services import predictions
-    runtime = PredictionRuntime(predictions.ApplicationError, predictions.joblib.load)
-    predictions._load_model = lambda version: runtime.load_model(predictions._resolve_model_path(version.artifact_uri))
-    predictions.get_forecast_dashboard = runtime.dashboard(predictions, predictions.get_forecast_dashboard)
-    for name in ("predict_for_region", "get_prediction_window", "_predict_tree_lag", "_predict_value"):
-        setattr(predictions, name, runtime.serialized(getattr(predictions, name)))
-    install_neural_restore(predictions, runtime)
+    from backend.app.core.config import get_settings
+    import joblib
+    settings = get_settings()
+    runtime = PredictionRuntime(ApplicationError, joblib.load, max_models=settings.model_cache_max_entries,
+                                dashboard_ttl=settings.forecast_dashboard_cache_seconds)
+    # One registration instead of patching predictions' functions: every caller of
+    # predictions._load_model / the neural loaders now restores through this runtime.
+    install_model_cache(runtime.cache)
+    predictions.dashboard_cache.ttl = runtime.dashboard_ttl
     from backend.app.main import app
     from starlette.middleware import Middleware
     app.user_middleware.append(Middleware(PredictionGate))

@@ -1,11 +1,11 @@
 import uuid
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, Header, Query, Request
+from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.orm import Session
 
-from backend.app.core.config import get_settings
 from backend.app.core.errors import ApplicationError
+from backend.app.core.internal_auth import require_internal_token
 from backend.app.db.session import get_db
 from backend.app.services import drift_monitoring
 
@@ -13,9 +13,6 @@ from backend.app.services import drift_monitoring
 router = APIRouter()
 
 
-def require_internal_token(x_internal_token: str | None = Header(default=None)) -> None:
-    if x_internal_token != get_settings().internal_training_token:
-        raise ApplicationError("internal_token_invalid", "Invalid internal token.", 403)
 
 
 @router.post("/drift/check")

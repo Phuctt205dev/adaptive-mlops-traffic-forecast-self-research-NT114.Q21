@@ -1,5 +1,6 @@
 import uuid
 from datetime import UTC, datetime
+from functools import lru_cache
 
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -64,9 +65,19 @@ def create_user(
     return user
 
 
+@lru_cache(maxsize=1)
+def _dummy_password_hash() -> str:
+    """A real hash to check unknown emails against, so they cost the same PBKDF2 time."""
+    return hash_password(uuid.uuid4().hex)
+
+
 def authenticate_user(db: Session, email: str, password: str) -> User:
     user = get_user_by_email(db, email)
-    if user is None or not verify_password(password, user.password_hash):
+    if user is None:
+        # Same work as a wrong password: response time must not reveal which emails exist.
+        verify_password(password, _dummy_password_hash())
+        raise ApplicationError("invalid_credentials", "Invalid email or password.", 401)
+    if not verify_password(password, user.password_hash):
         raise ApplicationError("invalid_credentials", "Invalid email or password.", 401)
     if not user.is_active:
         raise ApplicationError("inactive_user", "User account is inactive.", 403)
@@ -92,13 +103,32 @@ def _lock_active_admins(db: Session) -> list[User]:
     )
 
 
-def update_user(db: Session, user_id: uuid.UUID, payload: UserUpdate) -> User:
+def _revoke_tokens(user: User) -> None:
+    user.token_version = (user.token_version or 0) + 1
+
+
+def update_user(
+    db: Session,
+    user_id: uuid.UUID,
+    payload: UserUpdate,
+    actor: User | None = None,
+) -> User:
     # A null value means "not provided"; it must never be written to a required column.
     changes = {
         field: value
         for field, value in payload.model_dump(exclude_unset=True).items()
         if value is not None
     }
+    if actor is not None and actor.id == user_id and (
+        changes.get("role", UserRole.ADMIN) != UserRole.ADMIN or changes.get("is_active", True) is False
+    ):
+        # Another administrator must do this, so nobody locks themselves out by mistake.
+        raise ApplicationError(
+            "cannot_change_own_admin_access",
+            "You cannot remove your own administrator role or deactivate your own account. "
+            "Ask another administrator to do it.",
+            400,
+        )
     if "role" in changes or "is_active" in changes:
         active_admins = _lock_active_admins(db)
         user = get_user_or_404(db, user_id)
@@ -120,6 +150,9 @@ def update_user(db: Session, user_id: uuid.UUID, payload: UserUpdate) -> User:
             )
     else:
         user = get_user_or_404(db, user_id)
+    if any(getattr(user, field) != value for field, value in changes.items() if field in {"role", "is_active"}):
+        # A role or activation change ends the user's current sessions.
+        _revoke_tokens(user)
     for field, value in changes.items():
         setattr(user, field, value)
     db.commit()
@@ -147,6 +180,7 @@ def change_password(
             400,
         )
     user.password_hash = hash_password(new_password)
+    _revoke_tokens(user)
     db.commit()
     db.refresh(user)
     return user

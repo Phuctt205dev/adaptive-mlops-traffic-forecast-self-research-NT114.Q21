@@ -14,7 +14,7 @@ from unittest.mock import Mock,patch
 
 from backend.app.services import restore_cache as restore
 from backend.app.services.artifact_cache import ArtifactCache
-from backend.app.services.serving_runtime import PredictionRuntime,install_neural_restore
+from backend.app.services.serving_runtime import PredictionRuntime
 from backend.app.core.errors import ApplicationError
 from scripts.cicd.capacity import requests,staging_disk,verify
 
@@ -176,16 +176,21 @@ class DiskCacheTests(unittest.TestCase):
         with patch.dict(os.environ,{'TRAFFIC_ARTIFACT_CACHE_BYTES':str(restore.MAX_BYTES),'TRAFFIC_API_RUNTIME_BUCKET':'synthetic'}),\
              patch('backend.app.services.serving_runtime.bootstrap_keys',return_value=set()),\
              patch('backend.app.services.region_cleanup.database_barrier',side_effect=lambda *_:nullcontext()):
+            from backend.app.services import model_cache, predictions
             runtime=PredictionRuntime(ApplicationError,lambda path:Path(path).read_bytes(),root=self.root,client=client)
-            predictions=SimpleNamespace(_resolve_model_path=lambda p:p,
-                _load_keras_model_from_path=lambda p:Path(p).read_bytes(),
-                _load_neural_preprocessors=lambda p:Path(p).read_bytes())
-            install_neural_restore(predictions,runtime)
-            for name in ('rf.pkl','xgb.pkl','lgb.pkl'):
-                self.assertEqual(runtime.load_model(str(self.root/name)),b'bytes')
-            for name in ('lstm.keras','gru.keras'):
-                self.assertEqual(predictions._load_keras_model_from_path(str(self.root/name)),b'bytes')
-            self.assertEqual(predictions._load_neural_preprocessors(str(self.root/'pre.pkl')),b'bytes')
+            # The runtime is registered once; the prediction service is not patched.
+            model_cache.install(runtime.cache)
+            self.addCleanup(model_cache.reset)
+            for function in (predictions._load_keras_model_from_path,predictions._load_neural_preprocessors):
+                function.cache_clear();self.addCleanup(function.cache_clear)
+            read=lambda p:Path(p).read_bytes()
+            with patch.object(predictions,'_keras_load_model',side_effect=read),\
+                 patch.object(predictions.joblib,'load',side_effect=read):
+                for name in ('rf.pkl','xgb.pkl','lgb.pkl'):
+                    self.assertEqual(runtime.load_model(str(self.root/name)),b'bytes')
+                for name in ('lstm.keras','gru.keras'):
+                    self.assertEqual(predictions._load_keras_model_from_path(str(self.root/name)),b'bytes')
+                self.assertEqual(predictions._load_neural_preprocessors(str(self.root/'pre.pkl')),b'bytes')
             self.assertEqual(len(client.downloaded),6)
 
 

@@ -6,6 +6,7 @@ controller owns a real subprocess/remote execution until it is stopped.
 import copy
 import importlib.metadata
 import json
+import logging
 import os
 from pathlib import Path
 import sys
@@ -22,6 +23,8 @@ from backend.app.db.models import TrainingRun
 from backend.app.db.training_execution import TrainingExecution
 from backend.app.services import training_execution as state
 from src.cloud_training.artifacts import read_bundle
+
+logger = logging.getLogger(__name__)
 from src.cloud_training.kaggle_execution import KaggleExecution, ProviderUncertain, TrainingCancelled, initial_ledger
 from src.cloud_training.kaggle_transport import ProviderError, SDKTransport
 from src.cloud_training.package import configuration_digest, kaggle_accelerator, prepare_package
@@ -339,7 +342,7 @@ class WorkerController:
             handle["failed"] = True
             # A pre-provider packaging error otherwise leaves only the generic
             # browser message. Preserve its location without logging payloads.
-            print(json.dumps(failure_facts(error, phase, branch)), flush=True)
+            logger.error("Training branch failed: %s", json.dumps(failure_facts(error, phase, branch)))
             if handle["provider"] is not None and isinstance(error, ProviderError):
                 # Keep only normalized technical facts, never SDK exception text.
                 try:

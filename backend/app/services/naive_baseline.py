@@ -2,11 +2,14 @@
 
 Read-only and best effort: registration keeps working when the dataset cannot be read.
 """
+import logging
 import math
 
 import pandas as pd
 
 from backend.app.services import predictions
+
+logger = logging.getLogger(__name__)
 
 
 LAG_HOURS = 168
@@ -61,5 +64,5 @@ def for_registration(dataset, model_info):
         return last_week_on_test(predictions._download_dataset_frame(dataset),
                                  model_info.get("split_policy") or {}, model_info.get("test_MAE"))
     except Exception as error:  # Never block a finished training run on this note.
-        print("Naive baseline skipped:", type(error).__name__, flush=True)
+        logger.warning("Naive baseline skipped: %s", type(error).__name__)
         return None

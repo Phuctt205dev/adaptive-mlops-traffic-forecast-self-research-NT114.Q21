@@ -33,21 +33,29 @@ def list_region_model_versions(
     page_size: int,
 ) -> tuple[list[dict], int]:
     ensure_region_exists(db, region_id)
-    query = select(ModelVersion).where(ModelVersion.region_id == region_id)
-    total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
-    items = list(
-        db.scalars(
-            query.order_by(ModelVersion.created_at.desc())
-            .offset((page - 1) * page_size)
-            .limit(page_size)
-        )
-    )
-    return [_serialize_model_version(db, item) for item in items], total
+    total = db.scalar(
+        select(func.count()).select_from(ModelVersion).where(ModelVersion.region_id == region_id)
+    ) or 0
+    # One query for the page and its training configurations (was one extra query per row).
+    rows = db.execute(
+        select(ModelVersion, TrainingRun.configuration_json)
+        .outerjoin(TrainingRun, TrainingRun.id == ModelVersion.training_run_id)
+        .where(ModelVersion.region_id == region_id)
+        .order_by(ModelVersion.created_at.desc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+    ).all()
+    return [_model_version_dict(item, configuration) for item, configuration in rows], total
 
 
 def _serialize_model_version(db: Session, model_version: ModelVersion) -> dict:
     training_run = db.get(TrainingRun, model_version.training_run_id)
-    configuration = training_run.configuration_json if training_run else {}
+    return _model_version_dict(model_version, training_run.configuration_json if training_run else {})
+
+
+def _model_version_dict(model_version: ModelVersion, configuration: dict | None) -> dict:
+    # training_configuration is kept whole: the admin UI reads many of its keys
+    # (model_comparison, naive_baseline, train window, selected models, backend, retry_of).
     return {
         "id": model_version.id,
         "region_id": model_version.region_id,

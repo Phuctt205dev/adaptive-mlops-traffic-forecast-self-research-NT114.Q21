@@ -1,7 +1,7 @@
 """Shared deployment barrier and narrow, token-protected local cleanup peers."""
 import asyncio
 import gc
-import hmac
+import logging
 import os
 from pathlib import Path
 import re
@@ -17,6 +17,7 @@ from starlette.responses import JSONResponse
 
 from backend.app.core.config import get_settings
 from backend.app.core.errors import ApplicationError
+from backend.app.core.internal_auth import internal_token_matches
 from backend.app.db.models import AuditLog
 from backend.app.db.session import engine, SessionLocal
 from backend.app.services.region_cleanup import (
@@ -24,6 +25,8 @@ from backend.app.services.region_cleanup import (
     canonical_id, database_barrier, local_prefixes, pending_cleanup,
 )
 
+
+logger = logging.getLogger(__name__)
 
 DELETE_PATH = re.compile(r'^/api/v1/admin/(regions|model-versions)/[0-9a-f-]{36}/?$')
 STATUS_PATH = re.compile(r'^/api/v1/admin/(regions|model-versions)/[0-9a-f-]{36}/cleanup-status/?$')
@@ -54,18 +57,19 @@ def validated_directory(root, relative):
 
 
 def clear_caches(app, plan):
+    def removed(key):
+        path = str(key[0]).removeprefix('/app/')
+        return any(path.startswith(p) for p in plan['local_prefixes'])
+
     runtime = getattr(app.state, 'prediction_runtime', None)
     if runtime is not None:
-        with runtime.lock:
-            for key in list(runtime.models):
-                path = str(key[0]).removeprefix('/app/')
-                if any(path.startswith(p) for p in plan['local_prefixes']):
-                    del runtime.models[key]
-            for key in list(runtime.dashboards):
-                if key[0] == plan['region_id']:
-                    del runtime.dashboards[key]
+        runtime.cache.evict(removed)
+    model_cache = sys.modules.get('backend.app.services.model_cache')
+    if model_cache is not None:
+        model_cache.get_cache().evict(removed)
     predictions = sys.modules.get('backend.app.services.predictions')
     if predictions is not None:
+        predictions.dashboard_cache.evict_region(plan['region_id'])
         # functools caches do not support removing a single key. Clearing them
         # only discards reproducible in-memory data; persistent regions remain.
         for name in ('_load_keras_model_from_path', '_load_neural_preprocessors',
@@ -154,7 +158,7 @@ def install(app, *, role='api', log_root=None):
     if app.middleware_stack is not None:
         raise RuntimeError('Cleanup barrier must be installed before serving requests')
     async def token(x_internal_token: str | None = Header(default=None)):
-        if not x_internal_token or not hmac.compare_digest(x_internal_token, get_settings().internal_training_token):
+        if not internal_token_matches(x_internal_token, get_settings().internal_training_token):
             raise HTTPException(403, 'Invalid internal token')
     from fastapi import Depends
     prefix = '/ops/region-cleanup'
@@ -203,7 +207,7 @@ def install(app, *, role='api', log_root=None):
                 await run_in_threadpool(clean)
             except Exception:
                 # No arbitrary fallback paths, and no source/secret in logs.
-                print('Region cleanup tombstone sweep will retry.', flush=True)
+                logger.warning('Region cleanup tombstone sweep will retry.')
             await asyncio.sleep(30)
 
     @app.on_event('startup')

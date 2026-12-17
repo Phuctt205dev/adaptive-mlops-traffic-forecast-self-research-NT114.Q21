@@ -59,7 +59,10 @@ class HourlyServingPreparationTests(unittest.TestCase):
         for function in (predictions._hourly_context_cached, predictions._download_dataset_frame_cached):
             function.cache_clear()
             self.addCleanup(function.cache_clear)
-        with patch.object(predictions, "get_s3_client", return_value=fake_s3_client(build_prediction_csv())) as storage, \
+        from backend.app.services import dataset_frames, prepared_data
+        with patch.object(dataset_frames, "get_s3_client", return_value=fake_s3_client(build_prediction_csv())) as storage, \
+             patch.object(prepared_data, "load", return_value=None), \
+             patch.object(prepared_data, "submit_frames") as write_back, \
              patch.object(predictions, "prepare_hourly_time_series", wraps=prep.prepare_hourly_time_series) as prepare:
             first = predictions._hourly_context_cached("s3://synthetic/serving.csv", "a" * 64)
             self.assertIs(predictions._hourly_context_cached("s3://synthetic/serving.csv", "a" * 64), first)
@@ -69,6 +72,9 @@ class HourlyServingPreparationTests(unittest.TestCase):
             predictions._hourly_context_cached("s3://synthetic/serving.csv", "b" * 64)
             self.assertEqual(prepare.call_count, 2)
             self.assertEqual(storage.call_count, 2)
+            # What serving had to prepare is stored for the next pod (in the background).
+            self.assertEqual([call.args[:2] for call in write_back.call_args_list],
+                             [("s3://synthetic/serving.csv", "a" * 64), ("s3://synthetic/serving.csv", "b" * 64)])
 
 
 class NeuralServingTests(unittest.TestCase):

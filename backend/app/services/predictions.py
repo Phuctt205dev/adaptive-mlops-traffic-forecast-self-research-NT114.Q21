@@ -1,16 +1,21 @@
+import copy
+import json
+import logging
 import os
+import threading
+import time
 import uuid
-from io import BytesIO
-from datetime import datetime, timedelta
+from collections import OrderedDict
+from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from zoneinfo import ZoneInfo
 
 import joblib
 import numpy as np
 import pandas as pd
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from backend.app.core.config import get_settings
 from backend.app.core.errors import ApplicationError
 from backend.app.db.models import (
     Dataset,
@@ -22,12 +27,17 @@ from backend.app.db.models import (
     User,
 )
 from backend.app.schemas.prediction import PredictionCreate
-from backend.app.services.storage import get_s3_client
-from src.inference import prepare_input
+from backend.app.services import dataset_frames, model_cache
+from src.inference import MissingFeatureError, prepare_frame, prepare_input
 from src.sequence_serving import transform_sequence_source, prepare_sequence_source
-from src.preprocess import preprocess
-from src.time_series_inference import TrafficHistory, predict_next_hour
+from src.time_series_inference import (
+    TrafficHistory,
+    build_next_hour_feature_row,
+    predict_next_hour,
+)
 from src.time_series_preprocess import prepare_hourly_time_series
+
+logger = logging.getLogger(__name__)
 
 NUMERIC_FEATURE_DEFAULTS = {
     "air_pollution_index": 121.0,
@@ -56,28 +66,33 @@ def _resolve_model_path(artifact_uri: str) -> str:
 
 
 def _load_model(model_version: ModelVersion):
+    """The fitted tabular model, from the process model cache (loaded once per file)."""
     model_path = _resolve_model_path(model_version.artifact_uri)
-    if not os.path.exists(model_path):
+    try:
+        return model_cache.get_cache().load(model_path, model_id=model_version.id)
+    except model_cache.ArtifactMissing:
         raise ApplicationError(
             "model_artifact_not_found",
             "Active model artifact was not found on disk.",
             500,
-        )
-    return joblib.load(model_path)
+        ) from None
+
+
+def _keras_load_model(path: str):
+    from tensorflow import keras
+
+    # Inference never needs optimizer/loss/metric state restored or compiled.
+    return keras.models.load_model(path, compile=False)
 
 
 @lru_cache(maxsize=4)
 def _load_keras_model_from_path(model_path: str):
-    if not os.path.exists(model_path):
-        raise ApplicationError(
-            "model_artifact_not_found",
-            "Active neural model artifact was not found on disk.",
-            500,
-        )
-    from tensorflow import keras
-
-    # Inference never needs optimizer/loss/metric state restored or compiled.
-    return keras.models.load_model(model_path, compile=False)
+    message = "Active neural model artifact was not found on disk."
+    try:
+        with model_cache.get_cache().resolved(model_path) as path:
+            return _keras_load_model(str(path))
+    except model_cache.ArtifactMissing:
+        raise ApplicationError("model_artifact_not_found", message, 500) from None
 
 
 def _load_keras_model(model_version: ModelVersion):
@@ -87,32 +102,22 @@ def _load_keras_model(model_version: ModelVersion):
 
 @lru_cache(maxsize=8)
 def _load_neural_preprocessors(preprocessor_path: str):
-    if not os.path.exists(preprocessor_path):
-        raise ApplicationError(
-            "neural_preprocessor_not_found",
-            "Active neural model preprocessor artifact was not found.",
-            500,
-        )
-    return joblib.load(preprocessor_path)
+    message = "Active neural model preprocessor artifact was not found."
+    try:
+        with model_cache.get_cache().resolved(preprocessor_path) as path:
+            return joblib.load(str(path))
+    except model_cache.ArtifactMissing:
+        raise ApplicationError("neural_preprocessor_not_found", message, 500) from None
 
 
-def _parse_s3_uri(uri: str) -> tuple[str, str]:
-    if not uri.startswith("s3://"):
-        raise ValueError("Only s3:// dataset URIs are supported.")
-    bucket_key = uri.removeprefix("s3://")
-    bucket, key = bucket_key.split("/", 1)
-    return bucket, key
+# The shared, cached CSV reader (backend.app.services.dataset_frames). Kept under the old
+# names because model quality, drift and region cleanup look them up here.
+_parse_s3_uri = dataset_frames.parse_s3_uri
+_download_dataset_frame_cached = dataset_frames.read_csv_cached
 
 
 def _download_dataset_frame(dataset: Dataset) -> pd.DataFrame:
     return _download_dataset_frame_cached(dataset.storage_uri, dataset.sha256).copy()
-
-
-@lru_cache(maxsize=8)
-def _download_dataset_frame_cached(storage_uri: str, sha256: str) -> pd.DataFrame:
-    bucket, key = _parse_s3_uri(storage_uri)
-    response = get_s3_client().get_object(Bucket=bucket, Key=key)
-    return pd.read_csv(BytesIO(response["Body"].read()))
 
 
 def _hourly_context(dataset: Dataset) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -130,6 +135,8 @@ def _hourly_context_cached(storage_uri: str, sha256: str) -> tuple[pd.DataFrame,
     else:
         raw_frame = _download_dataset_frame_cached(storage_uri, sha256).copy()
         hourly_df, audit_df, _report = prepare_hourly_time_series(raw_frame, include_quality_report=False)
+        # Store what was just computed, so the next pod (and the dataset list) need not.
+        prepared_data.submit_frames(storage_uri, sha256, hourly_df, audit_df)
     hourly_df["date_time"] = pd.to_datetime(hourly_df["date_time"], errors="raise")
     audit_df["date_time"] = pd.to_datetime(audit_df["date_time"], errors="raise")
     return hourly_df.sort_values("date_time"), audit_df.sort_values("date_time")
@@ -207,26 +214,11 @@ def get_prediction_window(
     db: Session,
     region_id: uuid.UUID,
 ) -> dict:
-    region = db.get(Region, region_id)
-    if region is None or not region.is_active:
-        raise ApplicationError("region_not_found", "Region was not found.", 404)
-    if region.active_model_version_id is None:
-        raise ApplicationError(
-            "active_model_not_configured",
-            "Region does not have an active model version.",
-            409,
-        )
-    model_version = db.get(ModelVersion, region.active_model_version_id)
-    if model_version is None:
-        raise ApplicationError(
-            "active_model_not_found",
-            "Active model version was not found.",
-            500,
-        )
-    training_run, dataset = _active_training_context(db, model_version)
-    production = _production_frame(training_run, dataset)
+    with model_cache.inference_gate.shared():
+        _region, model_version, training_run, dataset = _active_models(db, region_id)
+        production = _production_frame(training_run, dataset)
     return {
-        "region_id": region.id,
+        "region_id": region_id,
         "active_model_version_id": model_version.id,
         "model_version": model_version.version,
         "model_variant": model_version.variant,
@@ -238,10 +230,10 @@ def get_prediction_window(
     }
 
 
-def _active_prediction_context(
+def _active_models(
     db: Session,
     region_id: uuid.UUID,
-) -> tuple[Region, ModelVersion, TrainingRun, Dataset, pd.DataFrame]:
+) -> tuple[Region, ModelVersion, TrainingRun, Dataset]:
     region = db.get(Region, region_id)
     if region is None or not region.is_active:
         raise ApplicationError("region_not_found", "Region was not found.", 404)
@@ -261,6 +253,14 @@ def _active_prediction_context(
         )
 
     training_run, dataset = _active_training_context(db, model_version)
+    return region, model_version, training_run, dataset
+
+
+def _active_prediction_context(
+    db: Session,
+    region_id: uuid.UUID,
+) -> tuple[Region, ModelVersion, TrainingRun, Dataset, pd.DataFrame]:
+    region, model_version, training_run, dataset = _active_models(db, region_id)
     production = _production_frame(training_run, dataset)
     return region, model_version, training_run, dataset, production
 
@@ -310,12 +310,91 @@ def _build_snapshots_for_targets(
     return snapshots
 
 
+def _missing_features_error(error: MissingFeatureError) -> ApplicationError:
+    return ApplicationError(
+        "prediction_features_missing",
+        "The selected hours are missing model inputs: " + ", ".join(error.columns) + ".",
+        422,
+    )
+
+
 def _prepare_batch_input(snapshots: list[dict], model) -> pd.DataFrame:
-    df = pd.DataFrame(snapshots)
-    df["traffic_volume"] = 0
-    df = preprocess(df)
-    features = df.drop(["traffic_volume", "date_time"], axis=1)
-    return features.reindex(columns=model.feature_names_in_, fill_value=0)
+    """Serving rows encoded exactly like training (see src.inference.prepare_frame).
+
+    A row with a missing model input raises instead of being dropped: dropping it used
+    to shift every following prediction onto the wrong hour.
+    """
+    try:
+        return prepare_frame(snapshots, model)
+    except MissingFeatureError as error:
+        raise _missing_features_error(error) from None
+
+
+_TREE_HISTORY_EXCLUDED = {"traffic_volume", "date_time", "target_observed"}
+
+
+def _tree_lag_frame(dataset: Dataset) -> pd.DataFrame:
+    """Prepared hours joined with their audit flags: the lag model's whole history."""
+    hourly_df, audit_df = _hourly_context(dataset)
+    return hourly_df.merge(
+        audit_df[["date_time", "target_observed"]],
+        on="date_time",
+        how="left",
+        validate="one_to_one",
+    )
+
+
+def _predict_tree_lag_many(
+    model,
+    merged: pd.DataFrame,
+    target_times: list[pd.Timestamp],
+) -> dict[pd.Timestamp, tuple[float, list[str]]]:
+    """Predict several hours with one history walk (numerically identical to one call per hour).
+
+    For each target the model sees exactly what ``_predict_tree_lag`` used to build per
+    call: a ``TrafficHistory`` of every prepared hour strictly before the target (with the
+    same causal fill rules) and the target hour's own exogenous features. The history is
+    built once and extended in time order instead of being rebuilt from the whole dataset
+    for every target, and the merged frame/model are built and loaded once per request.
+    """
+    positions: dict[pd.Timestamp, int] = {}
+    for position, when in enumerate(merged["date_time"]):
+        positions.setdefault(when, position)
+    for target_time in target_times:
+        if target_time not in positions:
+            raise ApplicationError(
+                "production_features_not_found",
+                "No production feature row exists for the selected forecast time.",
+                404,
+            )
+
+    ordered = merged.sort_values("date_time")
+    rows = ordered[["date_time", "traffic_volume", "target_observed"]].itertuples(index=False)
+    pending = next(rows, None)
+    history = TrafficHistory()
+    expected = model.feature_names_in_
+    times, feature_rows = [], []
+    for target_time in sorted(set(target_times)):
+        while pending is not None and pending.date_time < target_time:
+            history.append(pending.date_time, pending.traffic_volume, pending.target_observed)
+            pending = next(rows, None)
+        target_row = merged.iloc[positions[target_time]].to_dict()
+        exogenous = {key: value for key, value in target_row.items() if key not in _TREE_HISTORY_EXCLUDED}
+        feature_rows.append(build_next_hour_feature_row(target_time, exogenous, history, expected_feature_columns=expected))
+        times.append(target_time)
+
+    if not feature_rows:
+        return {}
+    first_dtypes = feature_rows[0].dtypes
+    if all(row.dtypes.equals(first_dtypes) for row in feature_rows[1:]):
+        # Tree ensembles score every row independently: one call gives the same values.
+        values = np.asarray(model.predict(pd.concat(feature_rows, ignore_index=True))).reshape(-1)
+    else:
+        values = [model.predict(row)[0] for row in feature_rows]
+    return {
+        when: (float(value), list(row.columns))
+        for when, value, row in zip(times, values, feature_rows)
+    }
 
 
 def _predict_tree_lag(
@@ -324,37 +403,11 @@ def _predict_tree_lag(
     target_time: pd.Timestamp,
 ) -> tuple[float, dict]:
     model = _load_model(model_version)
-    hourly_df, audit_df = _hourly_context(dataset)
-    merged = hourly_df.merge(
-        audit_df[["date_time", "target_observed"]],
-        on="date_time",
-        how="left",
-        validate="one_to_one",
-    )
-    history_rows = merged[merged["date_time"] < target_time]
-    target_rows = merged[merged["date_time"] == target_time]
-    if target_rows.empty:
-        raise ApplicationError(
-            "production_features_not_found",
-            "No production feature row exists for the selected forecast time.",
-            404,
-        )
-    history = TrafficHistory.from_dataframe(history_rows)
-    target_row = target_rows.iloc[0].to_dict()
-    exogenous = {
-        key: value
-        for key, value in target_row.items()
-        if key not in {"traffic_volume", "date_time", "target_observed"}
-    }
-    prediction_value, feature_row = predict_next_hour(
-        model,
-        target_time,
-        exogenous,
-        history,
-    )
+    target_time = pd.Timestamp(target_time)
+    prediction_value, columns = _predict_tree_lag_many(model, _tree_lag_frame(dataset), [target_time])[target_time]
     return prediction_value, {
         "feature_source": f"lag_history_dataset:{dataset.id}",
-        "model_features": list(feature_row.columns),
+        "model_features": columns,
     }
 
 
@@ -484,16 +537,93 @@ def _predict_value(
         return _predict_tree_lag(model_version, dataset, target_time)
 
     model = _load_model(model_version)
-    features = prepare_input(feature_snapshot, model)
+    try:
+        features = prepare_input(feature_snapshot, model)
+    except MissingFeatureError as error:
+        raise _missing_features_error(error) from None
     prediction_value = float(model.predict(features)[0])
     return prediction_value, {"model_features": list(features.columns)}
+
+
+class DashboardCache:
+    """Short-lived cache of forecast dashboard responses (process level, all code paths).
+
+    The key holds everything the response depends on: the region and its time zone, the
+    active model (id + artifact), the dataset content, the training configuration and the
+    current UTC hour. A promotion, dataset change or time zone edit therefore never
+    serves a stale response, and an entry lives at most ``ttl`` seconds.
+    """
+
+    def __init__(self, ttl: float = 30, max_entries: int = 16):
+        self.ttl = ttl
+        self.max_entries = max_entries
+        self.entries: OrderedDict[tuple, tuple[float, dict]] = OrderedDict()
+        self.lock = threading.Lock()
+
+    @staticmethod
+    def key(region, model_version, training_run, dataset) -> tuple:
+        return (
+            str(region.id), str(model_version.id), model_version.artifact_uri, dataset.sha256,
+            region.timezone, json.dumps(training_run.configuration_json or {}, sort_keys=True, default=str),
+            datetime.now(timezone.utc).strftime("%Y-%m-%dT%H"),
+        )
+
+    def get(self, key: tuple) -> dict | None:
+        if self.ttl <= 0:
+            return None
+        with self.lock:
+            cached = self.entries.get(key)
+            if cached is None or time.monotonic() - cached[0] >= self.ttl:
+                return None
+            self.entries.move_to_end(key)
+            return copy.deepcopy(cached[1])
+
+    def put(self, key: tuple, value: dict) -> None:
+        if self.ttl <= 0:
+            return
+        with self.lock:
+            # One entry per region: older hours/models of the region are dropped.
+            for old in [old for old in self.entries if old[0] == key[0]]:
+                del self.entries[old]
+            self.entries[key] = (time.monotonic(), copy.deepcopy(value))
+            while len(self.entries) > self.max_entries:
+                self.entries.popitem(last=False)
+
+    def evict_region(self, region_id) -> None:
+        with self.lock:
+            for old in [old for old in self.entries if old[0] == str(region_id)]:
+                del self.entries[old]
+
+    def clear(self) -> None:
+        with self.lock:
+            self.entries.clear()
+
+
+dashboard_cache = DashboardCache(ttl=get_settings().forecast_dashboard_cache_seconds)
 
 
 def get_forecast_dashboard(
     db: Session,
     region_id: uuid.UUID,
 ) -> dict:
-    region, model_version, training_run, dataset, production = _active_prediction_context(db, region_id)
+    with model_cache.inference_gate.shared():
+        region, model_version, training_run, dataset = _active_models(db, region_id)
+        key = DashboardCache.key(region, model_version, training_run, dataset)
+        cached = dashboard_cache.get(key)
+        if cached is not None:
+            return cached
+        result = _compute_forecast_dashboard(region, model_version, training_run, dataset)
+        dashboard_cache.put(key, result)
+        return result
+
+
+def _compute_forecast_dashboard(
+    region: Region,
+    model_version: ModelVersion,
+    training_run: TrainingRun,
+    dataset: Dataset,
+) -> dict:
+    production = _production_frame(training_run, dataset)
 
     production_start = production["date_time"].min().to_pydatetime()
     production_end = production["date_time"].max().to_pydatetime()
@@ -527,15 +657,12 @@ def get_forecast_dashboard(
             snapshots,
         )
     elif model_family == "tree_autoregressive":
-        predicted_by_time = {}
-        for snapshot in snapshots:
-            target_time = pd.Timestamp(snapshot["date_time"]).tz_localize(None)
-            prediction_value, _feature_meta = _predict_tree_lag(
-                model_version,
-                dataset,
-                target_time,
-            )
-            predicted_by_time[target_time.to_pydatetime()] = prediction_value
+        # Model, merged frame and history are built once for all dashboard hours.
+        targets = [pd.Timestamp(snapshot["date_time"]).tz_localize(None) for snapshot in snapshots]
+        predicted = _predict_tree_lag_many(_load_model(model_version), _tree_lag_frame(dataset), targets)
+        predicted_by_time = {
+            target_time.to_pydatetime(): predicted[target_time][0] for target_time in targets
+        }
     else:
         model = _load_model(model_version)
         features = _prepare_batch_input(snapshots, model)
@@ -639,36 +766,19 @@ def predict_for_region(
     payload: PredictionCreate,
     user: User,
 ) -> tuple[Prediction, ModelVersion]:
-    region = db.get(Region, region_id)
-    if region is None or not region.is_active:
-        raise ApplicationError("region_not_found", "Region was not found.", 404)
-    if region.active_model_version_id is None:
-        raise ApplicationError(
-            "active_model_not_configured",
-            "Region does not have an active model version.",
-            409,
+    with model_cache.inference_gate.shared():
+        region, model_version, training_run, dataset = _active_models(db, region_id)
+        feature_snapshot = _build_feature_snapshot_from_production(
+            training_run,
+            dataset,
+            payload,
         )
-
-    model_version = db.get(ModelVersion, region.active_model_version_id)
-    if model_version is None:
-        raise ApplicationError(
-            "active_model_not_found",
-            "Active model version was not found.",
-            500,
+        prediction_value, feature_meta = _predict_value(
+            model_version,
+            training_run,
+            dataset,
+            feature_snapshot,
         )
-
-    training_run, dataset = _active_training_context(db, model_version)
-    feature_snapshot = _build_feature_snapshot_from_production(
-        training_run,
-        dataset,
-        payload,
-    )
-    prediction_value, feature_meta = _predict_value(
-        model_version,
-        training_run,
-        dataset,
-        feature_snapshot,
-    )
 
     prediction = Prediction(
         user_id=user.id,

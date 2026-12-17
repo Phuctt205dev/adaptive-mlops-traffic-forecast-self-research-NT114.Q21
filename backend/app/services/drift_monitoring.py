@@ -3,7 +3,6 @@ from __future__ import annotations
 import json
 import uuid
 from datetime import UTC, datetime, timedelta
-from io import BytesIO
 
 import pandas as pd
 from sqlalchemy import func, select
@@ -20,10 +19,9 @@ from backend.app.db.models import (
     TrainingRun,
     TrainingRunStatus,
 )
-from backend.app.services import airflow_client, model_registry, drift_settings
+from backend.app.services import airflow_client, dataset_frames, model_registry, drift_settings
 from backend.app.services.predictions import _production_frame
 from backend.app.services.training_policy import allowed_accelerator
-from backend.app.services.storage import get_s3_client
 from src.feature_drift import calculate_feature_drift, calculate_traffic_drift
 
 
@@ -43,20 +41,9 @@ RUNNING_TRAINING_STATUSES = {
 }
 
 
-def _parse_s3_uri(uri: str) -> tuple[str, str]:
-    if not uri.startswith("s3://"):
-        raise ValueError("Only s3:// dataset URIs are supported.")
-    bucket_key = uri.removeprefix("s3://")
-    bucket, key = bucket_key.split("/", 1)
-    return bucket, key
-
-
 def _download_dataset_frame(dataset: Dataset) -> pd.DataFrame:
-    bucket, key = _parse_s3_uri(dataset.storage_uri)
-    response = get_s3_client().get_object(Bucket=bucket, Key=key)
-    frame = pd.read_csv(BytesIO(response["Body"].read()))
-    frame["date_time"] = pd.to_datetime(frame["date_time"], errors="raise")
-    return frame.sort_values("date_time")
+    """The dataset sorted by time; the CSV is read once per process (shared cache)."""
+    return dataset_frames.dataset_frame_by_time(dataset)
 
 
 def _current_window_end(current_end_at=None) -> pd.Timestamp:

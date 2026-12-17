@@ -16,6 +16,7 @@ from backend.app.core.errors import ApplicationError
 from backend.app.db.models import ModelVersion, Region
 from backend.app.services import predictions
 from backend.app.services.datasets import REQUIRED_COLUMNS
+from src.inference import MissingFeatureError
 from src.time_series_inference import InsufficientHistoryError
 
 
@@ -28,6 +29,20 @@ LOW_TRAFFIC_SHARE = 0.25
 BASELINE_LAG_HOURS = 168  # Naive comparison: the same wall-clock hour one week earlier.
 _reports = OrderedDict()
 _evaluation_lock = threading.Lock()
+
+
+def _acquire_serving(serving_runtime):
+    """Take the serving runtime exclusively without waiting; returns its release or None.
+
+    The deployed runtime exposes an inference gate (predictions share it, a report takes
+    it alone); older runtimes exposed a plain lock.
+    """
+    if serving_runtime is None:
+        return lambda: None
+    if hasattr(serving_runtime, "try_exclusive"):
+        return serving_runtime.release_exclusive if serving_runtime.try_exclusive() else None
+    lock = serving_runtime.lock
+    return lock.release if lock.acquire(blocking=False) else None
 
 
 def _local_time(value, timezone):
@@ -112,10 +127,13 @@ def _predict_points(model_version, training_run, dataset, rows):
             history.append(when, row["traffic_volume"], row["target_observed"])
         return results
 
-    # Match individual serving requests. Encoding a whole window at once can
-    # change dummy-category baselines when the selected window changes.
-    features = pd.concat([predictions.prepare_input(snapshot, model) for snapshot in snapshots],
-                         ignore_index=True)
+    # Same encoding as serving (every category, aligned to the trained columns), so the
+    # result does not depend on which hours the selected window contains.
+    try:
+        features = pd.concat([predictions.prepare_input(snapshot, model) for snapshot in snapshots],
+                             ignore_index=True)
+    except MissingFeatureError:
+        raise ApplicationError("quality_features_missing", "Some replay rows have incomplete model inputs.", 409) from None
     if len(features) != len(snapshots):
         raise ApplicationError("quality_features_missing", "Some replay rows have incomplete model inputs.", 409)
     values = np.asarray(model.predict(features)).reshape(-1)
@@ -319,18 +337,17 @@ def get_model_quality(db, region_id, *, mode="reference", start_at=None, hours=1
     # Reject competing reports instead of building an unbounded evaluation queue.
     if not _evaluation_lock.acquire(blocking=False):
         raise ApplicationError("quality_busy", "A quality report is already being calculated. Try again shortly.", 503)
-    runtime_acquired = False
+    release = None
     try:
         cached = _reports.get(key)
         if cached and time.monotonic() - cached[0] < CACHE_SECONDS:
             result = copy.deepcopy(cached[1])
             result["server_time"] = datetime.now(UTC).isoformat()
             return result
-        # The deployed runtime shares this lock with normal model inference.
-        if serving_runtime is not None:
-            runtime_acquired = serving_runtime.lock.acquire(blocking=False)
-            if not runtime_acquired:
-                raise ApplicationError("quality_busy", "Prediction service is busy. Try the quality report again shortly.", 503)
+        # The deployed runtime: no report while predictions run, no prediction while it runs.
+        release = _acquire_serving(serving_runtime)
+        if release is None:
+            raise ApplicationError("quality_busy", "Prediction service is busy. Try the quality report again shortly.", 503)
         report = _build_report(region, model, training, dataset,
                                predictions._download_dataset_frame(dataset), mode, start_at, hours,
                                window=window, now=now)
@@ -341,8 +358,8 @@ def get_model_quality(db, region_id, *, mode="reference", start_at=None, hours=1
         report["server_time"] = datetime.now(UTC).isoformat()
         return report
     finally:
-        if runtime_acquired:
-            serving_runtime.lock.release()
+        if release is not None:
+            release()
         _evaluation_lock.release()
 
 
@@ -386,12 +403,11 @@ def compare_with_active(db, model_version_id, *, serving_runtime=None):
 
     if not _evaluation_lock.acquire(blocking=False):
         raise ApplicationError("quality_busy", "A quality report is already being calculated. Try again shortly.", 503)
-    runtime_acquired = False
+    release = None
     try:
-        if serving_runtime is not None:
-            runtime_acquired = serving_runtime.lock.acquire(blocking=False)
-            if not runtime_acquired:
-                raise ApplicationError("quality_busy", "Prediction service is busy. Try the comparison again shortly.", 503)
+        release = _acquire_serving(serving_runtime)
+        if release is None:
+            raise ApplicationError("quality_busy", "Prediction service is busy. Try the comparison again shortly.", 503)
         frame = predictions._download_dataset_frame(candidate_dataset)
         try:
             timezone = ZoneInfo(region.timezone)
@@ -411,8 +427,8 @@ def compare_with_active(db, model_version_id, *, serving_runtime=None):
             reports[name] = _build_report(region, model, training, candidate_dataset, frame, "reference",
                                           start, COMPARE_HOURS, window="replay")
     finally:
-        if runtime_acquired:
-            serving_runtime.lock.release()
+        if release is not None:
+            release()
         _evaluation_lock.release()
 
     pairs = [(new["absolute_error"], old["absolute_error"])

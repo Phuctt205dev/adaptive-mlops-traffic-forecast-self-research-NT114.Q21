@@ -24,6 +24,7 @@ from src.feature_selection import (MODEL_KEYS, validate_selection, reusable_grou
                                   columns_for_groups, selection_summary, wrap_tree_model, guard_quality_holdout)
 from src.training_progress import report as report_progress, set_fold, start_fit
 from src.training_configuration import seed_global_generators
+from src.model_variants import TREE_LAG_VARIANTS
 
 # Trees keep all inputs on retrain. E6 (16/12/2026): the reduced trees barely changed
 # CV MAE on Glasgow and were refused on I-94 (9/9), while retraining took 2-3x longer.
@@ -377,8 +378,15 @@ def run_pipeline(
         ("LightGBM", train_lightgbm),
     ]
     if selected_models is not None:
-        selected_names = {"random_forest_lag": "RandomForest", "xgboost_lag": "XGBoost", "lightgbm_lag": "LightGBM"}
-        requested = {selected_names[name] for name in selected_models if name in selected_names}
+        # "random_forest_lag"/"xgboost_lag"/"lightgbm_lag" are the product ids of
+        # the tree branch (UI, API, Airflow, Kaggle), not a feature profile. This
+        # branch deliberately keeps the original weather + calendar trees
+        # (model_family "legacy_sklearn"): the backend serves them through
+        # preprocess() rows, with no traffic history. The lag/rolling trees exist
+        # in src.region_training_variants (model_family "tree_autoregressive") and
+        # are not wired into the website; switching is an open proposal (E1),
+        # since it changes the model family the backend serves.
+        requested = {TREE_LAG_VARIANTS[name] for name in selected_models if name in TREE_LAG_VARIANTS}
         trainers = [(name, trainer) for name, trainer in trainers if name in requested]
         if not trainers:
             raise ValueError("The tree branch has no selected tree models.")

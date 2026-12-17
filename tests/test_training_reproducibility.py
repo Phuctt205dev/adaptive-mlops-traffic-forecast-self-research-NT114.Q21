@@ -1,4 +1,4 @@
-"""Tree thread budget and seeds at training entry points."""
+"""Tree thread budget, seeds at training entry points and the tree-branch model ids."""
 from contextlib import ExitStack
 import os
 import random
@@ -11,6 +11,7 @@ import pandas as pd
 
 from src import pipeline
 from src import time_series_cross_validation as cv
+from src.model_variants import TREE_LAG_VARIANTS
 from src.models import (
     AUTOREGRESSIVE_MODEL_NAMES,
     ORIGINAL_MODEL_NAMES,
@@ -87,6 +88,38 @@ class SeedTests(unittest.TestCase):
                     "RandomForest", make_feature_data(), n_splits=2, random_state=31,
                     output_directory=directory, result_directory=directory)
         seed.assert_called_once_with(31)
+
+
+class TreeBranchModelIdTests(unittest.TestCase):
+    """The *_lag ids select the legacy weather + calendar trees (see run_pipeline)."""
+
+    def test_lag_ids_train_only_the_selected_legacy_trees_without_traffic_history(self):
+        fitted = []
+
+        def trainer(name):
+            def fit(X, y, seed):
+                fitted.append((name, list(X.columns)))
+                return train_constant(X, y, seed)
+            return fit
+
+        with tempfile.TemporaryDirectory() as directory, ExitStack() as stack:
+            data_path = os.path.join(directory, "synthetic.csv")
+            make_raw_training_csv(data_path)
+            stack.enter_context(patch.object(pipeline, "mlflow", pipeline._NullMLflow()))
+            for function, name in (("train_random_forest", "RandomForest"), ("train_xgboost", "XGBoost"),
+                                   ("train_lightgbm", "LightGBM")):
+                stack.enter_context(patch.object(pipeline, function, side_effect=trainer(name)))
+            stack.enter_context(patch.object(pipeline, "explain_saved_model", return_value={"status": "disabled"}))
+            info = pipeline.run_pipeline("2025-01-01", "2025-01-03", data_path=data_path, data_audit_path="",
+                                         artifact_root=directory, cv_splits=2,
+                                         selected_models=["xgboost_lag", "lstm"])
+        self.assertEqual({name for name, _columns in fitted}, {"XGBoost"})
+        self.assertEqual([row["model_family"] for row in info["model_comparison"]], ["legacy_sklearn"])
+        for _name, columns in fitted:
+            self.assertFalse([column for column in columns if "lag" in column or "rolling" in column])
+            self.assertNotIn("traffic_volume", columns)
+        self.assertEqual(TREE_LAG_VARIANTS, {"random_forest_lag": "RandomForest", "xgboost_lag": "XGBoost",
+                                             "lightgbm_lag": "LightGBM"})
 
 
 if __name__ == "__main__":

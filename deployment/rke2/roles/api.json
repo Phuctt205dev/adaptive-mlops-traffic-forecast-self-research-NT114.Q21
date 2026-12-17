@@ -74,10 +74,6 @@
             ],
             "env": [
               {
-                "name": "APP_ENV",
-                "value": "production"
-              },
-              {
                 "name": "TRAINING_CONTROL_ENABLED",
                 "value": "true"
               },

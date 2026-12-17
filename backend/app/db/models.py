@@ -101,8 +101,6 @@ class User(TimestampMixin, Base):
     )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # Bumped on password, role or activation changes; tokens carrying an older value are refused.
-    token_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
 
 
 class Region(TimestampMixin, Base):

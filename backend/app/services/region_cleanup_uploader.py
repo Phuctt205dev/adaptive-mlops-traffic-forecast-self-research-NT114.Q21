@@ -18,6 +18,10 @@ from backend.app.services.region_cleanup import COMPLETED, COMPLETED_ACTIONS, cl
 from backend.app.services.artifact_paths import owns_key
 from backend.app.services.artifact_cache import configured,internal,sha256_file
 from backend.app.services.restore_cache import MODEL_BINARIES,bootstrap_keys
+# Top-level on purpose: the sync image ships only modules imported at module level
+# (scripts/cicd/roles_release.py closure), so a function-level import here would be
+# missing from the image and crash the artifact-sync sidecar at start.
+from backend.app.core.logging_config import configure_logging
 
 
 logger = logging.getLogger(__name__)
@@ -167,7 +171,6 @@ def main():
     import signal
     import threading
     from backend.app.services.artifact_sync_control import exclusive,flush
-    from backend.app.core.logging_config import configure_logging
     # The sidecar has no API settings; read only the logging variables.
     configure_logging(os.environ.get('LOG_FORMAT', 'text'), os.environ.get('LOG_LEVEL', 'INFO'))
     stop = threading.Event()

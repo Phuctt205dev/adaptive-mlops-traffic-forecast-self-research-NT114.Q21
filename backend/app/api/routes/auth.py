@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from backend.app.api.dependencies import get_current_user
 from backend.app.core.config import get_settings
 from backend.app.core.rate_limit import check_rate_limit, client_ip
-from backend.app.core.security import create_access_token
+from backend.app.core.security import create_access_token, session_fingerprint
 from backend.app.db.models import User
 from backend.app.db.session import get_db
 from backend.app.schemas.user import (
@@ -51,7 +51,7 @@ def login(
     )
     user = user_service.authenticate_user(db, payload.email, payload.password)
     return TokenResponse(
-        access_token=create_access_token(user.id, user.role.value, user.token_version),
+        access_token=create_access_token(user.id, user.role.value, session_fingerprint(user)),
     )
 
 
@@ -84,5 +84,5 @@ def change_password(
         payload.new_password,
     )
     response = PasswordChangeResponse.model_validate(user)
-    response.access_token = create_access_token(user.id, user.role.value, user.token_version)
+    response.access_token = create_access_token(user.id, user.role.value, session_fingerprint(user))
     return response

@@ -103,10 +103,6 @@ def _lock_active_admins(db: Session) -> list[User]:
     )
 
 
-def _revoke_tokens(user: User) -> None:
-    user.token_version = (user.token_version or 0) + 1
-
-
 def update_user(
     db: Session,
     user_id: uuid.UUID,
@@ -150,9 +146,8 @@ def update_user(
             )
     else:
         user = get_user_or_404(db, user_id)
-    if any(getattr(user, field) != value for field, value in changes.items() if field in {"role", "is_active"}):
-        # A role or activation change ends the user's current sessions.
-        _revoke_tokens(user)
+    # A role or activation change ends the user's sessions by itself: both are part of
+    # security.session_fingerprint, which every access token carries.
     for field, value in changes.items():
         setattr(user, field, value)
     db.commit()
@@ -179,8 +174,8 @@ def change_password(
             "Current password is incorrect.",
             400,
         )
+    # The new salted hash changes security.session_fingerprint, revoking older tokens.
     user.password_hash = hash_password(new_password)
-    _revoke_tokens(user)
     db.commit()
     db.refresh(user)
     return user

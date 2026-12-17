@@ -23,3 +23,26 @@ export function rememberPage(user, page, storage) {
   }
   return next;
 }
+
+// Hash routes (#/models) make Back/Forward and shared links work without a server
+// route per page; nginx and GitHub Pages only ever serve index.html.
+export function pageFromHash(hash) {
+  const match = /^#\/?([a-z-]+)\/?$/i.exec(String(hash || "").trim());
+  if (!match) return null;
+  const id = match[1].toLowerCase();
+  return id === "profile" || pages.some(([page]) => page === id) ? id : null;
+}
+
+export function hashForPage(page) {
+  return `#/${page}`;
+}
+
+// The page to open on sign-in: a valid link wins, then the page remembered for this account.
+export function initialPage(user, hash, storage) {
+  const linked = pageFromHash(hash);
+  return linked ? pageForUser(linked, user) : rememberedPage(user, storage);
+}
+
+export function pageTitle(page) {
+  return page === "profile" ? "Profile" : pages.find(([id]) => id === page)?.[1] || "Dashboard";
+}

@@ -2,7 +2,7 @@ import React, { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 
 export default function AppDialog({ title, description, children, footer, onClose, busy = false,
-  size = "medium", tone = "default", initialFocusRef, role = "dialog" }) {
+  size = "medium", tone = "default", initialFocusRef, role = "dialog", eyebrow, className = "", as: Body = "div", onSubmit }) {
   const dialogRef = useRef(null);
   const headingRef = useRef(null);
   const backdropPress = useRef(false);
@@ -50,7 +50,7 @@ export default function AppDialog({ title, description, children, footer, onClos
   }
 
   return createPortal(
-    <dialog ref={dialogRef} className={`app-dialog app-dialog-${size} app-dialog-${tone}`}
+    <dialog ref={dialogRef} className={`app-dialog app-dialog-${size} app-dialog-${tone}${className ? ` ${className}` : ""}`}
       role={role} aria-modal="true" aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined} aria-busy={busy}
       onKeyDown={keepFocus}
@@ -59,7 +59,7 @@ export default function AppDialog({ title, description, children, footer, onClos
       onClick={(event) => { if (!busy && backdropPress.current && outside(event)) onClose(); backdropPress.current = false; }}>
       <header className="app-dialog-header">
         <div>
-          {tone === "danger" && <span className="app-dialog-eyebrow">Permanent action</span>}
+          {(eyebrow || tone === "danger") && <span className="app-dialog-eyebrow">{eyebrow || "Permanent action"}</span>}
           <h2 ref={headingRef} id={titleId} tabIndex={-1}>{title}</h2>
           {description && <p id={descriptionId}>{description}</p>}
         </div>
@@ -69,8 +69,18 @@ export default function AppDialog({ title, description, children, footer, onClos
           </svg>
         </button>
       </header>
-      <div className="app-dialog-body">{children}</div>
-      {footer && <footer className="app-dialog-footer">{footer}</footer>}
+      {Body === "form" ? (
+        // A form dialog: Enter submits, and the footer buttons belong to the form.
+        <form className="app-dialog-form" onSubmit={onSubmit} noValidate>
+          <div className="app-dialog-body">{children}</div>
+          {footer && <footer className="app-dialog-footer">{footer}</footer>}
+        </form>
+      ) : (
+        <>
+          <div className="app-dialog-body">{children}</div>
+          {footer && <footer className="app-dialog-footer">{footer}</footer>}
+        </>
+      )}
     </dialog>, document.body,
   );
 }

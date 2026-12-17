@@ -3,23 +3,16 @@
   "mode": "manual",
   "epoch": 20,
   "blocked": true,
-  "active": {
+  "active": null,
+  "failure": {
     "run_id": "50054450669",
     "attempt": 3,
     "commit": "ac9c50b462a289de2cdd095857ec6852e41c4029",
     "ci_number": 157,
     "mode": "manual",
-    "epoch": 20
-  },
-  "failure": {
-    "run_id": "50021605038",
-    "attempt": 1,
-    "commit": "5d7c371e055f6c246b61920a63301349461508a5",
-    "ci_number": 155,
-    "mode": "auto",
-    "epoch": 19,
+    "epoch": 20,
     "recovery_required": false,
-    "url": "https://github.com/Phuctt205dev/adaptive-mlops-traffic-forecast-self-research-NT114.Q21/actions/runs/50021605038"
+    "url": "https://github.com/Phuctt205dev/adaptive-mlops-traffic-forecast-self-research-NT114.Q21/actions/runs/50054450669"
   },
   "last_success": {
     "run_id": "49784944964",
@@ -30,5 +23,5 @@
     "epoch": 18
   },
   "last_control": 50062800417,
-  "updated_by": "delivery"
+  "updated_by": "delivery-result"
 }

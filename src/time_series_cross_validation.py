@@ -12,7 +12,7 @@ from src.shap_reporting import explain_saved_model, file_sha256, resolve_shap_co
 from src.feature_selection import (validate_selection, reusable_groups, rank_training_features,
                                   columns_for_groups, selection_summary, MODEL_KEYS, guard_quality_holdout)
 from src.training_progress import epoch_callbacks, report as report_progress, set_fold, start_fit
-from src.training_configuration import final_test_size
+from src.training_configuration import final_test_size, seed_global_generators
 
 from src.lstm_sequences import (
     DEFAULT_SEQUENCE_LENGTH,
@@ -996,6 +996,7 @@ def run_model_time_series_cross_validation(
             f"Model không hỗ trợ: {model_name}. "
             f"Chỉ dùng: {', '.join(SUPPORTED_MODELS)}."
         )
+    seed_global_generators(random_state)
 
     shap_config = (neural_shap_config(shap_config) if model_name in {"LSTM", "GRU"}
                    else resolve_shap_config(shap_config))

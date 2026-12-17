@@ -23,6 +23,7 @@ from src.shap_reporting import explain_saved_model, resolve_shap_config
 from src.feature_selection import (MODEL_KEYS, validate_selection, reusable_groups, rank_training_features,
                                   columns_for_groups, selection_summary, wrap_tree_model, guard_quality_holdout)
 from src.training_progress import report as report_progress, set_fold, start_fit
+from src.training_configuration import seed_global_generators
 
 # Trees keep all inputs on retrain. E6 (16/12/2026): the reduced trees barely changed
 # CV MAE on Glasgow and were refused on I-94 (9/9), while retraining took 2-3x longer.
@@ -269,6 +270,7 @@ def run_pipeline(
     Retraining workers should use model_role="candidate" and candidate output
     paths. Only the promotion step is allowed to replace the champion model.
     """
+    seed_global_generators(random_state)
     shap_config = resolve_shap_config(shap_config)
     selection_config = validate_selection(feature_selection)
     selecting = selection_config.get("enabled", False)

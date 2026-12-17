@@ -23,7 +23,7 @@ The overlay uses Docker Hub images:
 ## Important Files
 
 - `k8s/overlays/k3s/kustomization.yaml`
-- `k8s/overlays/k3s/secret.k3s.example.yaml`
+- `k8s/overlays/k3s/secrets.env.example` (copy to the git-ignored `secrets.env`; also used by `k3s-core`)
 - `k8s/overlays/k3s/patches/*.yaml`
 
 ## Render Manifests Locally

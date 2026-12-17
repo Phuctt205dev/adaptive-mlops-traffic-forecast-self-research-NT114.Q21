@@ -1,3 +1,5 @@
+# Single-host k3s demo. Render with --load-restrictor LoadRestrictionsNone.
+#   cp k8s/overlays/k3s/secrets.env.example k8s/overlays/k3s/secrets.env
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: traffic-mlops
@@ -5,18 +7,27 @@ namespace: traffic-mlops
 resources:
   - ../../base/namespace.yaml
   - ../../base/configmap.yaml
-  - secret.k3s.example.yaml
   - ../../base/postgres.yaml
   - ../../base/minio.yaml
   - ../../base/mlflow.yaml
   - ../../base/airflow.yaml
   - ../../base/traffic-api.yaml
+  - ../../base/backup.yaml
+  - ../../base/network-policy.yaml
+
+secretGenerator:
+  - name: traffic-secrets
+    namespace: traffic-mlops
+    type: Opaque
+    envs:
+      - secrets.env
 
 configMapGenerator:
   - name: airflow-dags
     namespace: traffic-mlops
     files:
       - traffic_region_training.py=../../base/airflow-dags/traffic_region_training.py
+      - traffic_region_drift_monitoring.py=../../base/airflow-dags/traffic_region_drift_monitoring.py
 
 generatorOptions:
   disableNameSuffixHash: true
@@ -27,7 +38,7 @@ images:
     newTag: v3
   - name: traffic-mlflow
     newName: docker.io/tannampham23/traffic-mlflow
-    newTag: v1
+    newTag: 3.14.0
   - name: apache/airflow
     newName: docker.io/tannampham23/traffic-airflow
     newTag: v1

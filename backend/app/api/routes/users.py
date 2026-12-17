@@ -33,6 +33,6 @@ def update_user(
     user_id: uuid.UUID,
     payload: UserUpdate,
     db: Session = Depends(get_db),
-    _admin: User = Depends(require_admin),
+    admin: User = Depends(require_admin),
 ):
-    return user_service.update_user(db, user_id, payload)
+    return user_service.update_user(db, user_id, payload, actor=admin)

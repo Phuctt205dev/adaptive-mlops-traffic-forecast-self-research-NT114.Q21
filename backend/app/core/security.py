@@ -55,12 +55,14 @@ def verify_password(password: str, password_hash: str) -> bool:
         return False
 
 
-def create_access_token(user_id: uuid.UUID, role: str) -> str:
+def create_access_token(user_id: uuid.UUID, role: str, token_version: int = 0) -> str:
     settings = get_settings()
     now = datetime.now(UTC)
     payload: dict[str, Any] = {
         "sub": str(user_id),
         "role": role,
+        # The user's token_version: raising it on the user row revokes this token.
+        "tv": int(token_version or 0),
         "iat": int(now.timestamp()),
         "exp": int(
             (now + timedelta(minutes=settings.access_token_expire_minutes)).timestamp()

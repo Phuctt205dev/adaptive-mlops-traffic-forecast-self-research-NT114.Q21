@@ -3,13 +3,14 @@ from sqlalchemy.orm import Session
 
 from backend.app.api.dependencies import get_current_user
 from backend.app.core.config import get_settings
-from backend.app.core.rate_limit import check_rate_limit
+from backend.app.core.rate_limit import check_rate_limit, client_ip
 from backend.app.core.security import create_access_token
 from backend.app.db.models import User
 from backend.app.db.session import get_db
 from backend.app.schemas.user import (
     LoginRequest,
     PasswordChangeRequest,
+    PasswordChangeResponse,
     ProfileUpdate,
     TokenResponse,
     UserCreate,
@@ -29,7 +30,7 @@ def register(
 ):
     settings = get_settings()
     check_rate_limit(
-        f"register:{request.client.host if request.client else 'unknown'}",
+        f"register:{client_ip(request)}",
         settings.auth_rate_limit_per_minute,
         60,
     )
@@ -44,13 +45,13 @@ def login(
 ):
     settings = get_settings()
     check_rate_limit(
-        f"login:{request.client.host if request.client else 'unknown'}",
+        f"login:{client_ip(request)}",
         settings.auth_rate_limit_per_minute,
         60,
     )
     user = user_service.authenticate_user(db, payload.email, payload.password)
     return TokenResponse(
-        access_token=create_access_token(user.id, user.role.value),
+        access_token=create_access_token(user.id, user.role.value, user.token_version),
     )
 
 
@@ -68,15 +69,20 @@ def update_me(
     return user_service.update_profile(db, current_user, payload.display_name)
 
 
-@router.patch("/password", response_model=UserRead)
+@router.patch("/password", response_model=PasswordChangeResponse)
 def change_password(
     payload: PasswordChangeRequest,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    return user_service.change_password(
+    # Changing the password signs out every other session (their tokens are revoked).
+    # The caller gets a fresh token so it can stay signed in.
+    user = user_service.change_password(
         db,
         current_user,
         payload.current_password,
         payload.new_password,
     )
+    response = PasswordChangeResponse.model_validate(user)
+    response.access_token = create_access_token(user.id, user.role.value, user.token_version)
+    return response

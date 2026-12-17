@@ -109,19 +109,50 @@ class AdminApiTests(UserCase):
 
     def test_api_returns_409_with_a_readable_reason_for_the_last_admin(self):
         only = self.make("only@example.com", UserRole.ADMIN)
-        response = self.client(only).patch(f"/api/v1/admin/users/{only.id}", json={"is_active": False})
+        # An acting admin who is not a stored account (e.g. a race with a deactivation):
+        # the last-admin rule still holds below the self-protection rule.
+        outsider = User(email="outsider@example.com", password_hash="x", role=UserRole.ADMIN)
+        outsider.id = __import__("uuid").uuid4()
+        response = self.client(outsider).patch(f"/api/v1/admin/users/{only.id}", json={"is_active": False})
         self.assertEqual(response.status_code, 409)
         error = response.json()["error"]
         self.assertEqual(error["code"], "last_admin_required")
         self.assertIn("administrator", error["message"])
         self.assertEqual(self.active_admins(), 1)
 
+    def test_the_last_admin_acting_on_themselves_gets_the_self_protection_reason(self):
+        only = self.make("only@example.com", UserRole.ADMIN)
+        response = self.client(only).patch(f"/api/v1/admin/users/{only.id}", json={"is_active": False})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["error"]["code"], "cannot_change_own_admin_access")
+        self.assertEqual(self.active_admins(), 1)
+
     def test_api_allows_the_change_once_another_admin_exists(self):
         first = self.make("first@example.com", UserRole.ADMIN)
-        self.make("second@example.com", UserRole.ADMIN)
-        response = self.client(first).patch(f"/api/v1/admin/users/{first.id}", json={"role": "user"})
+        second = self.make("second@example.com", UserRole.ADMIN)
+        response = self.client(second).patch(f"/api/v1/admin/users/{first.id}", json={"role": "user"})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["role"], "user")
+
+    def test_an_admin_cannot_demote_or_deactivate_themselves(self):
+        first = self.make("first@example.com", UserRole.ADMIN)
+        self.make("second@example.com", UserRole.ADMIN)
+        for change in ({"role": "user"}, {"is_active": False}, {"role": "user", "is_active": False}):
+            with self.subTest(change=change):
+                response = self.client(first).patch(f"/api/v1/admin/users/{first.id}", json=change)
+                self.assertEqual(response.status_code, 400)
+                error = response.json()["error"]
+                self.assertEqual(error["code"], "cannot_change_own_admin_access")
+                self.assertIn("another administrator", error["message"])
+        self.session.expire_all()
+        self.assertEqual(users.get_user_or_404(self.session, first.id).role, UserRole.ADMIN)
+        self.assertEqual(self.active_admins(), 2)
+
+    def test_an_admin_may_still_send_harmless_changes_about_themselves(self):
+        first = self.make("first@example.com", UserRole.ADMIN)
+        response = self.client(first).patch(f"/api/v1/admin/users/{first.id}",
+                                            json={"role": "admin", "is_active": True})
+        self.assertEqual(response.status_code, 200)
 
 
 class BootstrapPolicyTests(UserCase):

@@ -17,6 +17,7 @@ Nothing here touches MinIO, Airflow or the network.
 """
 from contextlib import ExitStack
 import json
+import threading
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
@@ -75,7 +76,9 @@ class StoreTestCase(unittest.TestCase):
             patcher.start()
             self.addCleanup(patcher.stop)
         prepared_data._known.clear()
+        prepared_data._recent.clear()
         self.addCleanup(prepared_data._known.clear)
+        self.addCleanup(prepared_data._recent.clear)
 
 
 class PreparedStatusTests(StoreTestCase):
@@ -92,6 +95,7 @@ class PreparedStatusTests(StoreTestCase):
         manifest = self.store.json("manifest.json")
         self.store.put_json("manifest.json", {**manifest, "fingerprint": "old"})
         prepared_data._known.clear()
+        prepared_data._recent.clear()
         self.assertEqual(prepared_data.status(URI, "sha"), "missing")
 
     def test_a_fresh_start_marker_from_any_pod_is_preparing(self):
@@ -110,6 +114,7 @@ class PreparedStatusTests(StoreTestCase):
         self.assertEqual(prepared_data.status(URI, "sha"), "failed")
         self.store.put_json("failed.json", {"fingerprint": "old", "dataset_sha256": "sha", "reason": "x"})
         prepared_data._known.clear()
+        prepared_data._recent.clear()
         self.assertEqual(prepared_data.status(URI, "sha"), "missing")
 
     def test_storage_that_does_not_answer_is_unknown_and_nothing_is_started(self):
@@ -161,11 +166,24 @@ class BackgroundPreparationTests(StoreTestCase):
         self.assertEqual([key for key in self.store.objects if key[1].startswith(PREFIX[1])], [])
 
     def test_the_worker_prepares_each_dataset_once_even_when_asked_twice(self):
-        with patch.object(prepared_data, "_prepare") as prepare:
+        # The mocked preparation waits until both requests were made; otherwise it could
+        # finish first, and a request after completion rightly prepares again.
+        release = threading.Event()
+        self.addCleanup(release.set)
+        with patch.object(prepared_data, "_prepare", side_effect=lambda *a: release.wait(5)) as prepare:
             self.assertTrue(prepared_data.submit(URI, "sha", b"csv"))
             self.assertFalse(prepared_data.submit(URI, "sha", b"csv"))
+            release.set()
             self.assertTrue(prepared_data.wait_idle(5))
         prepare.assert_called_once_with(URI, "sha", b"csv")
+
+    def test_a_request_after_completion_is_prepared_again(self):
+        with patch.object(prepared_data, "_prepare") as prepare:
+            self.assertTrue(prepared_data.submit(URI, "sha", b"csv"))
+            self.assertTrue(prepared_data.wait_idle(5))
+            self.assertTrue(prepared_data.submit(URI, "sha", b"csv"))
+            self.assertTrue(prepared_data.wait_idle(5))
+        self.assertEqual(prepare.call_count, 2)
 
     def test_while_queued_on_this_pod_the_status_is_preparing(self):
         with patch.object(prepared_data, "_prepare", side_effect=lambda *a: self.assertEqual(
@@ -204,9 +222,14 @@ class SaveReturnsQuicklyTests(unittest.TestCase):
                 for name in ("a.csv", "b.csv")]
         states = {"a.csv": "ready", "b.csv": "preparing"}
         with patch.object(route.dataset_service, "list_region_datasets", return_value=(rows, 2)), \
-                patch.object(prepared_data, "ensure", side_effect=lambda uri, sha: states[sha]):
+                patch.object(prepared_data, "status", side_effect=lambda uri, sha: states[sha]), \
+                patch.object(prepared_data, "submit") as submit, \
+                patch.object(prepared_data, "ensure") as ensure:
             result = route.list_region_datasets(uuid.uuid4(), page=1, page_size=20, db=Mock())
         self.assertEqual([item.prepared_status for item in result.items], ["ready", "preparing"])
+        # Listing is read-only: it never queues work (17/12/2026).
+        submit.assert_not_called()
+        ensure.assert_not_called()
 
 
 class OneRunPerRegionTests(unittest.TestCase):

@@ -207,7 +207,12 @@ def upload_region_dataset(
 
 
 def prepared_status(dataset: Dataset) -> str:
-    """Whether forecasts can read this dataset's prepared hours; starts them when nobody is."""
+    """Whether forecasts can read this dataset's prepared hours. Read-only and cached."""
+    return prepared_data.status(dataset.storage_uri, dataset.sha256)
+
+
+def ensure_prepared(dataset: Dataset) -> str:
+    """The prepared status, after queueing the preparation when nobody is preparing it."""
     return prepared_data.ensure(dataset.storage_uri, dataset.sha256)
 
 

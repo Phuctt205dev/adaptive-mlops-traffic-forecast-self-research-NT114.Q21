@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { api } from "../api.js";
+import { api, setStoredToken } from "../api.js";
 import AppDialog from "../AppDialog.jsx";
 
 export default function ChangePasswordModal({ onClose }) {
@@ -21,10 +21,12 @@ export default function ChangePasswordModal({ onClose }) {
     }
     setLoading(true);
     try {
-      await api.changePassword({
+      const result = await api.changePassword({
         current_password: currentPassword,
         new_password: newPassword,
       });
+      // The backend revokes every older token on a password change and returns a fresh one.
+      if (result?.access_token) setStoredToken(result.access_token);
       setMessageType("success");
       setMessage("Password updated.");
       setCurrentPassword("");

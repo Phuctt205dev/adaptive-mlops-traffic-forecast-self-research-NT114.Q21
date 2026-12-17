@@ -74,3 +74,25 @@ variable "ecr_repositories" {
     "traffic-mlops/traffic-web"
   ]
 }
+
+# ---------------------------------------------------------------------------
+# Opt-in hardening. Defaults keep the resources that already exist unchanged;
+# read docs/operations/terraform-hardening.md before switching either one.
+# ---------------------------------------------------------------------------
+
+variable "ecr_image_tag_mutability" {
+  description = "MUTABLE (default, current) or IMMUTABLE. IMMUTABLE rejects pushing an existing tag again; it is an in-place update, but scripts must then push unique tags (build_and_push_ecr.ps1 uses the git commit) and never -PushLatest."
+  type        = string
+  default     = "MUTABLE"
+
+  validation {
+    condition     = contains(["MUTABLE", "IMMUTABLE"], var.ecr_image_tag_mutability)
+    error_message = "ecr_image_tag_mutability must be MUTABLE or IMMUTABLE."
+  }
+}
+
+variable "enable_private_nodes" {
+  description = "Run the managed node group in private subnets behind one NAT gateway instead of public subnets. Changing it REPLACES the node group (pods are rescheduled, EBS volumes re-attach) and adds NAT gateway cost."
+  type        = bool
+  default     = false
+}

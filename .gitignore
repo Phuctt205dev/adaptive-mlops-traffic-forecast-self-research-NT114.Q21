@@ -40,6 +40,9 @@ mlruns/
 # Generated Kubernetes manifests
 k8s/rendered/
 
+# Kubernetes Secret inputs (secretGenerator); commit only secrets.env.example
+k8s/**/secrets.env
+
 # My notes
 Deployment_test_on_rke2/
 My-worklog/

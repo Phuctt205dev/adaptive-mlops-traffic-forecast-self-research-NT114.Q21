@@ -6,7 +6,12 @@ param(
 
     [string]$RepositoryPrefix = "traffic-mlops",
 
-    [string]$Tag = "v1",
+    # Immutable tag: defaults to the current commit. Never reuse a tag for new
+    # content (ECR repositories can enforce this with image_tag_mutability = IMMUTABLE).
+    [string]$Tag = "",
+
+    # Also move the mutable `latest` tag. Fails on IMMUTABLE repositories.
+    [switch]$PushLatest,
 
     [string]$FrontendApiBaseUrl = "https://api.example.com/api/v1",
 
@@ -14,6 +19,13 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+
+if (-not $Tag) {
+    $Tag = (git rev-parse --short=12 HEAD).Trim()
+    if ($LASTEXITCODE -ne 0 -or -not $Tag) { throw "Cannot read the git commit; pass -Tag explicitly." }
+    if (git status --porcelain) { Write-Warning "Working tree has uncommitted changes; tag $Tag will not match its commit exactly." }
+}
+if ($Tag -eq "latest") { throw "Use an immutable tag (for example the git commit), not latest." }
 
 $registry = "$AwsAccountId.dkr.ecr.$AwsRegion.amazonaws.com"
 $images = @(
@@ -61,15 +73,20 @@ foreach ($image in $images) {
         "build",
         "-f", $image.Dockerfile,
         "-t", $remoteImage,
-        "-t", $latestImage
+        "--label", "org.opencontainers.image.revision=$Tag"
     ) + $image.BuildArgs + @($image.Context)
 
     Write-Host "Building $($image.Name) -> $remoteImage"
     docker @buildArgs
+    if ($LASTEXITCODE -ne 0) { throw "docker build failed for $($image.Name)" }
 
     Write-Host "Pushing $remoteImage"
     docker push $remoteImage
-    docker push $latestImage
+    if ($LASTEXITCODE -ne 0) { throw "docker push failed for $remoteImage" }
+    if ($PushLatest) {
+        docker tag $remoteImage $latestImage
+        docker push $latestImage
+    }
 }
 
 Write-Host "Done. Image tag: $Tag"

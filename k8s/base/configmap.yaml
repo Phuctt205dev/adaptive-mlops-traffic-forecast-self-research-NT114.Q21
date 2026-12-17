@@ -4,6 +4,9 @@ metadata:
   name: traffic-config
   namespace: traffic-mlops
 data:
+  # development | test | production. Production overlays override this and the
+  # API then refuses to start with default or short secrets.
+  APP_ENV: development
   AWS_DEFAULT_REGION: us-east-1
   DATASET_BUCKET: traffic-datasets
   DATASET_MAX_UPLOAD_BYTES: "104857600"

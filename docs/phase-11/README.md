@@ -12,7 +12,7 @@ Resources included:
 
 - Namespace: `traffic-mlops`
 - ConfigMap: app config and PostgreSQL init script.
-- Secret example: local/demo credentials.
+- Secret: generated from the overlay's git-ignored `secrets.env`.
 - PostgreSQL StatefulSet + PVC.
 - MinIO StatefulSet + PVC + bucket init Job.
 - MLflow Deployment + Service.
@@ -21,28 +21,20 @@ Resources included:
 - React web Deployment + NodePort Service.
 - Optional Kubernetes smoke test Job.
 
-## Important Production Note
+## Secrets
 
-`k8s/base/secret.example.yaml` contains local demo values. Before production,
-replace every value or create the secret manually:
+No Secret is committed. Each overlay generates `traffic-secrets` with a
+kustomize `secretGenerator` from a git-ignored `secrets.env`:
 
 ```powershell
-kubectl -n traffic-mlops create secret generic traffic-secrets `
-  --from-literal=POSTGRES_PASSWORD="<strong-password>" `
-  --from-literal=DATABASE_URL="postgresql+psycopg://traffic:<strong-password>@postgres:5432/traffic_management" `
-  --from-literal=MLFLOW_BACKEND_STORE_URI="postgresql+psycopg2://traffic:<strong-password>@postgres:5432/mlflow" `
-  --from-literal=AIRFLOW_SQL_ALCHEMY_CONN="postgresql+psycopg2://traffic:<strong-password>@postgres:5432/airflow" `
-  --from-literal=MINIO_ROOT_USER="<minio-user>" `
-  --from-literal=MINIO_ROOT_PASSWORD="<minio-password>" `
-  --from-literal=AUTH_SECRET_KEY="<long-random-secret>" `
-  --from-literal=BOOTSTRAP_ADMIN_PASSWORD="<admin-password>" `
-  --from-literal=INTERNAL_TRAINING_TOKEN="<long-random-token>" `
-  --from-literal=AIRFLOW_SECRET_KEY="<long-random-airflow-secret>" `
-  --from-literal=AIRFLOW_ADMIN_PASSWORD="<airflow-password>"
+Copy-Item k8s/overlays/local/secrets.env.example k8s/overlays/local/secrets.env
+# replace every value in secrets.env (openssl rand -hex 32 for the keys/tokens)
 ```
 
-If you create the secret manually, remove `secret.example.yaml` from
-`k8s/base/kustomization.yaml` before applying.
+Alternatively create the Secret yourself (for example with External Secrets
+or Sealed Secrets) and apply `k8s/base` plus your own Secret; the workloads
+only need a Secret named `traffic-secrets` with the keys listed in
+`secrets.env.example`.
 
 ## Build Local Images
 
@@ -51,7 +43,7 @@ For Docker Desktop Kubernetes:
 ```powershell
 docker build -t traffic-api:local -f infra/backend/Dockerfile .
 docker build -t traffic-mlflow:local -f infra/mlflow/Dockerfile .
-docker build -t traffic-web:local ./frontend
+docker build -t traffic-web:local -f frontend/Dockerfile.prod ./frontend
 ```
 
 For Minikube:
@@ -59,13 +51,13 @@ For Minikube:
 ```powershell
 minikube image build -t traffic-api:local -f infra/backend/Dockerfile .
 minikube image build -t traffic-mlflow:local -f infra/mlflow/Dockerfile .
-minikube image build -t traffic-web:local ./frontend
+minikube image build -t traffic-web:local -f frontend/Dockerfile.prod ./frontend
 ```
 
 ## Deploy
 
 ```powershell
-kubectl apply -k k8s/base
+kubectl apply -k k8s/overlays/local
 ```
 
 Wait for core services:
@@ -107,7 +99,7 @@ Settings -> Kubernetes -> Enable Kubernetes
 Then restart Docker Desktop and retry:
 
 ```powershell
-kubectl apply -k k8s/base
+kubectl apply -k k8s/overlays/local
 ```
 
 `--validate=false` only skips schema validation. It will not fix a broken API

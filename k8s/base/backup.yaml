@@ -1,0 +1,230 @@
+# Backups. Restore procedure: docs/operations/backup-restore.md
+#
+# postgres-backup: daily custom-format pg_dump of each database (plus roles)
+# into the MinIO bucket `backups` under postgres/<UTC timestamp>/; dumps older
+# than BACKUP_RETENTION_DAYS are removed.
+#
+# minio-offsite-mirror: copies every MinIO bucket (including those dumps) to an
+# S3-compatible target outside the cluster. It is suspended until you create
+# the `traffic-backup-target` Secret and unsuspend it (see the document above):
+# a backup that lives on the same disk as the data does not survive that disk.
+#
+# Stand-alone file on purpose: clusters that are not rendered from these
+# overlays (deployment/rke2) can apply it directly with kubectl apply -f.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: postgres-backup
+  namespace: traffic-mlops
+spec:
+  schedule: "30 2 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 3600
+      ttlSecondsAfterFinished: 604800
+      template:
+        metadata:
+          labels:
+            app: postgres-backup
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 70
+            runAsGroup: 70
+            fsGroup: 70
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            - name: dump
+              image: postgres:16.13-alpine
+              env:
+                - name: PGHOST
+                  value: postgres
+                - name: PGUSER
+                  value: traffic
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: traffic-secrets
+                      key: POSTGRES_PASSWORD
+                - name: DATABASES
+                  value: traffic_management mlflow airflow
+              command:
+                - /bin/sh
+                - -ec
+                - |
+                  stamp=$(date -u +%Y%m%dT%H%M%SZ)
+                  mkdir -p "/backup/$stamp"
+                  pg_dumpall --globals-only --file "/backup/$stamp/globals.sql"
+                  for db in $DATABASES; do
+                    pg_dump --format=custom --dbname "$db" --file "/backup/$stamp/$db.dump"
+                    pg_restore --list "/backup/$stamp/$db.dump" > /dev/null
+                  done
+                  echo "$stamp" > /backup/STAMP
+                  ls -l "/backup/$stamp"
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 500m
+                  memory: 512Mi
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+                - name: tmp
+                  mountPath: /tmp
+          containers:
+            - name: upload
+              image: minio/mc:RELEASE.2025-04-16T18-13-26Z
+              env:
+                - name: HOME
+                  value: /tmp
+                - name: BACKUP_RETENTION_DAYS
+                  value: "7"
+                - name: MINIO_ROOT_USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: traffic-secrets
+                      key: MINIO_ROOT_USER
+                - name: MINIO_ROOT_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: traffic-secrets
+                      key: MINIO_ROOT_PASSWORD
+              command:
+                - /bin/sh
+                - -ec
+                - |
+                  stamp=$(cat /backup/STAMP)
+                  mc alias set local http://minio:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" > /dev/null
+                  mc mb --ignore-existing local/backups
+                  mc cp --recursive "/backup/$stamp/" "local/backups/postgres/$stamp/"
+                  mc rm --recursive --force --older-than "${BACKUP_RETENTION_DAYS}d" local/backups/postgres/ || true
+                  mc ls local/backups/postgres/
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  cpu: 500m
+                  memory: 256Mi
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: backup
+              emptyDir:
+                sizeLimit: 4Gi
+            - name: tmp
+              emptyDir:
+                sizeLimit: 64Mi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: minio-offsite-mirror
+  namespace: traffic-mlops
+spec:
+  # Enable after creating the traffic-backup-target Secret:
+  #   kubectl -n traffic-mlops patch cronjob minio-offsite-mirror -p '{"spec":{"suspend":false}}'
+  suspend: true
+  schedule: "30 3 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 21600
+      ttlSecondsAfterFinished: 604800
+      template:
+        metadata:
+          labels:
+            app: minio-offsite-mirror
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: mirror
+              image: minio/mc:RELEASE.2025-04-16T18-13-26Z
+              env:
+                - name: HOME
+                  value: /tmp
+                - name: BUCKETS
+                  value: traffic-datasets traffic-models mlflow-artifacts dvc-storage backups
+                - name: MINIO_ROOT_USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: traffic-secrets
+                      key: MINIO_ROOT_USER
+                - name: MINIO_ROOT_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: traffic-secrets
+                      key: MINIO_ROOT_PASSWORD
+              envFrom:
+                # BACKUP_S3_ENDPOINT, BACKUP_S3_ACCESS_KEY, BACKUP_S3_SECRET_KEY, BACKUP_S3_BUCKET
+                - secretRef:
+                    name: traffic-backup-target
+              # No --remove: an object deleted by mistake in the cluster stays
+              # in the off-site copy. Prune the target with its own lifecycle rule.
+              command:
+                - /bin/sh
+                - -ec
+                - |
+                  mc alias set local http://minio:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" > /dev/null
+                  mc alias set offsite "$BACKUP_S3_ENDPOINT" "$BACKUP_S3_ACCESS_KEY" "$BACKUP_S3_SECRET_KEY" > /dev/null
+                  for bucket in $BUCKETS; do
+                    if mc ls "local/$bucket" > /dev/null 2>&1; then
+                      mc mirror --overwrite --preserve "local/$bucket" "offsite/$BACKUP_S3_BUCKET/$bucket"
+                    fi
+                  done
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: "1"
+                  memory: 512Mi
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: tmp
+              emptyDir:
+                sizeLimit: 1Gi

@@ -2,22 +2,27 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: traffic-mlops
 
+# No Secret lives here. Every overlay generates `traffic-secrets` from its own
+# git-ignored secrets.env (template: secrets.env.example in that overlay).
 resources:
   - namespace.yaml
   - configmap.yaml
-  - secret.example.yaml
   - postgres.yaml
   - minio.yaml
   - mlflow.yaml
   - airflow.yaml
   - traffic-api.yaml
   - traffic-web.yaml
+  - backup.yaml
+  - network-policy.yaml
 
+# airflow-dags/ mirrors airflow/dags/ (the source of truth); see its README.
 configMapGenerator:
   - name: airflow-dags
     namespace: traffic-mlops
     files:
       - traffic_region_training.py=airflow-dags/traffic_region_training.py
+      - traffic_region_drift_monitoring.py=airflow-dags/traffic_region_drift_monitoring.py
 
 generatorOptions:
   disableNameSuffixHash: true

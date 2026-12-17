@@ -262,7 +262,20 @@
                 "name": "region-cleanup-airflow-logs"
               }
             ],
-            "workingDir": "/app"
+            "workingDir": "/app",
+            "securityContext": {
+              "allowPrivilegeEscalation": false,
+              "privileged": false,
+              "capabilities": {
+                "drop": [
+                  "ALL"
+                ],
+                "add": [
+                  "DAC_OVERRIDE",
+                  "FOWNER"
+                ]
+              }
+            }
           }
         ],
         "initContainers": [
@@ -291,6 +304,15 @@
                 "cpu": "100m",
                 "memory": "128Mi"
               }
+            },
+            "securityContext": {
+              "allowPrivilegeEscalation": false,
+              "privileged": false,
+              "capabilities": {
+                "drop": [
+                  "ALL"
+                ]
+              }
             }
           }
         ],
@@ -318,7 +340,12 @@
               "claimName": "airflow-logs"
             }
           }
-        ]
+        ],
+        "securityContext": {
+          "seccompProfile": {
+            "type": "RuntimeDefault"
+          }
+        }
       }
     }
   }

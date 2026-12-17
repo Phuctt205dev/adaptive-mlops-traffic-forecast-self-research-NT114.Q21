@@ -11,6 +11,8 @@ spec:
       port: 5432
       targetPort: 5432
 ---
+# One PostgreSQL instance holds three databases: traffic_management (API),
+# mlflow and airflow. postgres-backup (backup.yaml) dumps each of them daily.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -39,9 +41,21 @@ spec:
       labels:
         app: postgres
     spec:
+      automountServiceAccountToken: false
+      # uid/gid 70 is the `postgres` user of the official *alpine* image (999
+      # is the Debian variant). The entrypoint already chowned existing data
+      # directories to 70 when it ran as root, so no migration step is needed.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 70
+        runAsGroup: 70
+        fsGroup: 70
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: postgres
-          image: postgres:16-alpine
+          image: postgres:16.13-alpine
           ports:
             - containerPort: 5432
           env:
@@ -54,11 +68,28 @@ spec:
                 secretKeyRef:
                   name: traffic-secrets
                   key: POSTGRES_PASSWORD
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql/data
             - name: init
               mountPath: /docker-entrypoint-initdb.d
+            # Unix socket and temporary files; the root filesystem is read-only.
+            - name: run
+              mountPath: /var/run/postgresql
+            - name: tmp
+              mountPath: /tmp
           readinessProbe:
             exec:
               command: ["pg_isready", "-U", "traffic", "-d", "postgres"]
@@ -69,6 +100,7 @@ spec:
               command: ["pg_isready", "-U", "traffic", "-d", "postgres"]
             initialDelaySeconds: 30
             periodSeconds: 10
+            timeoutSeconds: 5
       volumes:
         - name: data
           persistentVolumeClaim:
@@ -77,3 +109,10 @@ spec:
           configMap:
             name: postgres-init
             defaultMode: 0755
+        - name: run
+          emptyDir:
+            medium: Memory
+            sizeLimit: 16Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi

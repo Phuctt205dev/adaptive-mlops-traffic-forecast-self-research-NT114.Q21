@@ -1,7 +1,14 @@
+"""Legacy single-API training DAG (docker-compose, k3s, EKS overlays).
+
+Canonical copy: airflow/dags/. k8s/base/airflow-dags/ holds a byte-identical
+copy for the kustomize configMapGenerator (tests/test_deployment_hardening.py
+fails if they drift). Production RKE2 does not use this file: its CD installs
+deployment/rke2/runtime/traffic_region_training_cloud.py instead.
+"""
 from __future__ import annotations
 
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import requests
 from airflow.exceptions import AirflowSkipException
@@ -11,6 +18,9 @@ from airflow.utils.trigger_rule import TriggerRule
 
 
 DAG_ID = "traffic_region_training"
+# A training call blocks until the API finishes the fit; never wait forever.
+CONNECT_TIMEOUT_SECONDS = 10
+TRAINING_TIMEOUT_SECONDS = int(os.getenv("TRAINING_REQUEST_TIMEOUT_SECONDS", "14400"))
 
 
 def validate_conf(**context):
@@ -46,7 +56,7 @@ def _post_internal_training(path):
     response = requests.post(
         f"{api_url}/api/v1/internal{path}",
         headers={"X-Internal-Token": token},
-        timeout=None,
+        timeout=(CONNECT_TIMEOUT_SECONDS, TRAINING_TIMEOUT_SECONDS),
     )
     try:
         response.raise_for_status()
@@ -91,6 +101,7 @@ with DAG(
     catchup=False,
     max_active_runs=1,
     tags=["traffic", "mlops", "training"],
+    default_args={"execution_timeout": timedelta(seconds=TRAINING_TIMEOUT_SECONDS + 300)},
 ) as dag:
     validate_training_conf = PythonOperator(
         task_id="validate_training_conf",

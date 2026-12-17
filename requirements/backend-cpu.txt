@@ -1,0 +1,16 @@
+# CPU-only runtime of the single-process API and drift worker images
+# (infra/backend/Dockerfile and the root Dockerfile used by docker-compose and
+# the EKS overlay). Same packages as backend.txt, but:
+#   - every version comes from roles/constraints.txt (the production image), and
+#   - tensorflow-cpu / xgboost-cpu replace the CUDA builds (no nvidia-* wheels).
+# backend.txt stays unchanged: its hash is part of deployment/rke2/baseline.json.
+-c roles/constraints.txt
+-r roles/db.txt
+-r roles/web.txt
+-r roles/tree.txt
+-r roles/neural.txt
+uvicorn[standard]==0.49.0
+alembic==1.18.4
+shap==0.50.0
+mlflow==3.14.0
+matplotlib==3.11.0

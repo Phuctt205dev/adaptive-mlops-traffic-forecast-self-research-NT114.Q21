@@ -1,3 +1,6 @@
+# Local development stack (APP_ENV=development). Defaults below are for a
+# laptop only; production uses Kubernetes Secrets (k8s/overlays/*/secrets.env).
+
 x-airflow-common: &airflow-common
   image: apache/airflow:2.10.5-python3.11
   environment: &airflow-common-environment
@@ -27,7 +30,7 @@ x-airflow-common: &airflow-common
 
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:16.13-alpine
     environment:
       POSTGRES_USER: traffic
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-traffic_dev_password}
@@ -82,25 +85,18 @@ services:
         mc mb --ignore-existing local/traffic-models
         mc mb --ignore-existing local/mlflow-artifacts
         mc mb --ignore-existing local/dvc-storage
+        mc mb --ignore-existing local/backups
     restart: "no"
 
   mlflow:
+    # mlflow 3.14.0; the image entrypoint (infra/mlflow/start.sh) migrates an
+    # existing tracking schema with `mlflow db upgrade` before serving.
     build:
       context: .
       dockerfile: infra/mlflow/Dockerfile
-    command:
-      - mlflow
-      - server
-      - --host
-      - 0.0.0.0
-      - --port
-      - "5000"
-      - --backend-store-uri
-      - postgresql+psycopg2://traffic:${POSTGRES_PASSWORD:-traffic_dev_password}@postgres:5432/mlflow
-      - --serve-artifacts
-      - --artifacts-destination
-      - s3://mlflow-artifacts
     environment:
+      MLFLOW_BACKEND_STORE_URI: postgresql+psycopg2://traffic:${POSTGRES_PASSWORD:-traffic_dev_password}@postgres:5432/mlflow
+      MLFLOW_ARTIFACTS_DESTINATION: s3://mlflow-artifacts
       MLFLOW_S3_ENDPOINT_URL: http://minio:9000
       AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minioadmin}
       AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin123}
@@ -121,6 +117,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 20
+      start_period: 60s
     restart: unless-stopped
 
   airflow-init:
@@ -172,15 +169,31 @@ services:
       timeout: 10s
       retries: 10
 
+  # One-shot schema migration; the API starts only after it succeeded.
+  traffic-api-migrate:
+    build:
+      context: .
+      dockerfile: infra/backend/Dockerfile
+    image: traffic-api:local
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://traffic:${POSTGRES_PASSWORD:-traffic_dev_password}@postgres:5432/traffic_management
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
   traffic-api:
     build:
       context: .
       dockerfile: infra/backend/Dockerfile
-    command:
-      - /bin/sh
-      - -c
-      - alembic upgrade head && uvicorn app:app --host 0.0.0.0 --port 8000
+    image: traffic-api:local
+    # The image runs as uid 10001; on Linux run as your own uid so the
+    # bind-mounted ./models, ./results, ... stay writable (APP_UID=$(id -u)).
+    user: "${APP_UID:-1000}:${APP_GID:-1000}"
+    command: ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
     environment:
+      APP_ENV: development
       PYTHONUNBUFFERED: "1"
       DATABASE_URL: postgresql+psycopg://traffic:${POSTGRES_PASSWORD:-traffic_dev_password}@postgres:5432/traffic_management
       MLFLOW_TRACKING_URI: http://mlflow:5000
@@ -208,8 +221,8 @@ services:
     ports:
       - "${API_PORT:-8000}:8000"
     depends_on:
-      postgres:
-        condition: service_healthy
+      traffic-api-migrate:
+        condition: service_completed_successfully
       minio-init:
         condition: service_completed_successfully
       mlflow:
@@ -251,8 +264,10 @@ services:
   traffic-drift-worker:
     profiles: ["training"]
     build: .
+    user: "${APP_UID:-1000}:${APP_GID:-1000}"
     command: python -u retrain_job.py
     environment:
+      APP_ENV: development
       PYTHONUNBUFFERED: "1"
       DATABASE_URL: postgresql+psycopg://traffic:${POSTGRES_PASSWORD:-traffic_dev_password}@postgres:5432/traffic_management
       MLFLOW_TRACKING_URI: http://mlflow:5000

@@ -1,15 +1,48 @@
-.venv
-__pycache__
-*.pyc
+# Build context of the root Dockerfile, infra/backend/Dockerfile,
+# infra/mlflow/Dockerfile and infra/airflow/Dockerfile (all use context ".").
+# Only application code, alembic, requirements, scripts and the DAGs are needed.
+
+# VCS, tooling, local environments and caches
 .git
 .github
+.claude
 .vscode
-frontend/node_modules
-frontend/dist
+.idea
+.venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/node_modules
+
+# Secrets never enter an image
+.env
+.env.*
+**/.env
+**/.env.*
+**/secrets.env
+**/*.pem
+**/*.key
+**/*.tfvars
+**/*.tfstate*
+**/.terraform
+
+# Not needed at runtime (the API only serves docs/index.html)
+tests
+frontend
+k8s
+experiments
+docs
+!docs/index.html
+cluster-performance-check
+Deployment_test_on_rke2
+My-worklog
+Progress_Report
+Proposal
+
+# Data and generated artifacts are mounted at runtime
 data
 models
 mlruns
 results
 monitoring
 data_versions
-experiments

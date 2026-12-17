@@ -158,13 +158,69 @@ jobs:
             requirements/roles/constraints.txt
       - name: Install test dependencies
         run: python -m pip install -c requirements/roles/constraints.txt -r requirements/ci.txt
+      # Static checks run in their own virtualenv so their dependencies never
+      # mix with the pinned application set.
+      - name: Install lint and audit tools
+        run: |
+          python -m venv "$RUNNER_TEMP/tools"
+          "$RUNNER_TEMP/tools/bin/pip" install --disable-pip-version-check ruff==0.12.4 pip-audit==2.9.0
+      # Conservative rule set (syntax errors, invalid comparisons, misplaced
+      # statements, undefined names in __all__). Blocking; widen gradually.
+      - name: Lint Python sources
+        run: >-
+          "$RUNNER_TEMP/tools/bin/ruff" check --no-cache --output-format=github
+          --select E9,F63,F7,F82 --target-version py311
+          --extend-exclude frontend,experiments,docs .
+      # Not blocking: constraints.txt mirrors the inspected production image and
+      # changes only with a reviewed base-image upgrade (deployment/rke2/role-baseline.json),
+      # so a new advisory must not block unrelated releases. Findings are listed in the summary.
+      - name: Audit pinned Python dependencies (advisory)
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          "$RUNNER_TEMP/tools/bin/pip-audit" -r requirements/roles/constraints.txt --no-deps --disable-pip \
+            --progress-spinner off --format markdown | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Render Kubernetes overlays with template secrets
+        run: |
+          mkdir -p "$RUNNER_TEMP/k8s"
+          for overlay in local eks k3s; do
+            cp "k8s/overlays/$overlay/secrets.env.example" "k8s/overlays/$overlay/secrets.env"
+          done
+          kubectl kustomize k8s/overlays/local > "$RUNNER_TEMP/k8s/local.yaml"
+          kubectl kustomize k8s/overlays/eks > "$RUNNER_TEMP/k8s/eks.yaml"
+          for overlay in k3s k3s-core k3s-airflow; do
+            kubectl kustomize --load-restrictor LoadRestrictionsNone "k8s/overlays/$overlay" > "$RUNNER_TEMP/k8s/$overlay.yaml"
+          done
+          rm -f k8s/overlays/*/secrets.env
+      # Committed credentials block the run; misconfiguration findings on the
+      # rendered manifests, Dockerfiles and Terraform are advisory.
+      - name: Scan for committed secrets (Trivy)
+        run: |
+          docker run --rm -v "$PWD:/src:ro" "$TRIVY_IMAGE" fs --scanners secret --exit-code 1 \
+            --skip-dirs /src/.git --skip-dirs /src/frontend/node_modules /src
+        env:
+          TRIVY_IMAGE: aquasec/trivy:0.65.0@sha256:a22415a38938a56c379387a8163fcb0ce38b10ace73e593475d3658d578b2436
+      - name: Scan rendered manifests, Dockerfiles and Terraform (Trivy, advisory)
+        continue-on-error: true
+        run: |
+          docker run --rm -v "$RUNNER_TEMP/k8s:/k8s:ro" "$TRIVY_IMAGE" config --severity HIGH,CRITICAL /k8s
+          docker run --rm -v "$PWD:/src:ro" "$TRIVY_IMAGE" config --severity HIGH,CRITICAL \
+            --skip-dirs /src/k8s --skip-dirs /src/frontend/node_modules --skip-dirs /src/.git /src
+        env:
+          TRIVY_IMAGE: aquasec/trivy:0.65.0@sha256:a22415a38938a56c379387a8163fcb0ce38b10ace73e593475d3658d578b2436
       - name: Backend, ML and delivery regression tests
         run: python -B -m unittest discover -s tests -v
+      # On default-branch pushes and manual runs the prepare job already runs
+      # these three checks (and publishes their outputs); they run here only
+      # where prepare does not: pull requests and other branches.
       - name: Build and verify release from tracked sources
+        if: ${{ !(github.event_name != 'pull_request' && needs.scope.outputs.backend == 'true' && (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || github.event_name == 'workflow_dispatch')) }}
         run: python -B scripts/cicd/release.py Build --roles --directory release --commit "$GITHUB_SHA"
       - name: Read reviewed component matrices from the checked source
+        if: ${{ !(github.event_name != 'pull_request' && needs.scope.outputs.backend == 'true' && (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || github.event_name == 'workflow_dispatch')) }}
         run: python -B scripts/cicd/components.py --directory release
       - name: Produce offline model compatibility fixtures
+        if: ${{ !(github.event_name != 'pull_request' && needs.scope.outputs.backend == 'true' && (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || github.event_name == 'workflow_dispatch')) }}
         run: python -B scripts/cicd/role_checks.py fixtures --directory fixtures
 
   image:
@@ -256,6 +312,15 @@ jobs:
             -e OMP_NUM_THREADS=1 -e TF_NUM_INTEROP_THREADS=1 -e TF_NUM_INTRAOP_THREADS=1 \
             -v "$PWD/scripts/cicd/role_checks.py:/check.py:ro" -v "$PWD/fixtures:/fixtures:ro" \
             "$IMAGE" python -B /check.py check --directory /fixtures
+      # Advisory: fixable CRITICAL OS/library vulnerabilities of the role image.
+      - name: Scan role image (Trivy, advisory)
+        continue-on-error: true
+        env:
+          IMAGE: ${{ steps.metadata.outputs.ref }}
+          TRIVY_IMAGE: aquasec/trivy:0.65.0@sha256:a22415a38938a56c379387a8163fcb0ce38b10ace73e593475d3658d578b2436
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY_IMAGE" image \
+            --severity CRITICAL --ignore-unfixed --scanners vuln --timeout 15m "$IMAGE"
       - name: Hold publication until the regression tests have passed
         env:
           GH_TOKEN: ${{ github.token }}

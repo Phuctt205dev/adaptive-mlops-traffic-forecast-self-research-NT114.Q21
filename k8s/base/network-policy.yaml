@@ -1,0 +1,43 @@
+# PostgreSQL and MinIO hold every credential-protected state of the platform.
+# Only pods of this namespace may open their ports (API, workers, MLflow,
+# Airflow, init/backup Jobs and local-training Jobs all run here). Kubelet
+# probes and `kubectl port-forward` are unaffected. Needs a CNI that enforces
+# NetworkPolicy (k3s built-in controller, Calico/Canal on RKE2, VPC CNI with
+# network policy enabled on EKS); elsewhere these objects are ignored.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres-namespace-only
+  namespace: traffic-mlops
+spec:
+  podSelector:
+    matchLabels:
+      app: postgres
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector: {}
+      ports:
+        - protocol: TCP
+          port: 5432
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: minio-namespace-only
+  namespace: traffic-mlops
+spec:
+  podSelector:
+    matchLabels:
+      app: minio
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector: {}
+      ports:
+        - protocol: TCP
+          port: 9000
+        - protocol: TCP
+          port: 9001

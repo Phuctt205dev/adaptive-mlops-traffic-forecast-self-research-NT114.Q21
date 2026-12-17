@@ -1,3 +1,10 @@
+# AWS EKS (production). Render with scripts/deploy/render_eks_manifests.ps1,
+# which substitutes the ECR registry and the immutable image tag (the git
+# commit pushed by scripts/deploy/build_and_push_ecr.ps1).
+#
+#   cp k8s/overlays/eks/secrets.env.example k8s/overlays/eks/secrets.env
+#   # put strong values in secrets.env (APP_ENV=production refuses defaults)
+#   kubectl kustomize k8s/overlays/eks
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: traffic-mlops
@@ -5,23 +12,32 @@ namespace: traffic-mlops
 resources:
   - ../../base
   - ingress-api.yaml
+  - traffic-web-scaling.yaml
+
+secretGenerator:
+  - name: traffic-secrets
+    namespace: traffic-mlops
+    type: Opaque
+    envs:
+      - secrets.env
+    options:
+      disableNameSuffixHash: true
 
 images:
   - name: traffic-api
     newName: 000000000000.dkr.ecr.ap-southeast-1.amazonaws.com/traffic-mlops/traffic-api
-    newTag: v1
+    newTag: git-sha
   - name: apache/airflow
     newName: 000000000000.dkr.ecr.ap-southeast-1.amazonaws.com/traffic-mlops/traffic-airflow
-    newTag: v1
+    newTag: git-sha
   - name: traffic-web
     newName: 000000000000.dkr.ecr.ap-southeast-1.amazonaws.com/traffic-mlops/traffic-web
-    newTag: v1
+    newTag: git-sha
   - name: traffic-mlflow
     newName: 000000000000.dkr.ecr.ap-southeast-1.amazonaws.com/traffic-mlops/traffic-mlflow
-    newTag: v1
+    newTag: git-sha
 
 patches:
-  - path: secret.eks.example.yaml
   - path: patches/configmap.eks.yaml
   - path: patches/storageclass.yaml
   - path: patches/services-clusterip.yaml
@@ -31,29 +47,3 @@ patches:
   - path: patches/mlflow.eks.yaml
   - path: patches/postgres.eks.yaml
   - path: patches/minio.eks.yaml
-  - target:
-      version: v1
-      kind: Service
-      name: traffic-web
-      namespace: traffic-mlops
-    patch: |-
-      - op: replace
-        path: /spec/ports
-        value:
-          - name: http
-            port: 80
-            targetPort: 80
-      - op: replace
-        path: /spec/type
-        value: ClusterIP
-  - target:
-      group: apps
-      version: v1
-      kind: Deployment
-      name: traffic-web
-      namespace: traffic-mlops
-    patch: |-
-      - op: replace
-        path: /spec/template/spec/containers/0/ports
-        value:
-          - containerPort: 80

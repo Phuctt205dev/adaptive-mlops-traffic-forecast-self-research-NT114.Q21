@@ -23,6 +23,11 @@ output "public_subnet_ids" {
   value       = values(aws_subnet.public)[*].id
 }
 
+output "private_subnet_ids" {
+  description = "Private subnet IDs of the worker nodes (empty unless enable_private_nodes = true)."
+  value       = values(aws_subnet.private)[*].id
+}
+
 output "load_balancer_controller_role_arn" {
   description = "IAM role ARN used by the AWS Load Balancer Controller service account."
   value       = aws_iam_role.load_balancer_controller.arn

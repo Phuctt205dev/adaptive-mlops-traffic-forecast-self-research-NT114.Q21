@@ -18,6 +18,9 @@ metadata:
   namespace: traffic-mlops
 spec:
   replicas: 1
+  # Only one server may run `mlflow db upgrade` against the tracking schema.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: mlflow
@@ -26,30 +29,29 @@ spec:
       labels:
         app: mlflow
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 0
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: mlflow
+          # Built from infra/mlflow/Dockerfile (mlflow 3.14.0). Its entrypoint
+          # (infra/mlflow/start.sh) runs `mlflow db upgrade` on an existing
+          # tracking schema and then starts `mlflow server`.
           image: traffic-mlflow:local
           imagePullPolicy: IfNotPresent
-          command:
-            - mlflow
-            - server
-            - --host
-            - 0.0.0.0
-            - --port
-            - "5000"
-            - --backend-store-uri
-            - $(MLFLOW_BACKEND_STORE_URI)
-            - --serve-artifacts
-            - --artifacts-destination
-            - s3://mlflow-artifacts
           ports:
             - containerPort: 5000
           env:
-            - name: POSTGRES_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: traffic-secrets
-                  key: POSTGRES_PASSWORD
+            - name: HOME
+              value: /tmp
+            - name: MLFLOW_WORKERS
+              value: "2"
+            - name: MLFLOW_ARTIFACTS_DESTINATION
+              value: s3://mlflow-artifacts
             - name: MLFLOW_BACKEND_STORE_URI
               valueFrom:
                 secretKeyRef:
@@ -72,15 +74,41 @@ spec:
                 configMapKeyRef:
                   name: traffic-config
                   key: AWS_DEFAULT_REGION
+          # Verified: mlflow 3.14 serves with a read-only root and /tmp as emptyDir.
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 384Mi
+            limits:
+              cpu: "1"
+              memory: 1536Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          # The schema migration runs before the port opens; allow it time.
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            periodSeconds: 10
+            failureThreshold: 60
           readinessProbe:
             httpGet:
               path: /health
               port: 5000
-            initialDelaySeconds: 20
             periodSeconds: 10
           livenessProbe:
             httpGet:
               path: /health
               port: 5000
-            initialDelaySeconds: 60
             periodSeconds: 20
+            timeoutSeconds: 5
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 1Gi

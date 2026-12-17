@@ -5,13 +5,35 @@ metadata:
   namespace: traffic-mlops
 spec:
   template:
+    metadata:
+      labels:
+        app: traffic-smoke-test
     spec:
       restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: smoke-test
           image: traffic-api:local
           imagePullPolicy: IfNotPresent
           command: ["python", "scripts/ops/smoke_test.py"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
           env:
             - name: SMOKE_API_BASE_URL
               value: http://traffic-api:8000/api/v1

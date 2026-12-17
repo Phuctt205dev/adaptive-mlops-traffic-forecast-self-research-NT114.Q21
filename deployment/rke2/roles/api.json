@@ -74,6 +74,10 @@
             ],
             "env": [
               {
+                "name": "APP_ENV",
+                "value": "production"
+              },
+              {
                 "name": "TRAINING_CONTROL_ENABLED",
                 "value": "true"
               },
@@ -254,6 +258,15 @@
                   ]
                 }
               }
+            },
+            "securityContext": {
+              "allowPrivilegeEscalation": false,
+              "privileged": false,
+              "capabilities": {
+                "drop": [
+                  "ALL"
+                ]
+              }
             }
           }
         ],
@@ -284,7 +297,16 @@
               }
             },
             "terminationMessagePath": "/dev/termination-log",
-            "terminationMessagePolicy": "File"
+            "terminationMessagePolicy": "File",
+            "securityContext": {
+              "allowPrivilegeEscalation": false,
+              "privileged": false,
+              "capabilities": {
+                "drop": [
+                  "ALL"
+                ]
+              }
+            }
           },
           {
             "command": [
@@ -312,7 +334,16 @@
               }
             },
             "terminationMessagePath": "/dev/termination-log",
-            "terminationMessagePolicy": "File"
+            "terminationMessagePolicy": "File",
+            "securityContext": {
+              "allowPrivilegeEscalation": false,
+              "privileged": false,
+              "capabilities": {
+                "drop": [
+                  "ALL"
+                ]
+              }
+            }
           },
           {
             "command": [
@@ -340,7 +371,16 @@
               }
             },
             "terminationMessagePath": "/dev/termination-log",
-            "terminationMessagePolicy": "File"
+            "terminationMessagePolicy": "File",
+            "securityContext": {
+              "allowPrivilegeEscalation": false,
+              "privileged": false,
+              "capabilities": {
+                "drop": [
+                  "ALL"
+                ]
+              }
+            }
           },
           {
             "name": "restore-cache",
@@ -403,6 +443,15 @@
                 "cpu": "500m",
                 "memory": "256Mi",
                 "ephemeral-storage": "7Gi"
+              }
+            },
+            "securityContext": {
+              "allowPrivilegeEscalation": false,
+              "privileged": false,
+              "capabilities": {
+                "drop": [
+                  "ALL"
+                ]
               }
             }
           },
@@ -469,7 +518,16 @@
                 "name": "artifact-cache"
               }
             ],
-            "restartPolicy": "Always"
+            "restartPolicy": "Always",
+            "securityContext": {
+              "allowPrivilegeEscalation": false,
+              "privileged": false,
+              "capabilities": {
+                "drop": [
+                  "ALL"
+                ]
+              }
+            }
           }
         ],
         "terminationGracePeriodSeconds": 900,
@@ -481,7 +539,12 @@
             "name": "artifact-cache"
           }
         ],
-        "automountServiceAccountToken": false
+        "automountServiceAccountToken": false,
+        "securityContext": {
+          "seccompProfile": {
+            "type": "RuntimeDefault"
+          }
+        }
       }
     }
   }

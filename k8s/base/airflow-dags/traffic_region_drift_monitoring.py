@@ -1,7 +1,12 @@
+"""Daily feature-drift check through the API's internal drift endpoints.
+
+Canonical copy: airflow/dags/. k8s/base/airflow-dags/ holds a byte-identical
+copy for the kustomize configMapGenerator.
+"""
 from __future__ import annotations
 
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import requests
 from airflow import DAG
@@ -9,6 +14,8 @@ from airflow.operators.python import PythonOperator
 
 
 DAG_ID = "traffic_region_drift_monitoring"
+CONNECT_TIMEOUT_SECONDS = 10
+DRIFT_TIMEOUT_SECONDS = int(os.getenv("DRIFT_REQUEST_TIMEOUT_SECONDS", "1800"))
 
 
 def _parse_bool(value, default=False):
@@ -54,7 +61,7 @@ def check_feature_drift(**context):
         f"{api_url}{path}",
         params=params,
         headers={"X-Internal-Token": token},
-        timeout=None,
+        timeout=(CONNECT_TIMEOUT_SECONDS, DRIFT_TIMEOUT_SECONDS),
     )
     try:
         response.raise_for_status()
@@ -73,6 +80,7 @@ with DAG(
     catchup=False,
     max_active_runs=1,
     tags=["traffic", "mlops", "drift"],
+    default_args={"execution_timeout": timedelta(seconds=DRIFT_TIMEOUT_SECONDS + 300)},
 ) as dag:
     validate_drift_conf = PythonOperator(
         task_id="validate_drift_conf",

@@ -66,6 +66,50 @@ class WholeFillingTests(unittest.TestCase):
             pd.testing.assert_frame_equal(got, wanted, check_exact=True)
 
 
+class BatchedFillingAndBacktestTests(unittest.TestCase):
+    """Array lookups, batched writes and the cached backtest give the same output
+    as the reference, including the quality report's imputation backtest. The
+    long-gap fallbacks are compared estimate by estimate in LongGapEstimateTests
+    (the reference needs minutes to fill a 72-day gap as a whole frame)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.frame = gapped_frame(150, WholeFillingTests.GAPS)
+        # The reference is slow: run it once for every comparison below.
+        cls.expected = old.prepare_hourly_time_series(cls.frame)
+        cls.actual = new.prepare_hourly_time_series(cls.frame)
+
+    def test_filled_frames_match_the_reference(self):
+        for got, wanted in zip(self.actual[:2], self.expected[:2]):
+            pd.testing.assert_frame_equal(got, wanted, check_exact=True)
+        audit = self.actual[1]
+        methods = set(audit["feature_imputation_method"].str.split("+").explode())
+        self.assertTrue({"short_gap_linear", "seasonal_same_hour_weekday"} <= methods, methods)
+
+    def test_backtest_and_quality_report_match_the_reference(self):
+        got = {key: value for key, value in self.actual[2].items() if key != "created_at"}
+        wanted = {key: value for key, value in self.expected[2].items() if key != "created_at"}
+        self.assertEqual(got, wanted)
+        self.assertEqual(got["target_imputation_backtest"]["status"], "ok")
+        self.assertGreater(got["target_imputation_backtest"]["sample_size"], 400)
+
+    def test_excluding_a_timestamp_equals_dropping_it(self):
+        filled = new.round_to_source_format(new.impute_missing_hours(completed(new, self.frame)))
+        observed = filled[filled["target_observed"]].copy()
+        self.assertEqual(str(observed["traffic_volume"].dtype), "Int64")
+        cache = new._build_seasonal_candidate_cache(observed)
+        for timestamp in observed.index[np.linspace(0, len(observed) - 1, 40, dtype=int)]:
+            lookup = new._CandidateLookup(observed, timestamp, cache, exclude=timestamp)
+            got = new._estimate_target(filled, observed, timestamp, cache, lookup=lookup)
+            wanted = old._estimate_target(filled, observed.drop(index=timestamp), timestamp)
+            self.assertEqual(got, wanted, timestamp)
+
+    def test_weather_pair_ties_pick_the_same_pair_as_series_mode(self):
+        pairs = np.array(["Rain | light rain", "Clear | sky is clear", "Rain | light rain",
+                          "Clear | sky is clear", "Mist | mist"], dtype=object)
+        self.assertEqual(new._most_common_pair(pairs), pd.Series(pairs).mode().iloc[0])
+
+
 class LongGapEstimateTests(unittest.TestCase):
     """Hours inside a 75-day gap: the middle has few or no hours within the 35-day
     look-around, so the estimates fall back to the same hour on any weekday and to

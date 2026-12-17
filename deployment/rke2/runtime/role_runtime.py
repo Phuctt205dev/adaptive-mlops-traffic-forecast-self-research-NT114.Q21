@@ -85,6 +85,10 @@ def main():
         # Private Prometheus endpoint (port 9464); the public NodePort only reaches port 8000.
         from backend.app.core.metrics import start_metrics_server
         start_metrics_server()
+    # Exactly one worker process per pod, on purpose: loaded models, the
+    # artifact cache index, rate-limit buckets and lifecycle/drain state are
+    # in-process memory, and workers would not share them. Scale out with
+    # replicas (runtime-contract.json), not with uvicorn workers.
     uvicorn.run(build_app(), host='0.0.0.0', port=8000, workers=1, access_log=False,
                 timeout_graceful_shutdown=850)
 

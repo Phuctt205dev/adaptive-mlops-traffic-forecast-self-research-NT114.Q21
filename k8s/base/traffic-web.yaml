@@ -9,8 +9,9 @@ spec:
     app: traffic-web
   ports:
     - name: http
-      port: 5173
-      targetPort: 5173
+      port: 80
+      # nginx-unprivileged cannot bind ports below 1024.
+      targetPort: 8080
       nodePort: 30073
 ---
 apiVersion: apps/v1
@@ -28,21 +29,51 @@ spec:
       labels:
         app: traffic-web
     spec:
+      automountServiceAccountToken: false
+      # uid 101 is the nginx user of nginxinc/nginx-unprivileged.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: traffic-web
+          # Static build from frontend/Dockerfile.prod. The API URL is baked in
+          # at build time (--build-arg VITE_API_BASE_URL), not read at runtime.
           image: traffic-web:local
           imagePullPolicy: IfNotPresent
           ports:
-            - containerPort: 5173
-          env:
-            - name: VITE_API_BASE_URL
-              valueFrom:
-                configMapKeyRef:
-                  name: traffic-config
-                  key: VITE_API_BASE_URL
+            - containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          volumeMounts:
+            # pid file and proxy/client temp files of nginx-unprivileged.
+            - name: tmp
+              mountPath: /tmp
           readinessProbe:
             httpGet:
               path: /
-              port: 5173
-            initialDelaySeconds: 10
+              port: 8080
+            initialDelaySeconds: 5
             periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 20
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi

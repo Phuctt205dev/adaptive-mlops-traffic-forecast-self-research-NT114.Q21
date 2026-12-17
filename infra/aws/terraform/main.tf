@@ -75,11 +75,80 @@ resource "aws_route_table_association" "public" {
   route_table_id = aws_route_table.public.id
 }
 
+# Private subnets for worker nodes (only when enable_private_nodes = true).
+resource "aws_subnet" "private" {
+  for_each = var.enable_private_nodes ? {
+    for index, az in local.selected_azs : az => {
+      index = index
+      cidr  = cidrsubnet(var.vpc_cidr, 8, index + 10)
+    }
+  } : {}
+
+  vpc_id                  = aws_vpc.main.id
+  availability_zone       = each.key
+  cidr_block              = each.value.cidr
+  map_public_ip_on_launch = false
+
+  tags = {
+    Name                                         = "${local.name_prefix}-private-${each.value.index + 1}"
+    "kubernetes.io/role/internal-elb"            = "1"
+    "kubernetes.io/cluster/${local.name_prefix}" = "shared"
+  }
+}
+
+resource "aws_eip" "nat" {
+  count  = var.enable_private_nodes ? 1 : 0
+  domain = "vpc"
+
+  tags = {
+    Name = "${local.name_prefix}-nat"
+  }
+}
+
+# One NAT gateway keeps the cost down; it is a single point of egress failure.
+resource "aws_nat_gateway" "main" {
+  count         = var.enable_private_nodes ? 1 : 0
+  allocation_id = aws_eip.nat[0].id
+  subnet_id     = values(aws_subnet.public)[0].id
+
+  tags = {
+    Name = "${local.name_prefix}-nat"
+  }
+
+  depends_on = [aws_internet_gateway.main]
+}
+
+resource "aws_route_table" "private" {
+  count  = var.enable_private_nodes ? 1 : 0
+  vpc_id = aws_vpc.main.id
+
+  route {
+    cidr_block     = "0.0.0.0/0"
+    nat_gateway_id = aws_nat_gateway.main[0].id
+  }
+
+  tags = {
+    Name = "${local.name_prefix}-private-rt"
+  }
+}
+
+resource "aws_route_table_association" "private" {
+  for_each = aws_subnet.private
+
+  subnet_id      = each.value.id
+  route_table_id = aws_route_table.private[0].id
+}
+
+locals {
+  # Control plane ENIs stay where they are; only the nodes move when opted in.
+  node_subnet_ids = var.enable_private_nodes ? values(aws_subnet.private)[*].id : values(aws_subnet.public)[*].id
+}
+
 resource "aws_ecr_repository" "main" {
   for_each = toset(var.ecr_repositories)
 
   name                 = each.key
-  image_tag_mutability = "MUTABLE"
+  image_tag_mutability = var.ecr_image_tag_mutability
 
   encryption_configuration {
     encryption_type = "AES256"
@@ -192,7 +261,7 @@ resource "aws_eks_node_group" "default" {
   cluster_name    = aws_eks_cluster.main.name
   node_group_name = "${local.name_prefix}-default"
   node_role_arn   = aws_iam_role.eks_node.arn
-  subnet_ids      = values(aws_subnet.public)[*].id
+  subnet_ids      = local.node_subnet_ids
   instance_types  = var.node_instance_types
   capacity_type   = "ON_DEMAND"
 

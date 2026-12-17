@@ -170,10 +170,16 @@ def run_recurrent_benchmark(
         recurrent_units=32,
         dense_units=16,
     )
+    # X_val/y_val are reported as validation metrics, so early stopping must
+    # not choose epochs or restore weights on them: it watches the latest
+    # training sequences instead (same rule as the cross-validation path).
+    from src.time_series_cross_validation import inner_early_stopping_split
+
+    fit_X, fit_y, early_stopping_data = inner_early_stopping_split(X_train, y_train)
     history = model.fit(
-        X_train,
-        y_train,
-        validation_data=(X_val, y_val),
+        fit_X,
+        fit_y,
+        validation_data=early_stopping_data,
         epochs=epochs,
         batch_size=batch_size,
         shuffle=False,

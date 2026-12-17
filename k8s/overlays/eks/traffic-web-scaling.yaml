@@ -1,0 +1,33 @@
+# The web tier is stateless nginx serving a static build, so it can scale out.
+# Needs metrics-server in the cluster. The API is deliberately not autoscaled:
+# it mounts a ReadWriteOnce PVC and keeps models and rate limits in memory.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: traffic-web
+  namespace: traffic-mlops
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: traffic-web
+  minReplicas: 2
+  maxReplicas: 4
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: traffic-web
+  namespace: traffic-mlops
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: traffic-web

@@ -9,6 +9,9 @@ depends_on = None
 
 
 def upgrade():
+    # A database built by the old 20260611_01 (create_all with later models) already has it.
+    if sa.inspect(op.get_bind()).has_table("training_executions"):
+        return
     op.create_table(
         "training_executions",
         sa.Column("training_run_id", sa.Uuid(), sa.ForeignKey("training_runs.id", ondelete="CASCADE"), primary_key=True),

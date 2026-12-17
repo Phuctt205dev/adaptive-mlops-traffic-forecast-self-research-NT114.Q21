@@ -6,12 +6,18 @@ once per pod. On the api-preview pod (1 CPU, pandas 2.3.3) the I-94 dataset took
 forecast-dashboard on a fresh pod. Saving a dataset therefore also stores the
 prepared result next to it:
 
-    <dataset folder>/prepared/hourly.pkl, audit.pkl, manifest.json
+    <dataset folder>/prepared/hourly.parquet, audit.parquet, manifest.json
 
 Serving uses it only when the manifest names the same stored file (sha256) and the
 same preparation code, pandas and numpy; otherwise it prepares from the CSV as
-before. The pickles are written and read only by the system's own API pods, the
-same trust as the model files they already load from this storage.
+before.
+
+Format (17/12/2026): the frames are Parquet (pyarrow), not pickles, so reading storage
+can never execute code. ``store`` reads every file back before writing the manifest
+and refuses a result that does not round-trip exactly (dtypes, index, values).
+Results written before that (``hourly.pkl``/``audit.pkl``, manifest without
+``format``) are still read, once: ``load`` rewrites them as Parquet, then removes the
+pickles.
 
 Background (13/12/2026): preparing inside the save request kept the admin's page at
 100% for about two minutes, and after F5 nothing showed until the dataset row was
@@ -22,12 +28,18 @@ pod and a refreshed page see the same answer:
     started.json  a pod is preparing it (stale after STALE_AFTER_SECONDS: the pod restarted)
     failed.json   this code could not prepare it (not retried until the code changes)
     manifest.json ready
+
+Reading the status (``status``) never starts work: the dataset list calls it for every
+row, so final answers are remembered and the others for ``STATUS_TTL_SECONDS``.
+Preparation is started by saving a dataset, by ``ensure`` (the explicit "prepare"
+admin endpoint) and by serving, which stores what it had to compute from the CSV.
 """
 from datetime import UTC, datetime
 import hashlib
 from io import BytesIO
 import json
 from pathlib import Path
+import logging
 import pickle
 import queue
 import threading
@@ -39,9 +51,17 @@ import pandas as pd
 from backend.app.services.storage import get_s3_client, put_object
 from src import time_series_preprocess
 
+logger = logging.getLogger(__name__)
+
+# Part of FINGERPRINT: raising it would discard every stored result. The file format is
+# recorded separately (FORMAT), so moving from pickle to Parquet keeps old results usable.
 MANIFEST_VERSION = 1
+FORMAT = "parquet"
+FRAMES = ("hourly", "audit")
 # I-94 took 102.4 s on production; a marker older than this was left by a pod that stopped.
 STALE_AFTER_SECONDS = 10 * 60
+# Non-final status answers (preparing/missing/unknown) are reused this long by the list.
+STATUS_TTL_SECONDS = 15
 
 
 def _fingerprint() -> str:
@@ -95,8 +115,102 @@ def _put_json(bucket: str, key: str, value: dict) -> None:
     put_object(bucket, key, json.dumps(value).encode("utf-8"), "application/json")
 
 
-def _pickle(frame: pd.DataFrame) -> bytes:
-    return pickle.dumps(frame, protocol=pickle.HIGHEST_PROTOCOL)
+# Parquet keeps "missing" but not which Python object stood for it in an object column
+# (None, NaN or pd.NA; prepare_hourly_time_series's is_holiday holds both pd.NA and NaN).
+# The markers are saved in the file's metadata (the most common one per column, plus the
+# row positions of any other) and put back on reading.
+_MISSING_KEY = b"traffic.missing_markers"
+_MISSING_MARKERS = {"None": None, "NaN": float("nan"), "NA": pd.NA, "NaT": pd.NaT}
+
+
+def _missing_marker(value) -> str:
+    if value is None:
+        return "None"
+    if value is pd.NA:
+        return "NA"
+    if value is pd.NaT:
+        return "NaT"
+    return "NaN"
+
+
+def _missing_markers(frame: pd.DataFrame) -> dict:
+    markers = {}
+    for position, dtype in enumerate(frame.dtypes):
+        if dtype != object:
+            continue
+        values = frame.iloc[:, position].to_numpy(dtype=object)
+        rows = np.flatnonzero(pd.isna(values))
+        if not len(rows):
+            continue
+        kinds: dict[str, list[int]] = {}
+        for row in rows:
+            kinds.setdefault(_missing_marker(values[row]), []).append(int(row))
+        default = max(kinds, key=lambda kind: len(kinds[kind]))
+        markers[str(frame.columns[position])] = {
+            "default": default,
+            "rows": {kind: positions for kind, positions in kinds.items() if kind != default},
+        }
+    return markers
+
+
+def to_parquet_bytes(frame: pd.DataFrame) -> bytes:
+    """Parquet bytes that read back to an identical frame (dtypes, index, values), or raise."""
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    table = pa.Table.from_pandas(frame, preserve_index=None)
+    metadata = {**(table.schema.metadata or {}), _MISSING_KEY: json.dumps(_missing_markers(frame)).encode()}
+    buffer = BytesIO()
+    pq.write_table(table.replace_schema_metadata(metadata), buffer)
+    data = buffer.getvalue()
+    # Values, dtypes, column and index names/types/time zones must match; an index
+    # ``freq`` is derived metadata that Parquet does not keep.
+    pd.testing.assert_frame_equal(from_parquet_bytes(data), frame, check_exact=True, check_freq=False)
+    return data
+
+
+def from_parquet_bytes(data: bytes) -> pd.DataFrame:
+    import pyarrow.parquet as pq
+
+    table = pq.read_table(BytesIO(data))
+    frame = table.to_pandas()
+    markers = json.loads((table.schema.metadata or {}).get(_MISSING_KEY, b"{}"))
+    for column, marker in markers.items():
+        values = frame[column].to_numpy(dtype=object, copy=True)
+        values[pd.isna(values)] = _MISSING_MARKERS[marker["default"]]
+        for kind, rows in marker["rows"].items():
+            values[rows] = _MISSING_MARKERS[kind]
+        frame[column] = pd.Series(values, index=frame.index, dtype=object, name=frame[column].name)
+    return frame
+
+
+def _write_frames(storage_uri: str, dataset_sha256: str, hourly_df: pd.DataFrame, audit_df: pd.DataFrame,
+                  seconds: float, still_wanted=None) -> dict:
+    bucket, prefix = _location(storage_uri)
+    names = [f"{name}.{FORMAT}" for name in FRAMES]
+    # Encode (and verify) both before writing anything.
+    payloads = [to_parquet_bytes(hourly_df), to_parquet_bytes(audit_df)]
+    for name, payload in zip(names, payloads):
+        put_object(bucket, f"{prefix}/{name}", payload, "application/vnd.apache.parquet")
+    if still_wanted is not None and not still_wanted():
+        for name in names:
+            _delete(bucket, f"{prefix}/{name}")
+        return {"status": "skipped", "seconds": seconds, "reason": "The dataset was deleted while preparing."}
+    manifest = {"version": MANIFEST_VERSION, "format": FORMAT, "fingerprint": FINGERPRINT,
+                "dataset_sha256": dataset_sha256, "rows": len(hourly_df), "prepare_seconds": seconds,
+                "created_at": datetime.now(UTC).isoformat()}
+    # The manifest goes last: without it, a half-written result is never used.
+    put_object(bucket, f"{prefix}/manifest.json", json.dumps(manifest).encode("utf-8"), "application/json")
+    with _lock:
+        _recent.pop((storage_uri, dataset_sha256), None)
+    # Pickles left by an older result (e.g. one made by older preparation code) are no
+    # longer referenced by the manifest; removing them is best effort.
+    for name in FRAMES:
+        try:
+            _delete(bucket, f"{prefix}/{name}.pkl")
+        except Exception:
+            pass
+    return {"status": "stored", "seconds": seconds, "rows": len(hourly_df)}
 
 
 def store(storage_uri: str, dataset_sha256: str, content: bytes, still_wanted=None) -> dict:
@@ -107,25 +221,54 @@ def store(storage_uri: str, dataset_sha256: str, content: bytes, still_wanted=No
     """
     started = time.perf_counter()
     try:
-        bucket, prefix = _location(storage_uri)
+        _location(storage_uri)
         hourly_df, audit_df, _report = time_series_preprocess.prepare_hourly_time_series(
             pd.read_csv(BytesIO(content)), include_quality_report=False)
         seconds = round(time.perf_counter() - started, 1)
-        put_object(bucket, f"{prefix}/hourly.pkl", _pickle(hourly_df), "application/octet-stream")
-        put_object(bucket, f"{prefix}/audit.pkl", _pickle(audit_df), "application/octet-stream")
-        if still_wanted is not None and not still_wanted():
-            for name in ("hourly.pkl", "audit.pkl"):
-                _delete(bucket, f"{prefix}/{name}")
-            return {"status": "skipped", "seconds": seconds, "reason": "The dataset was deleted while preparing."}
-        manifest = {"version": MANIFEST_VERSION, "fingerprint": FINGERPRINT, "dataset_sha256": dataset_sha256,
-                    "rows": len(hourly_df), "prepare_seconds": seconds,
-                    "created_at": datetime.now(UTC).isoformat()}
-        # The manifest goes last: without it, a half-written result is never used.
-        put_object(bucket, f"{prefix}/manifest.json", json.dumps(manifest).encode("utf-8"), "application/json")
-        return {"status": "stored", "seconds": seconds, "rows": len(hourly_df)}
+        return _write_frames(storage_uri, dataset_sha256, hourly_df, audit_df, seconds, still_wanted)
     except Exception as error:  # the dataset itself is still saved; serving prepares from the CSV
         return {"status": "failed", "seconds": round(time.perf_counter() - started, 1),
                 "reason": f"{type(error).__name__}: {error}"[:200]}
+
+
+def store_frames(storage_uri: str, dataset_sha256: str, hourly_df: pd.DataFrame, audit_df: pd.DataFrame) -> dict:
+    """Save frames serving already prepared from the CSV. Never raises."""
+    try:
+        bucket, prefix = _location(storage_uri)
+        try:
+            existing = _read_json(bucket, f"{prefix}/manifest.json")
+        except Exception:
+            existing = None   # unreadable: write a fresh result
+        if _matches(existing, dataset_sha256):
+            return {"status": "exists"}
+        return _write_frames(storage_uri, dataset_sha256, hourly_df, audit_df, 0.0)
+    except Exception as error:
+        return {"status": "failed", "reason": f"{type(error).__name__}: {error}"[:200]}
+
+
+def _valid(manifest: dict, hourly_df, audit_df) -> bool:
+    return (isinstance(hourly_df, pd.DataFrame) and isinstance(audit_df, pd.DataFrame)
+            and len(hourly_df) == manifest.get("rows") and len(audit_df) == len(hourly_df))
+
+
+def _load_legacy_pickles(bucket: str, prefix: str, manifest: dict):
+    """A result stored before Parquet: read it once, then store it as Parquet."""
+    hourly_df = pickle.loads(_get_bytes(bucket, f"{prefix}/hourly.pkl"))
+    audit_df = pickle.loads(_get_bytes(bucket, f"{prefix}/audit.pkl"))
+    if not _valid(manifest, hourly_df, audit_df):
+        return None
+    try:
+        names = [f"{name}.{FORMAT}" for name in FRAMES]
+        for name, frame in zip(names, (hourly_df, audit_df)):
+            put_object(bucket, f"{prefix}/{name}", to_parquet_bytes(frame), "application/vnd.apache.parquet")
+        put_object(bucket, f"{prefix}/manifest.json",
+                   json.dumps({**manifest, "format": FORMAT}).encode("utf-8"), "application/json")
+        for name in FRAMES:
+            _delete(bucket, f"{prefix}/{name}.pkl")
+        logger.info("Prepared data converted from pickle to Parquet: %s", prefix)
+    except Exception as error:  # still usable this time; conversion is retried on the next load
+        logger.warning("Prepared data could not be converted to Parquet (%s): %s", type(error).__name__, prefix)
+    return hourly_df, audit_df
 
 
 def load(storage_uri: str, dataset_sha256: str) -> tuple[pd.DataFrame, pd.DataFrame] | None:
@@ -135,13 +278,10 @@ def load(storage_uri: str, dataset_sha256: str) -> tuple[pd.DataFrame, pd.DataFr
         manifest = json.loads(_get_bytes(bucket, f"{prefix}/manifest.json"))
         if manifest.get("fingerprint") != FINGERPRINT or manifest.get("dataset_sha256") != dataset_sha256:
             return None
-        hourly_df = pickle.loads(_get_bytes(bucket, f"{prefix}/hourly.pkl"))
-        audit_df = pickle.loads(_get_bytes(bucket, f"{prefix}/audit.pkl"))
-        if not isinstance(hourly_df, pd.DataFrame) or not isinstance(audit_df, pd.DataFrame):
-            return None
-        if len(hourly_df) != manifest.get("rows") or len(audit_df) != len(hourly_df):
-            return None
-        return hourly_df, audit_df
+        if manifest.get("format") != FORMAT:
+            return _load_legacy_pickles(bucket, prefix, manifest)
+        hourly_df, audit_df = (from_parquet_bytes(_get_bytes(bucket, f"{prefix}/{name}.{FORMAT}")) for name in FRAMES)
+        return (hourly_df, audit_df) if _valid(manifest, hourly_df, audit_df) else None
     except Exception:
         return None
 
@@ -150,20 +290,27 @@ def load(storage_uri: str, dataset_sha256: str) -> tuple[pd.DataFrame, pd.DataFr
 # ---- background preparation and its status (13/12/2026) ----
 
 _known: dict[tuple[str, str], str] = {}   # final answers only: ready / failed for this code
+_recent: dict[tuple[str, str], tuple[str, float]] = {}  # other answers, with when they were read
 _pending: set[tuple[str, str]] = set()    # queued or running on this pod
 _lock = threading.Lock()
 _queue: queue.Queue = queue.Queue()
 _worker: threading.Thread | None = None
 
 
-def status(storage_uri: str, dataset_sha256: str) -> str:
-    """ready, preparing, failed, missing (nobody is preparing it) or unknown (storage did not answer)."""
+def status(storage_uri: str, dataset_sha256: str, *, cached: bool = True) -> str:
+    """ready, preparing, failed, missing (nobody is preparing it) or unknown (storage did not answer).
+
+    ``cached=False`` reads storage even when a recent non-final answer is remembered.
+    """
     key = (storage_uri, dataset_sha256)
     with _lock:
         if key in _known:
             return _known[key]
         if key in _pending:
             return "preparing"
+        recent = _recent.get(key) if cached else None
+        if recent is not None and time.monotonic() - recent[1] < STATUS_TTL_SECONDS:
+            return recent[0]
     try:
         bucket, prefix = _location(storage_uri)
         if _matches(_read_json(bucket, f"{prefix}/manifest.json"), dataset_sha256):
@@ -173,17 +320,24 @@ def status(storage_uri: str, dataset_sha256: str) -> str:
         else:
             started = _read_json(bucket, f"{prefix}/started.json")
             fresh = _matches(started, dataset_sha256) and _now() - float(started.get("started_at", 0)) < STALE_AFTER_SECONDS
-            return "preparing" if fresh else "missing"
+            answer = "preparing" if fresh else "missing"
     except Exception:
-        return "unknown"
+        answer = "unknown"
     with _lock:
-        _known[key] = answer
+        if answer in {"ready", "failed"}:
+            _known[key] = answer
+            _recent.pop(key, None)
+        else:
+            _recent[key] = (answer, time.monotonic())
     return answer
 
 
 def ensure(storage_uri: str, dataset_sha256: str) -> str:
-    """The status, after queueing the preparation of a dataset that nobody is preparing."""
-    current = status(storage_uri, dataset_sha256)
+    """The status, after queueing the preparation of a dataset that nobody is preparing.
+
+    Not used by read-only listings; see ``status``.
+    """
+    current = status(storage_uri, dataset_sha256, cached=False)
     if current == "missing":
         submit(storage_uri, dataset_sha256)
         return "preparing"
@@ -192,6 +346,15 @@ def ensure(storage_uri: str, dataset_sha256: str) -> str:
 
 def submit(storage_uri: str, dataset_sha256: str, content: bytes | None = None) -> bool:
     """Queue one preparation; False when this pod already has it queued."""
+    return _enqueue(storage_uri, dataset_sha256, (storage_uri, dataset_sha256, content))
+
+
+def submit_frames(storage_uri: str, dataset_sha256: str, hourly_df: pd.DataFrame, audit_df: pd.DataFrame) -> bool:
+    """Queue storing frames that serving already prepared (no second preparation)."""
+    return _enqueue(storage_uri, dataset_sha256, (storage_uri, dataset_sha256, None, (hourly_df, audit_df)))
+
+
+def _enqueue(storage_uri: str, dataset_sha256: str, job: tuple) -> bool:
     global _worker
     key = (storage_uri, dataset_sha256)
     with _lock:
@@ -199,7 +362,8 @@ def submit(storage_uri: str, dataset_sha256: str, content: bytes | None = None) 
             return False
         _pending.add(key)
         _known.pop(key, None)
-        _queue.put((storage_uri, dataset_sha256, content))
+        _recent.pop(key, None)
+        _queue.put(job)
         if _worker is None or not _worker.is_alive():
             _worker = threading.Thread(target=_work, name="prepared-data", daemon=True)
             _worker.start()
@@ -219,14 +383,23 @@ def wait_idle(timeout: float) -> bool:
 
 def _work() -> None:
     while True:
-        storage_uri, dataset_sha256, content = _queue.get()
+        job = _queue.get()
+        storage_uri, dataset_sha256 = job[0], job[1]
         try:
-            _prepare(storage_uri, dataset_sha256, content)
-        except Exception:
-            pass  # the next status read finds no manifest and no marker, and queues it again
+            if len(job) == 4:
+                result = store_frames(storage_uri, dataset_sha256, *job[3])
+            else:
+                _prepare(storage_uri, dataset_sha256, job[2])
+                result = None
+            if result and result.get("status") == "failed":
+                logger.warning("Prepared data not stored: %s", result.get("reason"))
+        except Exception as error:
+            # The next "prepare" request finds no manifest and no marker, and queues it again.
+            logger.warning("Prepared data job failed: %s", type(error).__name__)
         finally:
             with _lock:
                 _pending.discard((storage_uri, dataset_sha256))
+                _recent.pop((storage_uri, dataset_sha256), None)
             _queue.task_done()
 
 

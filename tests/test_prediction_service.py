@@ -84,6 +84,10 @@ class PredictionServiceTests(unittest.TestCase):
         Base.metadata.drop_all(cls.engine)
 
     def setUp(self):
+        from backend.app.services import dataset_frames, predictions
+        dataset_frames.cache_clear()
+        predictions._hourly_context_cached.cache_clear()
+        self.addCleanup(dataset_frames.cache_clear)
         self.session = Session(self.engine)
         for table in reversed(Base.metadata.sorted_tables):
             self.session.execute(table.delete())
@@ -171,7 +175,7 @@ class PredictionServiceTests(unittest.TestCase):
                 forecast_for=datetime(2026, 6, 1, 8, tzinfo=UTC),
             )
             with patch(
-                "backend.app.services.predictions.get_s3_client",
+                "backend.app.services.dataset_frames.get_s3_client",
                 return_value=fake_s3_client(build_prediction_csv()),
             ):
                 prediction, used_model = predict_for_region(
@@ -217,7 +221,7 @@ class PredictionServiceTests(unittest.TestCase):
             )
 
             with patch(
-                "backend.app.services.predictions.get_s3_client",
+                "backend.app.services.dataset_frames.get_s3_client",
                 return_value=fake_s3_client(build_prediction_csv()),
             ):
                 with self.assertRaises(ApplicationError) as context:
@@ -249,7 +253,7 @@ class PredictionServiceTests(unittest.TestCase):
             self.session.commit()
 
             with patch(
-                "backend.app.services.predictions.get_s3_client",
+                "backend.app.services.dataset_frames.get_s3_client",
                 return_value=fake_s3_client(build_prediction_csv()),
             ):
                 window = get_prediction_window(self.session, region.id)

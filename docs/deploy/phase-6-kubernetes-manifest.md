@@ -17,7 +17,7 @@ k8s/overlays/eks
 - ClusterIP services instead of local NodePort services
 - AWS Load Balancer Controller Ingress for the API
 - EKS resource requests and limits
-- EKS secret template with placeholder values
+- EKS secret template (`secrets.env.example`, rendered by a secretGenerator)
 - Render script for replacing AWS account, image tag and public URLs
 
 ## Important Files
@@ -25,7 +25,7 @@ k8s/overlays/eks
 ```text
 k8s/overlays/eks/kustomization.yaml
 k8s/overlays/eks/ingress-api.yaml
-k8s/overlays/eks/secret.eks.example.yaml
+k8s/overlays/eks/secrets.env.example
 k8s/overlays/eks/patches/
 scripts/deploy/render_eks_manifests.ps1
 ```
@@ -45,7 +45,7 @@ To render with your AWS account and image tag:
   -AwsAccountId "<aws-account-id>" `
   -AwsRegion "ap-southeast-1" `
   -RepositoryPrefix "traffic-mlops" `
-  -ImageTag "v1" `
+  -ImageTag "<git-commit>" `
   -ApiBaseUrl "https://api.example.com/api/v1" `
   -FrontendOrigin "https://phuctt205dev.github.io" `
   -OutputPath "k8s/rendered/eks.yaml"
@@ -56,7 +56,7 @@ If PowerShell blocks local scripts, run:
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/deploy/render_eks_manifests.ps1 `
   -AwsAccountId "<aws-account-id>" `
-  -ImageTag "v1" `
+  -ImageTag "<git-commit>" `
   -OutputPath "k8s/rendered/eks.yaml"
 ```
 
@@ -66,13 +66,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/deploy/render_eks_ma
 
 Do not apply the manifest with placeholder secrets.
 
-Open:
+Copy the template and replace every value (it is git-ignored):
 
-```text
-k8s/overlays/eks/secret.eks.example.yaml
+```powershell
+Copy-Item k8s/overlays/eks/secrets.env.example k8s/overlays/eks/secrets.env
 ```
 
-Replace all values beginning with `replace-with-...`.
+The EKS overlay sets `APP_ENV=production`: the API refuses to start with
+default secrets or an `AUTH_SECRET_KEY` shorter than 32 characters. The
+rendered file in `k8s/rendered/` contains the Secret; never commit it.
 
 For a real production deployment, the better long-term option is AWS Secrets
 Manager or External Secrets. For this student/demo deployment, Kubernetes Secret
@@ -92,7 +94,7 @@ Or directly:
 ```powershell
 .\scripts\deploy\render_eks_manifests.ps1 `
   -AwsAccountId "<aws-account-id>" `
-  -ImageTag "v1" `
+  -ImageTag "<git-commit>" `
   -OutputPath "$env:TEMP\traffic-mlops-eks.yaml"
 
 kubectl apply -f "$env:TEMP\traffic-mlops-eks.yaml"

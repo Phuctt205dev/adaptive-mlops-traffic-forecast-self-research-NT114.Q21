@@ -262,7 +262,16 @@
                 "subPath": "data"
               }
             ],
-            "workingDir": "/app"
+            "workingDir": "/app",
+            "securityContext": {
+              "allowPrivilegeEscalation": false,
+              "privileged": false,
+              "capabilities": {
+                "drop": [
+                  "ALL"
+                ]
+              }
+            }
           }
         ],
         "initContainers": [
@@ -291,6 +300,15 @@
                 "cpu": "100m",
                 "memory": "128Mi"
               }
+            },
+            "securityContext": {
+              "allowPrivilegeEscalation": false,
+              "privileged": false,
+              "capabilities": {
+                "drop": [
+                  "ALL"
+                ]
+              }
             }
           }
         ],
@@ -312,7 +330,12 @@
             },
             "name": "worker-cache"
           }
-        ]
+        ],
+        "securityContext": {
+          "seccompProfile": {
+            "type": "RuntimeDefault"
+          }
+        }
       }
     }
   }

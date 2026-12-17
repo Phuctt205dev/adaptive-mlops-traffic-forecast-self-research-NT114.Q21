@@ -1,0 +1,21 @@
+# Local single-node cluster (Docker Desktop, minikube, kind) with images built
+# as traffic-api:local, traffic-mlflow:local and traffic-web:local.
+#
+#   cp k8s/overlays/local/secrets.env.example k8s/overlays/local/secrets.env
+#   # edit secrets.env, then:
+#   kubectl apply -k k8s/overlays/local
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: traffic-mlops
+
+resources:
+  - ../../base
+
+secretGenerator:
+  - name: traffic-secrets
+    namespace: traffic-mlops
+    type: Opaque
+    envs:
+      - secrets.env
+    options:
+      disableNameSuffixHash: true

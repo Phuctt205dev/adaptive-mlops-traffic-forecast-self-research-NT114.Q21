@@ -86,10 +86,11 @@ export function trainingDateLimits(dataset) {
 }
 
 // Default window: the whole dataset up to the earlier of yesterday and dataset end - 30 days.
+// `today` is a "YYYY-MM-DD" date on the region's clock (a Date uses the browser's date).
 export function defaultTrainingWindow(dataset, today = new Date()) {
   const limits = trainingDateLimits(dataset);
   if (!limits) return null;
-  const yesterday = shiftDate(localDate(today), -1);
+  const yesterday = shiftDate(typeof today === "string" ? today : localDate(today), -1);
   const end = yesterday < limits.latestEnd ? yesterday : limits.latestEnd;
   if (end <= limits.first) return null;
   return { train_start_date: limits.first, train_end_date: end };

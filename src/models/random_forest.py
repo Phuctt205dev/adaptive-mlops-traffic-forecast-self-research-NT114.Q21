@@ -7,6 +7,7 @@ def build_original_random_forest(random_state):
     return RandomForestRegressor(
         n_estimators=100,
         random_state=random_state,
+        n_jobs=training_threads(),
     )
 
 

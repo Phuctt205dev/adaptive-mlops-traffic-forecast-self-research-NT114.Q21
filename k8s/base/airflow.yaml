@@ -32,11 +32,35 @@ metadata:
   namespace: traffic-mlops
 spec:
   template:
+    metadata:
+      labels:
+        app: airflow-init
     spec:
       restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      # Official apache/airflow image: user `airflow` (50000) in group 0.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 50000
+        runAsGroup: 0
+        fsGroup: 0
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: airflow-init
           image: apache/airflow:2.10.5-python3.11
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
           command:
             - bash
             - -c
@@ -83,10 +107,31 @@ spec:
       labels:
         app: airflow-webserver
     spec:
+      automountServiceAccountToken: false
+      # Official apache/airflow image: user `airflow` (50000) in group 0.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 50000
+        runAsGroup: 0
+        fsGroup: 0
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: airflow-webserver
           image: apache/airflow:2.10.5-python3.11
           args: ["webserver"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 768Mi
+            limits:
+              cpu: "1"
+              memory: 2Gi
           ports:
             - containerPort: 8080
           envFrom:
@@ -134,6 +179,15 @@ spec:
               port: 8080
             initialDelaySeconds: 30
             periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 120
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 5
       volumes:
         - name: dags
           configMap:
@@ -157,10 +211,47 @@ spec:
       labels:
         app: airflow-scheduler
     spec:
+      automountServiceAccountToken: false
+      # Official apache/airflow image: user `airflow` (50000) in group 0.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 50000
+        runAsGroup: 0
+        fsGroup: 0
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: airflow-scheduler
           image: apache/airflow:2.10.5-python3.11
           args: ["scheduler"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 2Gi
+          # The scheduler serves no port: check its heartbeat in the metadata
+          # database. `airflow` CLI start-up takes a few seconds, hence the
+          # generous timeout.
+          livenessProbe:
+            exec:
+              command:
+                - airflow
+                - jobs
+                - check
+                - --job-type
+                - SchedulerJob
+                - --local
+            initialDelaySeconds: 120
+            periodSeconds: 60
+            timeoutSeconds: 45
+            failureThreshold: 5
           envFrom:
             - configMapRef:
                 name: traffic-config

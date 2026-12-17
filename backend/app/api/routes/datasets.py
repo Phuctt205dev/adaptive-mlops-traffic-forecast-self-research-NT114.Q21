@@ -1,3 +1,4 @@
+import tempfile
 import uuid
 
 from fastapi import APIRouter, Depends, File, Query, UploadFile, status, Request
@@ -20,15 +21,50 @@ from backend.app.services import datasets as dataset_service
 
 router = APIRouter(dependencies=[Depends(require_admin)])
 
+UPLOAD_CHUNK_BYTES = 1024 * 1024
+# Multipart framing (boundaries, part headers) around the file itself.
+MULTIPART_OVERHEAD_BYTES = 64 * 1024
+
+
+def _too_large(limit: int) -> ApplicationError:
+    return ApplicationError(
+        "dataset_too_large",
+        f"The file is larger than the {limit // (1024 * 1024)} MB upload limit.",
+        413,
+    )
+
+
+async def read_upload_limited(request: Request, file: UploadFile, limit: int | None = None) -> bytes:
+    """The uploaded bytes, refused with 413 as soon as they exceed the upload limit.
+
+    A Content-Length above the limit is refused before the file is read. Otherwise the
+    file is copied in 1 MiB chunks into a spooled temporary file while counting, so an
+    oversized upload is never held in memory as a whole.
+    """
+    limit = limit or get_settings().dataset_max_upload_bytes
+    declared = request.headers.get("content-length") if request is not None else None
+    if declared and declared.isdigit() and int(declared) > limit + MULTIPART_OVERHEAD_BYTES:
+        raise _too_large(limit)
+    received = 0
+    with tempfile.SpooledTemporaryFile(max_size=8 * UPLOAD_CHUNK_BYTES) as spool:
+        while chunk := await file.read(UPLOAD_CHUNK_BYTES):
+            received += len(chunk)
+            if received > limit:
+                raise _too_large(limit)
+            spool.write(chunk)
+        spool.seek(0)
+        return spool.read()
+
 
 @router.post("/regions/{region_id}/datasets/check", response_model=DatasetCheckResponse)
 async def check_region_dataset(
     region_id: uuid.UUID,
+    request: Request,
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
 ):
     """Scan a CSV with the same rules as upload and store nothing (rule U1)."""
-    content = await file.read()
+    content = await read_upload_limited(request, file)
     # In a worker thread: a large file must not stall the API's other requests.
     return await run_in_threadpool(dataset_service.check_region_dataset, db, region_id, file.filename or "", content)
 
@@ -40,11 +76,12 @@ async def check_region_dataset(
 )
 async def upload_region_dataset(
     region_id: uuid.UUID,
+    request: Request,
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     admin: User = Depends(require_admin),
 ):
-    content = await file.read()
+    content = await read_upload_limited(request, file)
     # In a worker thread: checking a large file takes a few seconds. The prepared hours
     # are made afterwards in the background (prepared_data.submit).
     dataset, report = await run_in_threadpool(
@@ -84,6 +121,15 @@ def list_region_datasets(
 @router.get("/datasets/{dataset_id}", response_model=DatasetRead)
 def get_dataset(dataset_id: uuid.UUID, db: Session = Depends(get_db)):
     return _read(dataset_service.get_dataset_or_404(db, dataset_id))
+
+
+@router.post("/datasets/{dataset_id}/prepare", response_model=DatasetRead, status_code=status.HTTP_202_ACCEPTED)
+def prepare_dataset(dataset_id: uuid.UUID, db: Session = Depends(get_db)):
+    """Queue the forecast preparation of a dataset that has none (reads never start it)."""
+    dataset = dataset_service.get_dataset_or_404(db, dataset_id)
+    item = DatasetRead.model_validate(dataset)
+    item.prepared_status = dataset_service.ensure_prepared(dataset)
+    return item
 
 
 @router.post(

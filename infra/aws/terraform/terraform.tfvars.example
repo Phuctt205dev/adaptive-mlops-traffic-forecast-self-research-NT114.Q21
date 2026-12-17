@@ -13,3 +13,7 @@ node_instance_types = ["t3.large"]
 node_desired_size   = 2
 node_min_size       = 1
 node_max_size       = 3
+
+# Opt-in hardening (see docs/operations/terraform-hardening.md).
+# ecr_image_tag_mutability = "IMMUTABLE" # in-place; push unique tags only
+# enable_private_nodes     = true        # replaces the node group; adds a NAT gateway

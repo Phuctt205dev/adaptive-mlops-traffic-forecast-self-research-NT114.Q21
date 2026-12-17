@@ -8,7 +8,8 @@ param(
 
     [string]$RepositoryPrefix = "traffic-mlops",
 
-    [string]$ImageTag = "v1",
+    # Tag pushed by build_and_push_ecr.ps1; defaults to the current git commit.
+    [string]$ImageTag = "",
 
     [string]$ApiBaseUrl = "https://api.example.com/api/v1",
 
@@ -18,6 +19,10 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+
+if (-not $ImageTag) {
+    $ImageTag = (git rev-parse --short=12 HEAD).Trim()
+}
 
 $RepositoryRoot = Resolve-Path (Join-Path $PSScriptRoot "..\..")
 $RenderScript = Join-Path $PSScriptRoot "render_eks_manifests.ps1"

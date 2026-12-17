@@ -5,11 +5,20 @@ namespace: traffic-mlops
 resources:
   - ../../base/namespace.yaml
   - ../../base/configmap.yaml
-  - ../k3s/secret.k3s.example.yaml
   - ../../base/postgres.yaml
   - ../../base/minio.yaml
   - ../../base/mlflow.yaml
   - ../../base/traffic-api.yaml
+  - ../../base/backup.yaml
+  - ../../base/network-policy.yaml
+
+# Shares the k3s overlay's git-ignored secrets.env.
+secretGenerator:
+  - name: traffic-secrets
+    namespace: traffic-mlops
+    type: Opaque
+    envs:
+      - ../k3s/secrets.env
 
 generatorOptions:
   disableNameSuffixHash: true
@@ -20,7 +29,7 @@ images:
     newTag: v34
   - name: traffic-mlflow
     newName: docker.io/tannampham23/traffic-mlflow
-    newTag: v1
+    newTag: 3.14.0
 
 patches:
   - path: ../k3s/patches/configmap.k3s.yaml

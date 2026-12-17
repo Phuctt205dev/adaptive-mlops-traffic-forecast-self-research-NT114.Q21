@@ -3,6 +3,7 @@ from contextlib import nullcontext
 from pathlib import Path
 from functools import lru_cache
 import json
+import logging
 import os
 import time
 
@@ -17,6 +18,9 @@ from backend.app.services.region_cleanup import COMPLETED, COMPLETED_ACTIONS, cl
 from backend.app.services.artifact_paths import owns_key
 from backend.app.services.artifact_cache import configured,internal,sha256_file
 from backend.app.services.restore_cache import MODEL_BINARIES,bootstrap_keys
+
+
+logger = logging.getLogger(__name__)
 
 
 @lru_cache(maxsize=1)
@@ -163,6 +167,9 @@ def main():
     import signal
     import threading
     from backend.app.services.artifact_sync_control import exclusive,flush
+    from backend.app.core.logging_config import configure_logging
+    # The sidecar has no API settings; read only the logging variables.
+    configure_logging(os.environ.get('LOG_FORMAT', 'text'), os.environ.get('LOG_LEVEL', 'INFO'))
     stop = threading.Event()
     signal.signal(signal.SIGTERM, lambda *_: stop.set())
     signal.signal(signal.SIGINT, lambda *_: stop.set())
@@ -171,16 +178,16 @@ def main():
         try:
             with exclusive():
                 uploaded = upload_cycle(state=state,prune=True)
-            print(json.dumps({'artifact_sync': {'uploaded': uploaded, 'unchanged': state.unchanged}}), flush=True)
+            logger.info(json.dumps({'artifact_sync': {'uploaded': uploaded, 'unchanged': state.unchanged}}))
         except UploadPaused:
             pass
         except Exception:
-            print('Artifact upload cycle deferred; no cleanup bypass.', flush=True)
+            logger.warning('Artifact upload cycle deferred; no cleanup bypass.')
         stop.wait(max(5, int(os.environ.get('TRAFFIC_API_ARTIFACT_SYNC_SECONDS', '30'))))
     try:
         with exclusive():
             proof=flush(module=__import__(__name__,fromlist=['upload_cycle']),state=state)
-        print(json.dumps({'artifact_sync_stopped': True, 'final_flush':proof}), flush=True)
+        logger.info(json.dumps({'artifact_sync_stopped': True, 'final_flush':proof}))
     except Exception:
-        print(json.dumps({'artifact_sync_stopped': True, 'final_upload_confirmed': False}), flush=True)
+        logger.error(json.dumps({'artifact_sync_stopped': True, 'final_upload_confirmed': False}))
         raise

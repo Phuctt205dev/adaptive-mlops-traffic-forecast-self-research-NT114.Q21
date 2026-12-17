@@ -12,7 +12,7 @@ from src.shap_reporting import explain_saved_model, file_sha256, resolve_shap_co
 from src.feature_selection import (validate_selection, reusable_groups, rank_training_features,
                                   columns_for_groups, selection_summary, MODEL_KEYS, guard_quality_holdout)
 from src.training_progress import epoch_callbacks, report as report_progress, set_fold, start_fit
-from src.training_configuration import final_test_size
+from src.training_configuration import final_test_size, seed_global_generators
 
 from src.lstm_sequences import (
     DEFAULT_SEQUENCE_LENGTH,
@@ -463,6 +463,25 @@ def _run_tree_cross_validation(
     }
 
 
+INNER_EARLY_STOPPING_FRACTION = 0.1
+EARLY_STOPPING_SOURCE = "inner_training_tail"
+
+
+def inner_early_stopping_split(X, y, fraction=INNER_EARLY_STOPPING_FRACTION):
+    """Hold out the latest ``fraction`` of the training sequences for early stopping.
+
+    Returns ``(fit_X, fit_y, (stop_X, stop_y))``. The held-out tail is the most
+    recent part of the training period, so it is still in the past of any outer
+    validation fold or test period, and the order is never shuffled.
+    """
+    if len(X) != len(y):
+        raise ValueError("Training sequences and targets differ in length.")
+    if len(X) < 2:
+        raise ValueError("Early stopping needs at least two training sequences.")
+    split = max(1, min(len(X) - 1, int(len(X) * (1 - fraction))))
+    return X[:split], y[:split], (X[split:], y[split:])
+
+
 def _build_neural_fold_datasets(
     source_df,
     train_timestamps,
@@ -532,7 +551,6 @@ def _train_neural_fold(
     selection_row=None,
     feature_names=None,
     shap_config=None,
-    inner_validation=False,
     progress_purpose="cv_full",
 ):
     # TensorFlow chỉ được import khi người dùng thực sự chạy LSTM/GRU.
@@ -554,16 +572,14 @@ def _train_neural_fold(
         input_shape=datasets["train"]["X"].shape[1:],
     )
     started_at = time.perf_counter()
-    fit_X, fit_y = datasets["train"]["X"], datasets["train"]["y"]
-    validation = (datasets["validation"]["X"], datasets["validation"]["y"])
-    if selection_row is not None or inner_validation:
-        # A selector must not inherit weights/epochs chosen on the outer
-        # validation labels. Both alternatives stop on the same inner tail.
-        if len(fit_X) < 2:
-            raise ValueError("Feature selection needs at least two training sequences.")
-        split = max(1, min(len(fit_X) - 1, int(len(fit_X) * .9)))
-        validation = (fit_X[split:], fit_y[split:])
-        fit_X, fit_y = fit_X[:split], fit_y[:split]
+    # The outer validation fold is used only to score the fitted model.
+    # Early stopping, best-weight restore and LR reduction watch an inner tail
+    # of this fold's training sequences, so the fold metric, the best epoch
+    # (which sets the final refit length) and model selection never see the
+    # outer validation labels. Tree models get no validation data either.
+    fit_X, fit_y, validation = inner_early_stopping_split(
+        datasets["train"]["X"], datasets["train"]["y"],
+    )
     start_fit(model_name, progress_purpose)
     history = model.fit(
         fit_X,
@@ -597,7 +613,7 @@ def _train_neural_fold(
         selection_row["full_metrics"] = [metrics[key] for key in ("MAE", "RMSE", "MAPE")]
         selection_row["reduced_metrics"] = None
         selection_row["status"] = "full"
-        selection_row["early_stopping_source"] = "inner_training_tail"
+        selection_row["early_stopping_source"] = EARLY_STOPPING_SOURCE
         try:
             report_progress(model_name, "explaining")
             groups = rank_training_features(model, datasets["train"]["X"], feature_names, sequence=True,
@@ -621,7 +637,7 @@ def _train_neural_fold(
                 value["X"] = value["X"][:, :, indices]
             reduced_metrics, reduced_epoch, reduced_epochs, reduced_seconds = _train_neural_fold(
                 model_name, datasets, target_scaler, max_epochs, batch_size, random_state, verbose,
-                inner_validation=True, progress_purpose="cv_reduced")
+                progress_purpose="cv_reduced")
             selection_row.update(reduced_metrics=[reduced_metrics[key] for key in ("MAE", "RMSE", "MAPE")],
                                  reduced_validation_metrics=dict(reduced_metrics),
                                  reduced_best_epoch=reduced_epoch, reduced_epochs=reduced_epochs,
@@ -925,6 +941,7 @@ def _run_neural_cross_validation(
         "folds": fold_results,
         "cv_metrics": _metric_summary(fold_results),
         "final_epoch_policy": "median_best_epoch_from_cv_folds",
+        "early_stopping_source": EARLY_STOPPING_SOURCE,
         "final_epochs": int(final_epochs),
         "final_test_metrics": final_result["metrics"],
         "final_training_seconds": final_result[
@@ -979,6 +996,7 @@ def run_model_time_series_cross_validation(
             f"Model không hỗ trợ: {model_name}. "
             f"Chỉ dùng: {', '.join(SUPPORTED_MODELS)}."
         )
+    seed_global_generators(random_state)
 
     shap_config = (neural_shap_config(shap_config) if model_name in {"LSTM", "GRU"}
                    else resolve_shap_config(shap_config))

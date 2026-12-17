@@ -31,6 +31,9 @@ class FakeStore:
     def get(self, bucket, key):
         return self.objects[(bucket, key)]
 
+    def delete(self, bucket, key):
+        self.objects.pop((bucket, key), None)
+
 
 def gapped_csv() -> bytes:
     times = hourly("2025-01-01", 100 * 24)
@@ -40,7 +43,8 @@ def gapped_csv() -> bytes:
 class StoredPreparationTests(unittest.TestCase):
     def setUp(self):
         self.store = FakeStore()
-        for name, target in (("put_object", self.store.put), ("_get_bytes", self.store.get)):
+        for name, target in (("put_object", self.store.put), ("_get_bytes", self.store.get),
+                             ("_delete", self.store.delete)):
             patcher = patch.object(prepared_data, name, side_effect=target)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -50,10 +54,11 @@ class StoredPreparationTests(unittest.TestCase):
         status = prepared_data.store(URI, "sha", content)
         self.assertEqual(status["status"], "stored")
         self.assertEqual(sorted(key for _bucket, key in self.store.objects), [
-            "regions/r/datasets/abc/prepared/audit.pkl",
-            "regions/r/datasets/abc/prepared/hourly.pkl",
+            "regions/r/datasets/abc/prepared/audit.parquet",
+            "regions/r/datasets/abc/prepared/hourly.parquet",
             "regions/r/datasets/abc/prepared/manifest.json",
         ])
+        self.assertEqual(json.loads(self.store.objects[("traffic-datasets", "regions/r/datasets/abc/prepared/manifest.json")])["format"], "parquet")
         loaded = prepared_data.load(URI, "sha")
         expected = prepare_hourly_time_series(pd.read_csv(BytesIO(content)), include_quality_report=False)
         pd.testing.assert_frame_equal(loaded[0], expected[0], check_exact=True)
@@ -72,8 +77,65 @@ class StoredPreparationTests(unittest.TestCase):
 
     def test_a_damaged_result_is_ignored(self):
         prepared_data.store(URI, "sha", gapped_csv())
-        self.store.objects[("traffic-datasets", "regions/r/datasets/abc/prepared/hourly.pkl")] = b"not a pickle"
+        self.store.objects[("traffic-datasets", "regions/r/datasets/abc/prepared/hourly.parquet")] = b"not parquet"
         self.assertIsNone(prepared_data.load(URI, "sha"))
+
+    def test_parquet_round_trips_dtypes_index_and_time_zones_exactly(self):
+        hourly_df, audit_df, _ = prepare_hourly_time_series(pd.read_csv(BytesIO(gapped_csv())),
+                                                            include_quality_report=False)
+        for frame in (hourly_df, audit_df):
+            back = prepared_data.from_parquet_bytes(prepared_data.to_parquet_bytes(frame))
+            pd.testing.assert_frame_equal(back, frame, check_exact=True)
+            self.assertEqual(list(back.dtypes), list(frame.dtypes))
+        indexed = pd.DataFrame({"value": [1.5, None, 3.0], "label": ["a", None, "c"]},
+                               index=pd.date_range("2026-03-29 00:00", periods=3, freq="h", tz="Europe/Berlin",
+                                                   name="date_time"))
+        back = prepared_data.from_parquet_bytes(prepared_data.to_parquet_bytes(indexed))
+        pd.testing.assert_frame_equal(back, indexed, check_exact=True, check_freq=False)
+        self.assertEqual(str(back.index.tz), "Europe/Berlin")
+
+    def test_a_result_stored_as_pickles_is_read_once_and_rewritten_as_parquet(self):
+        import pickle
+        content = gapped_csv()
+        hourly_df, audit_df, _ = prepare_hourly_time_series(pd.read_csv(BytesIO(content)), include_quality_report=False)
+        prefix = "regions/r/datasets/abc/prepared"
+        self.store.objects[("traffic-datasets", f"{prefix}/hourly.pkl")] = pickle.dumps(hourly_df)
+        self.store.objects[("traffic-datasets", f"{prefix}/audit.pkl")] = pickle.dumps(audit_df)
+        self.store.objects[("traffic-datasets", f"{prefix}/manifest.json")] = json.dumps({
+            "version": 1, "fingerprint": prepared_data.FINGERPRINT, "dataset_sha256": "sha",
+            "rows": len(hourly_df)}).encode()   # written before 17/12/2026: no "format"
+        first = prepared_data.load(URI, "sha")
+        pd.testing.assert_frame_equal(first[0], hourly_df, check_exact=True)
+        self.assertEqual(sorted(key.rsplit("/", 1)[1] for _bucket, key in self.store.objects),
+                         ["audit.parquet", "hourly.parquet", "manifest.json"])
+        with patch("pickle.loads", side_effect=AssertionError("no pickle after conversion")):
+            second = prepared_data.load(URI, "sha")
+        for left, right in zip(second, (hourly_df, audit_df)):
+            pd.testing.assert_frame_equal(left, right, check_exact=True)
+
+    def test_new_preparation_code_misses_old_pickles_and_cleans_them_up(self):
+        import pickle
+        content = gapped_csv()
+        hourly_df, audit_df, _ = prepare_hourly_time_series(pd.read_csv(BytesIO(content)), include_quality_report=False)
+        prefix = "regions/r/datasets/abc/prepared"
+        self.store.objects[("traffic-datasets", f"{prefix}/hourly.pkl")] = pickle.dumps(hourly_df)
+        self.store.objects[("traffic-datasets", f"{prefix}/audit.pkl")] = pickle.dumps(audit_df)
+        self.store.objects[("traffic-datasets", f"{prefix}/manifest.json")] = json.dumps({
+            "version": 1, "fingerprint": "older-preparation-code", "dataset_sha256": "sha",
+            "rows": len(hourly_df)}).encode()
+        with patch("pickle.loads", side_effect=AssertionError("an outdated result is never unpickled")):
+            self.assertIsNone(prepared_data.load(URI, "sha"))     # a plain cache miss
+        self.assertEqual(prepared_data.store_frames(URI, "sha", hourly_df, audit_df)["status"], "stored")
+        self.assertEqual(sorted(key.rsplit("/", 1)[1] for _bucket, key in self.store.objects),
+                         ["audit.parquet", "hourly.parquet", "manifest.json"])
+        self.assertIsNotNone(prepared_data.load(URI, "sha"))
+
+    def test_serving_can_store_frames_it_prepared_itself(self):
+        content = gapped_csv()
+        hourly_df, audit_df, _ = prepare_hourly_time_series(pd.read_csv(BytesIO(content)), include_quality_report=False)
+        self.assertEqual(prepared_data.store_frames(URI, "sha", hourly_df, audit_df)["status"], "stored")
+        self.assertEqual(prepared_data.store_frames(URI, "sha", hourly_df, audit_df)["status"], "exists")
+        pd.testing.assert_frame_equal(prepared_data.load(URI, "sha")[1], audit_df, check_exact=True)
 
     def test_a_failed_preparation_is_reported_not_raised(self):
         status = prepared_data.store(URI, "sha", b"date_time\nnot-a-date\n")
@@ -85,6 +147,10 @@ class ServingTests(unittest.TestCase):
     def setUp(self):
         predictions._hourly_context_cached.cache_clear()
         self.addCleanup(predictions._hourly_context_cached.cache_clear)
+        # Serving stores what it prepared in a background thread; keep it out of other tests.
+        patcher = patch.object(prepared_data, "submit_frames")
+        self.write_back = patcher.start()
+        self.addCleanup(patcher.stop)
 
     def test_serving_uses_the_stored_result_without_preparing(self):
         content = gapped_csv()
@@ -107,6 +173,7 @@ class ServingTests(unittest.TestCase):
         with patch.object(prepared_data, "load", return_value=None), \
                 patch.object(predictions, "_download_dataset_frame_cached", return_value=pd.read_csv(BytesIO(content))):
             computed = predictions._hourly_context_cached(URI, "sha")
+        self.assertEqual(self.write_back.call_args.args[:2], (URI, "sha"))
         for left, right in zip(from_store, computed):
             pd.testing.assert_frame_equal(left, right, check_exact=True)
 

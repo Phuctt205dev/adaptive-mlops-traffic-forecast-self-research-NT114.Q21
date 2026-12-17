@@ -9,17 +9,44 @@ class ProbeFailure(RuntimeError):
         super().__init__('Read-only HTTP verification failed')
 
 
+def probe_token(user):
+    """Admin token that both the serving API and the staged candidate accept.
+
+    The probe runs in the active pod, which can be older than the cohort it
+    calls (api-preview). APIs that check session fingerprints refuse a token
+    without the "sv" claim, so always add it. An older image has no
+    session_fingerprint, so derive the same HMAC here. APIs from before
+    fingerprints ignore the extra claim.
+    """
+    import hashlib
+    import hmac
+    from backend.app.core import security
+    from backend.app.core.config import get_settings
+    secret = get_settings().auth_secret_key.encode('utf-8')
+    fingerprint = getattr(security, 'session_fingerprint', None)
+    if fingerprint is not None:
+        sv = fingerprint(user)
+    else:
+        material = f"{user.id}|{user.password_hash}|{getattr(user.role, 'value', user.role)}|{bool(user.is_active)}"
+        sv = security._base64url_encode(hmac.new(secret, material.encode('utf-8'), hashlib.sha256).digest()[:16])
+    header, payload, _ = security.create_access_token(user.id, user.role.value).split('.')
+    claims = json.loads(security._base64url_decode(payload))
+    claims['sv'] = sv
+    signing_input = header + '.' + security._base64url_encode(json.dumps(claims, separators=(',', ':')).encode('utf-8'))
+    signature = hmac.new(secret, signing_input.encode('ascii'), hashlib.sha256).digest()
+    return signing_input + '.' + security._base64url_encode(signature)
+
+
 def check(base, *, light=False):
     import requests
     from sqlalchemy import select
-    from backend.app.core.security import create_access_token
     from backend.app.db.models import User, UserRole, Region
     from backend.app.db.session import SessionLocal
     with SessionLocal() as db:
         user = db.scalar(select(User).where(User.is_active.is_(True), User.role == UserRole.ADMIN))
         if user is None:
             raise RuntimeError('A read-only administrator probe identity is unavailable')
-        token = create_access_token(user.id, user.role.value)
+        token = probe_token(user)
         regions = list(db.scalars(select(Region).where(Region.is_active.is_(True), Region.active_model_version_id.is_not(None))))
         paths = ['/admin/regions', '/admin/training-monitor/capabilities']
         for region in regions:

@@ -166,3 +166,44 @@ class ModelListQueryTests(DatabaseCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DeliveryProbeTokenTests(DatabaseCase):
+    """The CD business probe (scripts/cicd/role_probe.py) runs in the active,
+    possibly older, API pod and calls the staged candidate through api-preview."""
+
+    def admin(self):
+        return users.create_user(self.session, UserCreate(email="probe@example.com", password="secret123"),
+                                 role=UserRole.ADMIN)
+
+    def test_probe_token_is_accepted_by_a_fingerprint_checking_api(self):
+        from scripts.cicd.role_probe import probe_token
+        user = self.admin()
+        response = self.client().get("/api/v1/admin/users", headers={"Authorization": "Bearer " + probe_token(user)})
+        self.assertEqual(response.status_code, 200, response.text)
+
+    def test_an_older_pod_without_session_fingerprint_mints_the_same_claim(self):
+        # The old serving image has no security.session_fingerprint; the probe
+        # must still produce a token the new candidate accepts.
+        from backend.app.core import security
+        from scripts.cicd.role_probe import probe_token
+        user = self.admin()
+        expected = session_fingerprint(user)
+        original = security.session_fingerprint
+        del security.session_fingerprint
+        try:
+            token = probe_token(user)
+        finally:
+            security.session_fingerprint = original
+        self.assertEqual(decode_access_token(token)["sv"], expected)
+        response = self.client().get("/api/v1/admin/users", headers={"Authorization": "Bearer " + token})
+        self.assertEqual(response.status_code, 200, response.text)
+
+    def test_the_shipped_probe_source_defines_its_own_token_helper(self):
+        # roles_deploy executes the file text (up to __main__) inside the pod.
+        from pathlib import Path
+        source = (Path(__file__).resolve().parents[1] / "scripts/cicd/role_probe.py").read_text(encoding="utf-8")
+        shipped = source.split("if __name__ == '__main__':")[0]
+        self.assertIn("def probe_token(", shipped)
+        self.assertIn("token = probe_token(user)", shipped)
+        self.assertNotIn("create_access_token(user.id, user.role.value)\n        regions", shipped)

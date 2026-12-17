@@ -1,3 +1,4 @@
+import { wallTimeText } from "./lib/time.js";
 // Text for the Drift page. Since experiment E3 the retrain decision uses the
 // change of traffic itself (PSI of traffic_volume); weather/holiday scores are
 // shown for reference only. Older checks without these fields keep the old text.
@@ -101,7 +102,5 @@ export function historyTrafficText(check) {
 // Show that wall time as-is, the same way the current-window picker does;
 // converting it to the browser's zone moved the reference window (00:00 → 07:00).
 export function windowTimeText(value) {
-  if (!value) return "-";
-  const wall = new Date(String(value).slice(0, 19));
-  return Number.isNaN(wall.getTime()) ? "-" : wall.toLocaleString();
+  return value ? wallTimeText(value) : "-";
 }

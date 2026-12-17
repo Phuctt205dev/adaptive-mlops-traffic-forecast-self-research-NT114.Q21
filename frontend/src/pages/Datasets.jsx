@@ -9,7 +9,7 @@ import { belongsToRegion } from "../regionScope.js";
 import { Card, StatusBadge, Table } from "../components/ui.jsx";
 import TrainModelModal from "../components/TrainModelModal.jsx";
 import { defaultTrainingModels } from "../lib/models.js";
-import { wallTimeText } from "../lib/time.js";
+import { wallTimeText, zoneNowValue } from "../lib/time.js";
 import { startVisiblePoll } from "../lib/visiblePoll.js";
 
 const FINISHED = ["completed", "failed", "cancelled"];
@@ -17,6 +17,11 @@ const FINISHED = ["completed", "failed", "cancelled"];
 // active: this page is on screen. The page stays mounted (hidden) while it has unsaved
 // work, so a file being checked or saved and edited training settings survive a visit to
 // another page; polls pause while it is hidden or the browser tab is in the background.
+// The region's calendar date ("YYYY-MM-DD"), so "yesterday" follows the region's clock.
+function regionToday(region) {
+  return zoneNowValue(region?.timezone).slice(0, 10);
+}
+
 export default function DatasetManager({
   active = true, selectedRegion, datasets, datasetsLoading = false, loadDatasets, refreshDatasets, refreshModels, refreshRegions,
   onKeepAlive = () => {},
@@ -111,7 +116,7 @@ export default function DatasetManager({
     const key = `${selectedRegion?.id}:${latestValidDataset?.id}`;
     if (trainingDefaultsKey.current === key) return;
     trainingDefaultsKey.current = key;
-    const window = defaultTrainingWindow(latestValidDataset);
+    const window = defaultTrainingWindow(latestValidDataset, regionToday(selectedRegion));
     setTrainForm((current) => ({
       ...current,
       ...(window || { train_start_date: "", train_end_date: "" }),
@@ -201,7 +206,7 @@ export default function DatasetManager({
       if (!current()) return;
       setCheckResult(result);
       const report = result.quality_report || {};
-      const window = result.can_save ? defaultTrainingWindow({ start_at: report.start, end_at: report.end }) : null;
+      const window = result.can_save ? defaultTrainingWindow({ start_at: report.start, end_at: report.end }, regionToday(selectedRegion)) : null;
       if (window) setTrainForm((form) => ({ ...form, ...window }));
     } catch (err) {
       if (!current()) return;
@@ -230,7 +235,7 @@ export default function DatasetManager({
     sendController.current = controller;
     try {
       const result = await api.uploadDataset(selectedRegion.id, file, setSendProgress, { signal: controller.signal });
-      const window = defaultTrainingWindow(result.dataset);
+      const window = defaultTrainingWindow(result.dataset, regionToday(selectedRegion));
       if (window) setTrainForm((current) => ({ ...current, ...window }));
       await refreshDatasets();
       setMessageType("success");
@@ -410,6 +415,10 @@ function TrainingAction({ dataset, activeTraining, onTrain }) {
   const isCompleted = isThisDataset && activeTraining.status === "completed";
   const isFailed = isThisDataset && activeTraining.status === "failed";
   const hasRunningTraining = activeTraining && !["completed", "failed", "cancelled"].includes(activeTraining.status);
+  // Say why Train cannot be used instead of leaving a silent faded button.
+  const blockedReason = dataset.status !== "valid"
+    ? "Only a valid dataset can be trained."
+    : hasRunningTraining && !isRunning ? "Another training run is in progress for this region." : undefined;
 
   if (isCompleted) {
     // A finished run can be repeated with new settings without reloading the page.
@@ -420,6 +429,7 @@ function TrainingAction({ dataset, activeTraining, onTrain }) {
           type="button"
           className="secondary compact-button"
           disabled={dataset.status !== "valid" || hasRunningTraining}
+          title={blockedReason}
           onClick={() => onTrain(dataset)}
         >
           Train again
@@ -440,6 +450,7 @@ function TrainingAction({ dataset, activeTraining, onTrain }) {
     <button
       className={`compact-button${isRunning ? " button-loading" : ""}`}
       disabled={dataset.status !== "valid" || hasRunningTraining}
+      title={blockedReason}
       onClick={() => onTrain(dataset)}
     >
       {isRunning && <span className="button-spinner" />}

@@ -1,20 +1,10 @@
-// Traffic level, colour and hour/day label helpers for the dashboard.
+// Traffic level and colour helpers for the dashboard.
 
 export function trafficState(value) {
   if (value >= 5200) return { label: "Heavy", tone: "heavy" };
   if (value >= 3600) return { label: "Busy", tone: "busy" };
   if (value >= 1800) return { label: "Moderate", tone: "moderate" };
   return { label: "Light", tone: "light" };
-}
-
-export function formatHour(date) {
-  return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date);
-}
-
-export function formatDayLabel(date, index) {
-  if (index === 0) return "Today";
-  if (index === 1) return "Tomorrow";
-  return new Intl.DateTimeFormat("en", { weekday: "short", month: "short", day: "2-digit" }).format(date);
 }
 
 export function densityColor(value, maxValue) {

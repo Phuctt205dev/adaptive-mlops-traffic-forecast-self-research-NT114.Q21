@@ -1,20 +1,20 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api.js";
-import { hourBucket } from "../regionScope.js";
 import TrafficStateIcon from "../components/TrafficStateIcon.jsx";
 import { reportCache } from "../lib/cache.js";
-import { hourOfWall, wallValue, zoneNowValue } from "../lib/time.js";
-import { densityColor, formatDayLabel, formatHour, trafficState } from "../lib/traffic.js";
+import { buildDashboardView } from "../lib/dashboard.js";
+import { hourOfWall, zoneNowValue } from "../lib/time.js";
+import { densityColor } from "../lib/traffic.js";
 
-// Changes when a new hour starts or when the tab becomes visible again, so the
-// dashboard asks for fresh forecasts instead of showing an hour-old snapshot.
-function useCurrentHour() {
-  const [hour, setHour] = useState(() => hourBucket());
+// The region's current hour ("YYYY-MM-DDTHH:00"). Changes when a new hour starts on
+// the region's clock or when the tab becomes visible again, so the dashboard asks for
+// fresh forecasts instead of showing an hour-old snapshot.
+function useRegionHour(timeZone) {
+  const read = () => hourOfWall(zoneNowValue(timeZone));
+  const [hour, setHour] = useState(read);
   useEffect(() => {
-    const update = () => setHour((current) => {
-      const next = hourBucket();
-      return next === current ? current : next;
-    });
+    const update = () => setHour(read());
+    update();
     const onVisible = () => { if (!document.hidden) update(); };
     const timer = window.setInterval(update, 60000);
     document.addEventListener("visibilitychange", onVisible);
@@ -24,34 +24,11 @@ function useCurrentHour() {
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", update);
     };
-  }, []);
+  }, [timeZone]);
   return hour;
 }
 
-// forecast_for is the region's wall-clock hour; Date(...) and the label formatter both
-// use the browser zone, so the hour shown is the one the API sent.
-function toForecasts(dashboard) {
-  const hourly = (dashboard.hourly_24h || []).map((point) => {
-    const value = Math.round(point.prediction);
-    return { date: new Date(wallValue(point.forecast_for)), wall: wallValue(point.forecast_for), value, condition: trafficState(value) };
-  });
-  const daily = (dashboard.daily_7d || []).map((day) => {
-    const min = Math.round(day.min_prediction);
-    const max = Math.round(day.max_prediction);
-    const avg = Math.round(day.avg_prediction);
-    return {
-      date: new Date(`${String(day.date).slice(0, 10)}T00:00`),
-      min,
-      max,
-      avg,
-      condition: trafficState(avg),
-      points: (day.points || []).map((point) => ({ date: new Date(wallValue(point.forecast_for)), value: Math.round(point.prediction) })),
-    };
-  });
-  return { hourly, daily };
-}
-
-const EMPTY = { hourly: [], daily: [] };
+const EMPTY = null;
 
 export default function Dashboard({ selectedRegion }) {
   const activeModelText = selectedRegion?.active_model_version && selectedRegion?.active_model_variant
@@ -60,9 +37,9 @@ export default function Dashboard({ selectedRegion }) {
   const regionId = selectedRegion?.id;
   const modelId = selectedRegion?.active_model_version_id;
   const timezone = selectedRegion?.timezone;
-  const currentHour = useCurrentHour();
+  const currentHour = useRegionHour(timezone);
   const cacheKey = `dashboard:${regionId}:${modelId}:${currentHour}`;
-  const [forecasts, setForecasts] = useState(() => reportCache.get(cacheKey) || EMPTY);
+  const [rawForecast, setForecasts] = useState(() => reportCache.get(cacheKey) || EMPTY);
   const [selectedDayIndex, setSelectedDayIndex] = useState(0);
   const [loadingForecasts, setLoadingForecasts] = useState(false);
   const [forecastError, setForecastError] = useState("");
@@ -105,7 +82,7 @@ export default function Dashboard({ selectedRegion }) {
     api.forecastDashboard(regionId, { signal: controller.signal })
       .then((dashboard) => {
         if (controller.signal.aborted) return;
-        const next = reportCache.set(cacheKey, toForecasts(dashboard));
+        const next = reportCache.set(cacheKey, dashboard);
         loadedContext.current = forecastContext;
         setForecasts(next);
       })
@@ -121,14 +98,17 @@ export default function Dashboard({ selectedRegion }) {
     return () => controller.abort();
   }, [regionId, modelId, currentHour]);
 
-  const { hourly: hourlyForecasts, daily: dailyForecasts } = forecasts;
+  // Derived on every region hour change so "Now" and "Today" follow the region's clock.
+  const { hourly: hourlyForecasts, daily: dailyForecasts } = useMemo(
+    () => buildDashboardView(rawForecast, timezone),
+    [rawForecast, timezone, currentHour],
+  );
   const selectedDay = dailyForecasts[selectedDayIndex] || dailyForecasts[0];
   const strongestHour = hourlyForecasts.reduce((best, item) => (
     !best || item.value > best.value ? item : best
   ), null);
   const strongestHourIndex = strongestHour ? hourlyForecasts.indexOf(strongestHour) : -1;
   const dailyScaleMax = Math.max(1, ...dailyForecasts.map((item) => item.max));
-  const nowHour = hourOfWall(zoneNowValue(timezone));
   const average = hourlyForecasts.length
     ? Math.round(hourlyForecasts.reduce((sum, item) => sum + item.value, 0) / hourlyForecasts.length)
     : null;
@@ -181,7 +161,7 @@ export default function Dashboard({ selectedRegion }) {
           title="Show the busiest hour in the next 24 hours">
           <span>Peak in 24h</span>
           <strong>{strongestHour ? strongestHour.value.toLocaleString() : "-"}</strong>
-          <small>{strongestHour ? `at ${formatHour(strongestHour.date)}` : "vehicles/hour"}</small>
+          <small>{strongestHour ? `at ${strongestHour.label}` : "vehicles/hour"}</small>
         </button>
         <div className="kpi">
           <span>24h average</span>
@@ -214,7 +194,7 @@ export default function Dashboard({ selectedRegion }) {
               key={item.wall || index}
               ref={(element) => { hourCardRefs.current[index] = element; }}
             >
-              <span className="hour-time">{item.wall && hourOfWall(item.wall) === nowHour ? "Now" : formatHour(item.date)}</span>
+              <span className="hour-time">{item.isNow ? "Now" : item.label}</span>
               <TrafficStateIcon tone={item.condition.tone} />
               <b>{item.value.toLocaleString()}</b>
               <small>{item.condition.label}</small>
@@ -240,10 +220,10 @@ export default function Dashboard({ selectedRegion }) {
                 role="option"
                 aria-selected={selectedDayIndex === index}
                 className={`daily-row ${selectedDayIndex === index ? "daily-row-active" : ""}`}
-                key={item.date.toISOString()}
+                key={item.date}
                 onClick={() => setSelectedDayIndex(index)}
               >
-                <span className="daily-day">{formatDayLabel(item.date, index)}</span>
+                <span className="daily-day">{item.label}</span>
                 <TrafficStateIcon tone={item.condition.tone} />
                 <span className="daily-range">
                   <em>{item.min.toLocaleString()}</em>
@@ -267,7 +247,7 @@ export default function Dashboard({ selectedRegion }) {
         <section className="card daily-detail-panel" aria-labelledby="day-detail-title">
           <div className="card-header">
             <div>
-              <h2 id="day-detail-title">{selectedDay ? formatDayLabel(selectedDay.date, dailyForecasts.indexOf(selectedDay)) : "Day detail"}</h2>
+              <h2 id="day-detail-title">{selectedDay ? selectedDay.label : "Day detail"}</h2>
               <p className="card-subtitle">Hour-by-hour traffic for the selected day</p>
             </div>
             {selectedDay && (
@@ -317,7 +297,7 @@ function TrafficChart({ points }) {
   return (
     <div className="traffic-chart">
       <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img"
-        aria-label={`Traffic from ${min.toLocaleString()} to ${max.toLocaleString()} vehicles per hour; peak ${peak.point.value.toLocaleString()} at ${formatHour(peak.point.date)}`}>
+        aria-label={`Traffic from ${min.toLocaleString()} to ${max.toLocaleString()} vehicles per hour; peak ${peak.point.value.toLocaleString()} at ${peak.point.label}`}>
         <defs>
           <linearGradient id="trafficArea" x1="0" x2="0" y1="0" y2="1">
             <stop offset="0%" stopColor="#2563eb" stopOpacity="0.22" />
@@ -333,10 +313,10 @@ function TrafficChart({ points }) {
         <circle cx={peak.x} cy={peak.y} r="4" className="chart-peak" />
       </svg>
       <div className="chart-axis">
-        {axis.map((index) => <span key={index}>{formatHour(points[index].date)}</span>)}
+        {axis.map((index) => <span key={index}>{points[index].label}</span>)}
       </div>
       <p className="chart-summary">
-        Peak <strong>{peak.point.value.toLocaleString()}</strong> vehicles/hour at {formatHour(peak.point.date)}
+        Peak <strong>{peak.point.value.toLocaleString()}</strong> vehicles/hour at {peak.point.label}
       </p>
     </div>
   );

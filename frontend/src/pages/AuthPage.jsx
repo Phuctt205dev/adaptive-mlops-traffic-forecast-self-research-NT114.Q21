@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { api, setStoredToken } from "../api.js";
+import Icon from "../components/Icon.jsx";
 
 export default function AuthPage({ onLogin, initialError = "" }) {
   const [mode, setMode] = useState("login");
@@ -29,24 +30,28 @@ export default function AuthPage({ onLogin, initialError = "" }) {
   return (
     <main className="auth-page">
       <form className="auth-card" onSubmit={submit}>
-        <p className="eyebrow">Adaptive MLOps</p>
-        <h1>Traffic Management Website</h1>
+        <div className="auth-brand">
+          <span className="sidebar-logo" aria-hidden="true"><Icon name="drift" /></span>
+          <span className="eyebrow">Adaptive MLOps</span>
+        </div>
+        <h1>Traffic Management</h1>
         <p className="muted">
-          Login to manage regions, datasets, models and traffic predictions.
+          Sign in to manage regions, datasets, models and traffic predictions.
         </p>
         <label>
           Email
-          <input value={email} onChange={(event) => setEmail(event.target.value)} />
+          <input type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} />
         </label>
         <label>
           Password
           <input
             type="password"
+            autoComplete={mode === "login" ? "current-password" : "new-password"}
             value={password}
             onChange={(event) => setPassword(event.target.value)}
           />
         </label>
-        {(error || initialError) && <div className="error" role="alert">{error || initialError}</div>}
+        {(error || initialError) && <div className="alert alert-error" role="alert">{error || initialError}</div>}
         <button disabled={loading}>{loading ? "Working..." : mode === "login" ? "Login" : "Register"}</button>
         <button
           className="link-button"

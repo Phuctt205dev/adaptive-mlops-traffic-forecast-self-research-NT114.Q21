@@ -8,14 +8,7 @@ export function trafficState(value) {
 }
 
 export function formatHour(date) {
-  return new Intl.DateTimeFormat("en", { hour: "2-digit", minute: "2-digit" }).format(date);
-}
-
-export function isSameHour(left, right) {
-  return left.getFullYear() === right.getFullYear()
-    && left.getMonth() === right.getMonth()
-    && left.getDate() === right.getDate()
-    && left.getHours() === right.getHours();
+  return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date);
 }
 
 export function formatDayLabel(date, index) {

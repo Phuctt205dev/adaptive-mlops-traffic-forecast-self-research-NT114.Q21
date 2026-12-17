@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
+import AppDialog from "../AppDialog.jsx";
 import { GPU_TRAINING_LOCKED, localTrainingUsable, trainingWindowProblem } from "../trainingConfiguration.js";
 import { defaultTrainingModels, trainingModelOptions } from "../lib/models.js";
 
@@ -76,29 +77,37 @@ export default function TrainModelModal({
     }
   }
 
+  const footer = <>
+    <button className="secondary app-dialog-cancel" type="button" disabled={submitting} onClick={onClose}>Close</button>
+    <button type="submit" disabled={submitting || !selectedModels.length || !backendAvailable || Boolean(windowProblem)}>
+      {submitting ? "Triggering..." : `${submitVerb} ${selectedModels.length} model${selectedModels.length > 1 ? "s" : ""} on ${backend === "local" ? "Local" : "Kaggle"}`}
+    </button>
+  </>;
+
   return (
-    <div className="modal-backdrop" role="presentation" onClick={submitting ? undefined : onClose}>
-      <form className="modal-card train-modal-card" onSubmit={submit} onClick={(event) => event.stopPropagation()}>
-        <div className="modal-header">
-          <div>
-            <p className="eyebrow">{eyebrow}</p>
-            <h2>{title}</h2>
-          </div>
-          <div className="training-header-actions">
-            {allowLocal ? <fieldset className="training-backend-picker" aria-label="Training location" disabled={submitting}>
-              <label className={backend === "kaggle" ? "is-selected" : ""}>
-                <input type="radio" name="training-backend" value="kaggle" checked={backend === "kaggle"}
-                  disabled={capabilities !== null && cloudAvailable !== true} onChange={() => setBackend("kaggle")} />
-                Cloud · Kaggle
-              </label>
-              <label className={backend === "local" ? "is-selected" : ""} title={capabilities?.local_unavailable_reason || "Training on your RKE2 cluster"}>
-                <input type="radio" name="training-backend" value="local" checked={backend === "local"}
-                  disabled={!localTrainingUsable(capabilities)} onChange={() => setBackend("local")} />
-                Local · RKE2
-              </label>
-            </fieldset> : <span className="training-backend-fixed">Kaggle · Retraining</span>}
-            <button className="secondary" type="button" disabled={submitting} onClick={onClose}>Close</button>
-          </div>
+    <AppDialog as="form" onSubmit={submit} title={title} eyebrow={eyebrow} size="large" className="train-modal-card"
+      busy={submitting} onClose={onClose} footer={footer}>
+      <div className="train-modal-body">
+        <div className="train-modal-dataset">
+          <strong>{dataset.original_filename}</strong>
+          <span>Training window: {trainForm.train_start_date || "-"} - {trainForm.train_end_date || "-"}</span>
+          {windowProblem && <span className="train-window-problem" role="alert">{windowProblem} Change the dates in Training configuration.</span>}
+        </div>
+
+        <div className="training-header-actions">
+          <span className="field-label">Training location</span>
+          {allowLocal ? <fieldset className="training-backend-picker" aria-label="Training location" disabled={submitting}>
+            <label className={backend === "kaggle" ? "is-selected" : ""}>
+              <input type="radio" name="training-backend" value="kaggle" checked={backend === "kaggle"}
+                disabled={capabilities !== null && cloudAvailable !== true} onChange={() => setBackend("kaggle")} />
+              Cloud · Kaggle
+            </label>
+            <label className={backend === "local" ? "is-selected" : ""} title={capabilities?.local_unavailable_reason || "Training on your RKE2 cluster"}>
+              <input type="radio" name="training-backend" value="local" checked={backend === "local"}
+                disabled={!localTrainingUsable(capabilities)} onChange={() => setBackend("local")} />
+              Local · RKE2
+            </label>
+          </fieldset> : <span className="training-backend-fixed">Kaggle · Retraining</span>}
         </div>
 
         <p className={`training-location-note ${capabilities && !backendAvailable ? "is-unavailable" : ""}`} role="status">
@@ -110,19 +119,13 @@ export default function TrainModelModal({
             && <span className="training-location-reason"> {capabilities.local_unavailable_reason}</span>}
         </p>
 
-        <div className="train-modal-dataset">
-          <strong>{dataset.original_filename}</strong>
-          <span>Training window: {trainForm.train_start_date || "-"} - {trainForm.train_end_date || "-"}</span>
-          {windowProblem && <span className="train-window-problem" role="alert">{windowProblem} Change the dates in Training configuration.</span>}
-        </div>
-
-        <div className="model-picker">
+        <fieldset className="model-picker" disabled={submitting}>
+          <legend className="field-label">Models</legend>
           {trainingModelOptions.map((option) => (
             <label className="model-option" key={option.id}>
               <input
                 type="checkbox"
                 checked={selectedModels.includes(option.id)}
-                disabled={submitting}
                 onChange={() => toggleModel(option.id)}
               />
               <span>
@@ -131,36 +134,33 @@ export default function TrainModelModal({
               </span>
             </label>
           ))}
-        </div>
+        </fieldset>
 
-        <div className="fairness-panel">
+        <dl className="fairness-panel">
           <div>
-            <span>CV folds</span>
-            <strong>{trainForm.cv_splits}</strong>
+            <dt>CV folds</dt>
+            <dd>{trainForm.cv_splits}</dd>
           </div>
           <div>
-            <span>Final test</span>
-            <strong>{Number(trainForm.final_test_ratio || 0.15) * 100}%</strong>
+            <dt>Final test</dt>
+            <dd>{Number(trainForm.final_test_ratio || 0.15) * 100}%</dd>
           </div>
           <div>
-            <span>Training location</span>
-            <strong>{backend === "local" ? "Local · RKE2 CPU" : "Cloud · Kaggle"}</strong>
+            <dt>Training location</dt>
+            <dd>{backend === "local" ? "Local · RKE2 CPU" : "Cloud · Kaggle"}</dd>
           </div>
           {backend !== "local" && <div>
-            <span>LSTM/GRU hardware</span>
-            <strong>{trainForm.neural_accelerator === "gpu" && !GPU_TRAINING_LOCKED ? "Kaggle GPU" : "Kaggle CPU"}</strong>
+            <dt>LSTM/GRU hardware</dt>
+            <dd>{trainForm.neural_accelerator === "gpu" && !GPU_TRAINING_LOCKED ? "Kaggle GPU" : "Kaggle CPU"}</dd>
           </div>}
-        </div>
+        </dl>
 
-        <p className="muted">
+        <p className="muted small">
           Selection uses the same train window, expanding-window CV folds, and CV mean MAE for every selected model. Final Test is reported only.
         </p>
 
-        {error && <div className="alert alert-error">{error}</div>}
-        <button disabled={submitting || !selectedModels.length || !backendAvailable || Boolean(windowProblem)}>
-          {submitting ? "Triggering..." : `${submitVerb} ${selectedModels.length} model${selectedModels.length > 1 ? "s" : ""} on ${backend === "local" ? "Local" : "Kaggle"}`}
-        </button>
-      </form>
-    </div>
+        {error && <div className="alert alert-error" role="alert">{error}</div>}
+      </div>
+    </AppDialog>
   );
 }

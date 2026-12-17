@@ -4,11 +4,12 @@ import { announceTrainingStarted } from "../trainingMonitorState.js";
 import { holdPage } from "../pageProgress.js";
 import { normalizeTrainingConfiguration } from "../trainingConfiguration.js";
 import { decisionNote, driftStatusClass, driftStatusText, historyRetrainText, historyTrafficText, retrainReasonText, scheduleText, skipReasonText, trafficChange, windowTimeText } from "../driftText.js";
+import ConfirmDialog from "../ConfirmDialog.jsx";
 import Icon from "../components/Icon.jsx";
 import { Card, StatusBadge, Table } from "../components/ui.jsx";
 import TrainModelModal from "../components/TrainModelModal.jsx";
 import { defaultTrainingModels } from "../lib/models.js";
-import { formatDate, isoToDatetimeLocalValue, toDatetimeLocalFromDate } from "../lib/time.js";
+import { addDaysToWall, formatDate, isoToDatetimeLocalValue, wallTimeText, zoneNowValue } from "../lib/time.js";
 
 function driftFeatureRows(check) {
   const features = check?.feature_drift_json?.features || {};
@@ -24,7 +25,19 @@ function driftFeatureRows(check) {
     .sort((left, right) => Number(right.drifted) - Number(left.drifted) || right.score - left.score);
 }
 
-export default function DriftMonitor({ selectedRegion, refreshModels = async () => {}, refreshRegions = async () => {} }) {
+// The latest check decides the window shown first; without one, the end of the production
+// window (the newest hour the model can be checked on); without that, the region's clock.
+export function initialDriftWindow(checksData, productionWindow, timeZone, now = Date.now()) {
+  if (checksData?.latest?.current_end_at) {
+    return { currentEnd: isoToDatetimeLocalValue(checksData.latest.current_end_at), pending: false };
+  }
+  if (productionWindow?.production_end_at) {
+    return { currentEnd: isoToDatetimeLocalValue(productionWindow.production_end_at), pending: true };
+  }
+  return { currentEnd: zoneNowValue(timeZone, now), pending: false };
+}
+
+export default function DriftMonitor({ selectedRegion, refreshModels = async () => {}, refreshRegions = async () => {}, onKeepAlive = () => {} }) {
   const usageRegionRef = useRef(selectedRegion?.id);
   usageRegionRef.current = selectedRegion?.id;
   const [modelFeatureUsage, setModelFeatureUsage] = useState(null);
@@ -39,15 +52,19 @@ export default function DriftMonitor({ selectedRegion, refreshModels = async () 
   const [settingsConfirmed, setSettingsConfirmed] = useState(false);
   const [settingsReload, setSettingsReload] = useState(0);
   const [settingsError, setSettingsError] = useState("");
-  const [currentEnd, setCurrentEnd] = useState(() => toDatetimeLocalFromDate(new Date()));
+  const [currentEnd, setCurrentEnd] = useState(() => zoneNowValue(selectedRegion?.timezone));
   const [productionWindow, setProductionWindow] = useState(null);
   const [historyExpanded, setHistoryExpanded] = useState(false);
   const [pendingWindowChange, setPendingWindowChange] = useState(false);
   const [retrainPlan, setRetrainPlan] = useState(null);
+  const [checkToDelete, setCheckToDelete] = useState(null);
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("info");
   // A drift check is one request; closing the page while it runs loses its answer on screen.
   useEffect(() => holdPage(checking), [checking]);
+  // A running check keeps this page mounted while the admin looks at another page.
+  useEffect(() => { onKeepAlive(checking); }, [checking, onKeepAlive]);
+  useEffect(() => () => onKeepAlive(false), [onKeepAlive]);
 
   function confirmedAutoRetrain(data, regionId) {
     if (data?.region_id !== regionId || typeof data?.auto_retrain !== "boolean") {
@@ -62,7 +79,8 @@ export default function DriftMonitor({ selectedRegion, refreshModels = async () 
     setSettingsLoading(true);
     setSettingsConfirmed(false);
     setSettingsError("");
-    api.driftSettings(selectedRegion.id)
+    const controller = new AbortController();
+    api.driftSettings(selectedRegion.id, { signal: controller.signal })
       .then((data) => {
         const enabled = confirmedAutoRetrain(data, selectedRegion.id);
         if (!cancelled) {
@@ -76,7 +94,7 @@ export default function DriftMonitor({ selectedRegion, refreshModels = async () 
       .finally(() => {
         if (!cancelled) setSettingsLoading(false);
       });
-    return () => { cancelled = true; };
+    return () => { cancelled = true; controller.abort(); };
   }, [selectedRegion?.id, settingsReload]);
 
   async function saveAutoRetrain(enabled) {
@@ -105,7 +123,21 @@ export default function DriftMonitor({ selectedRegion, refreshModels = async () 
     }
   }
 
-  async function refresh(options = {}) {
+  function showChecks(data) {
+    const items = data.items || [];
+    setModelFeatureUsage(data.active_model_feature_usage || null);
+    const nextLatest = data.latest || null;
+    setChecks(items);
+    setLatest(nextLatest);
+    setSelectedCheck((current) => {
+      if (current && items.some((check) => check.id === current.id)) {
+        return items.find((check) => check.id === current.id);
+      }
+      return nextLatest;
+    });
+  }
+
+  async function refresh() {
     const requestedRegionId = selectedRegion?.id;
     if (!selectedRegion?.id) {
       setChecks([]);
@@ -119,23 +151,10 @@ export default function DriftMonitor({ selectedRegion, refreshModels = async () 
     try {
       const data = await api.driftChecks(selectedRegion.id);
       if (usageRegionRef.current !== requestedRegionId) return null;
-      const items = data.items || [];
-      setModelFeatureUsage(data.active_model_feature_usage || null);
-      const nextLatest = data.latest || null;
-      setChecks(items);
-      setLatest(nextLatest);
-      setSelectedCheck((current) => {
-        if (current && items.some((check) => check.id === current.id)) {
-          return items.find((check) => check.id === current.id);
-        }
-        return nextLatest;
-      });
-      if (options.syncWindow && data.latest?.current_end_at) {
-        setCurrentEnd(isoToDatetimeLocalValue(data.latest.current_end_at));
-        setPendingWindowChange(false);
-      }
+      showChecks(data);
       return data;
     } catch (err) {
+      if (usageRegionRef.current !== requestedRegionId) return null;
       setMessageType("error");
       setMessage(err.message);
       return null;
@@ -144,30 +163,40 @@ export default function DriftMonitor({ selectedRegion, refreshModels = async () 
     }
   }
 
-  async function loadProductionWindow() {
-    if (!selectedRegion?.id || !selectedRegion.active_model_version_id) {
-      setProductionWindow(null);
-      return null;
-    }
-    try {
-      const window = await api.predictionWindow(selectedRegion.id);
-      setProductionWindow(window);
-      if (window.production_end_at) {
-        setCurrentEnd(isoToDatetimeLocalValue(window.production_end_at));
-        setPendingWindowChange(true);
-      }
-      return window;
-    } catch (err) {
-      setProductionWindow(null);
-      setMessageType("error");
-      setMessage(err.message);
-      return null;
-    }
-  }
-
+  // The checks and the production window are loaded together and the window to show is
+  // chosen once both have answered, so a slower answer can no longer overwrite it.
   useEffect(() => {
-    refresh({ syncWindow: true });
-    loadProductionWindow();
+    const regionId = selectedRegion?.id;
+    const hasModel = Boolean(selectedRegion?.active_model_version_id);
+    setProductionWindow(null);
+    if (!regionId) {
+      refresh();
+      return undefined;
+    }
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    setLoading(true);
+    setMessage("");
+    Promise.allSettled([
+      api.driftChecks(regionId, options),
+      hasModel ? api.predictionWindow(regionId, options) : Promise.resolve(null),
+    ]).then(([checksResult, windowResult]) => {
+      if (controller.signal.aborted || usageRegionRef.current !== regionId) return;
+      const checksData = checksResult.status === "fulfilled" ? checksResult.value : null;
+      const window = windowResult.status === "fulfilled" ? windowResult.value : null;
+      if (checksData) showChecks(checksData);
+      setProductionWindow(window);
+      const failure = [checksResult, windowResult].find((result) => result.status === "rejected");
+      if (failure) {
+        setMessageType("error");
+        setMessage(failure.reason?.message || "Drift data could not be loaded.");
+      }
+      const initial = initialDriftWindow(checksData, window, selectedRegion?.timezone);
+      setCurrentEnd(initial.currentEnd);
+      setPendingWindowChange(initial.pending);
+      setLoading(false);
+    });
+    return () => controller.abort();
   }, [selectedRegion?.id, selectedRegion?.active_model_version_id]);
 
   async function runCheck(forceRetrain = false) {
@@ -250,18 +279,14 @@ export default function DriftMonitor({ selectedRegion, refreshModels = async () 
   const traffic = pendingWindowChange ? null : trafficChange(displayCheck);
   const schedule = pendingWindowChange ? null : scheduleText(displayCheck);
   const visibleChecks = historyExpanded ? checks : checks.slice(0, 5);
-  const currentStartPreview = useMemo(() => {
-    if (!currentEnd) return "-";
-    const date = new Date(currentEnd);
-    if (Number.isNaN(date.getTime())) return "-";
-    date.setDate(date.getDate() - 7);
-    return formatDate(date.toISOString());
-  }, [currentEnd]);
+  // currentEnd is the region's wall clock; the window starts 7 days earlier.
+  const currentStartPreview = useMemo(() => wallTimeText(addDaysToWall(currentEnd, -7)), [currentEnd]);
 
   return (
     <div className="grid drift-layout">
       <Card
-        title="Feature Drift"
+        title="Feature drift"
+        subtitle="Auto retrain is saved for this region only."
         action={(
           <div className="row-actions">
             <label className="drift-toggle">
@@ -274,7 +299,7 @@ export default function DriftMonitor({ selectedRegion, refreshModels = async () 
               Auto retrain
             </label>
             {(settingsLoading || savingSettings) && (
-              <span role="status">{savingSettings ? "Saving setting..." : "Loading setting..."}</span>
+              <span className="muted small" role="status">{savingSettings ? "Saving setting…" : "Loading setting…"}</span>
             )}
             <button
               className={checking ? "button-loading" : ""}
@@ -293,9 +318,8 @@ export default function DriftMonitor({ selectedRegion, refreshModels = async () 
             {!settingsConfirmed && <button onClick={() => setSettingsReload((value) => value + 1)}>Retry setting</button>}
           </div>
         )}
-        <p className="muted">Auto retrain is saved for this region only.</p>
         {message && <div className={`alert alert-${messageType}`}>{message}</div>}
-        {loading && <div className="alert alert-info">Loading drift checks...</div>}
+        {loading && <div className="alert alert-info" role="status">Loading drift checks…</div>}
         {pendingWindowChange && !checking && (
           <div className="alert alert-info">
             Selected current window has not been checked yet. Click Check now to calculate new feature scores.
@@ -361,7 +385,7 @@ export default function DriftMonitor({ selectedRegion, refreshModels = async () 
       <Card title={traffic ? "Weather and Holiday Scores (reference)" : "Feature Scores"}>
         {featureRows.length ? (
           <Table
-            columns={["Feature", "Active model", "Type", "Metric", "Score", "Threshold", "Status"]}
+            columns={["Feature", "Active model", "Type", "Metric", "#Score", "#Threshold", "Status"]}
             rows={featureRows.map((feature) => [
               feature.name,
               <span className={`feature-usage ${modelFeatureUsage?.model_version_id === selectedRegion?.active_model_version_id && modelFeatureUsage?.features?.[feature.name] === true ? "feature-usage-used" : ""}`}>
@@ -391,7 +415,7 @@ export default function DriftMonitor({ selectedRegion, refreshModels = async () 
       </Card>
 
       <Card
-        title="Drift History"
+        title="Drift history"
         action={checks.length > 5 && (
           <button className="secondary compact-button" type="button" onClick={() => setHistoryExpanded((value) => !value)}>
             {historyExpanded ? "Show less" : "Show all"}
@@ -430,12 +454,10 @@ export default function DriftMonitor({ selectedRegion, refreshModels = async () 
                         className="icon-button danger-icon"
                         title="Delete drift check"
                         type="button"
+                        aria-label={`Delete drift check from ${formatDate(check.created_at)}`}
                         onClick={(event) => {
                           event.stopPropagation();
-                          deleteCheck(check.id).catch((err) => {
-                            setMessageType("error");
-                            setMessage(err.message);
-                          });
+                          setCheckToDelete(check);
                         }}
                       >
                         <Icon name="trash" />
@@ -450,6 +472,16 @@ export default function DriftMonitor({ selectedRegion, refreshModels = async () 
           <p className="muted">No drift checks yet.</p>
         )}
       </Card>
+      {checkToDelete && (
+        <ConfirmDialog
+          title="Delete drift check?"
+          subject={`Check from ${formatDate(checkToDelete.created_at)} · ${checkToDelete.status.replaceAll("_", " ")}`}
+          description="The check and its feature scores are removed from the history. Models and datasets are not changed."
+          confirmLabel="Delete check"
+          onConfirm={() => deleteCheck(checkToDelete.id)}
+          onClose={() => setCheckToDelete(null)}
+        />
+      )}
       {retrainPlan && (
         <TrainModelModal
           dataset={retrainPlan.dataset}

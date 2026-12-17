@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { api } from "./api";
+import { reportCache } from "./lib/cache.js";
 import {
   baselineComparison, differenceText, hasErrorShare, numberText, percentText,
 } from "./modelQualityText";
@@ -29,11 +30,11 @@ export function QualityChart({ report }) {
   const points = report.points;
   const compact = width < 600;
   const multiDay = points.length > 24;
-  const height = compact ? 280 : 360;
-  const left = compact ? 60 : 84;
-  const right = multiDay ? 32 : 24;
-  const top = 24;
-  const bottom = multiDay ? 64 : 52;
+  const height = compact ? 220 : 280;
+  const left = compact ? 44 : 52;
+  const right = multiDay ? 24 : 16;
+  const top = 12;
+  const bottom = multiDay ? 44 : 30;
   const values = points.flatMap((point) => [point.reference, point.prediction]).filter((value) => value != null);
   const low = Math.min(0, ...values);
   const high = Math.max(1, ...values) * 1.08;
@@ -90,22 +91,22 @@ export function QualityChart({ report }) {
             const value = low + index / 4 * (high - low);
             return <g key={index}>
               <line x1={left} x2={width - right} y1={y(value)} y2={y(value)} className="quality-grid-line" />
-              <text x={left - 12} y={y(value) + 4} textAnchor="end">{Math.round(value).toLocaleString("en")}</text>
+              <text x={left - 8} y={y(value) + 4} textAnchor="end">{Math.round(value).toLocaleString("en")}</text>
             </g>;
           })}
-          {ticks.map((index) => <text key={index} x={x(index)} y={height - (multiDay ? 36 : 18)} textAnchor="middle">
+          {ticks.map((index) => <text key={index} x={x(index)} y={height - (multiDay ? 24 : 10)} textAnchor="middle">
             {multiDay && <tspan x={x(index)}>{new Intl.DateTimeFormat("en-GB", {
               timeZone: report.timezone, day: "2-digit", month: "short",
             }).format(new Date(points[index].forecast_for))}</tspan>}
-            <tspan x={x(index)} dy={multiDay ? 18 : 0}>{timeText(points[index].forecast_for, report.timezone, true)}</tspan>
+            <tspan x={x(index)} dy={multiDay ? 14 : 0}>{timeText(points[index].forecast_for, report.timezone, true)}</tspan>
           </text>)}
           {points.map((point, index) => point.absolute_error != null && <line key={`error-${point.forecast_for}`}
             x1={x(index)} x2={x(index)} y1={y(point.reference)} y2={y(point.prediction)} className="quality-error-line" />)}
           <path d={pathFor("reference")} className="quality-reference-line" />
           <path d={pathFor("prediction")} className="quality-prediction-line" />
           {points.map((point, index) => <g key={point.forecast_for}>
-            {point.reference != null && <circle cx={x(index)} cy={y(point.reference)} r="2.5" className="quality-reference-dot" />}
-            {point.prediction != null && <circle cx={x(index)} cy={y(point.prediction)} r="2.5" className="quality-prediction-dot" />}
+            {point.reference != null && <circle cx={x(index)} cy={y(point.reference)} r="1.75" className="quality-reference-dot" />}
+            {point.prediction != null && <circle cx={x(index)} cy={y(point.prediction)} r="1.75" className="quality-prediction-dot" />}
           </g>)}
           <line x1={x(currentIndex)} x2={x(currentIndex)} y1={top} y2={height - bottom} className="quality-cursor" />
         </svg>
@@ -130,12 +131,20 @@ export default function ModelQualityPanel({ region, enabled }) {
   const [loading, setLoading] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [hours, setHours] = useState(168);
+  const handledRefresh = useRef(refresh);
 
   useEffect(() => {
-    setReport(null);
     setError("");
     setLoading(false);
-    if (!enabled || !region?.active_model_version_id) return;
+    if (!enabled || !region?.active_model_version_id) { setReport(null); return; }
+
+    // The last report for this region, model and range is shown at once on the next visit
+    // and reused until its next hourly refresh; Refresh always asks the server again.
+    const cacheKey = `quality:${region.id}:${region.active_model_version_id}:${hours}`;
+    const forced = handledRefresh.current !== refresh;
+    handledRefresh.current = refresh;
+    const cached = forced ? undefined : reportCache.get(cacheKey);
+    setReport(cached ? cached.report : null);
 
     let active = true;
     let controller;
@@ -161,7 +170,9 @@ export default function ModelQualityPanel({ region, enabled }) {
         setReport(result);
         // Use fresh server time, so a cached report or an incorrect device clock
         // does not shift the next refresh away from the region's next full hour.
-        timer = setTimeout(load, Math.max(100, Date.parse(result.next_refresh_at) - Date.parse(result.server_time)));
+        const wait = Math.max(100, Date.parse(result.next_refresh_at) - Date.parse(result.server_time));
+        reportCache.set(cacheKey, { report: result, dueAt: Date.now() + wait });
+        timer = setTimeout(load, wait);
       } catch (err) {
         if (active && request === requestNumber && err.name !== "AbortError") {
           setError(err.status === 404
@@ -173,10 +184,20 @@ export default function ModelQualityPanel({ region, enabled }) {
         if (active && request === requestNumber) setLoading(false);
       }
     }
-    load();
+    // A cached report waits for its own refresh time instead of loading again.
+    function resume() {
+      const entry = reportCache.get(cacheKey);
+      if (entry && entry.dueAt > Date.now()) {
+        clearTimeout(timer);
+        timer = setTimeout(load, Math.max(100, entry.dueAt - Date.now()));
+      } else {
+        load();
+      }
+    }
+    if (cached) resume(); else load();
     const onVisible = () => {
       if (document.visibilityState === "visible") {
-        load();
+        resume();
       } else {
         clearTimeout(timer);
         controller?.abort();
@@ -213,7 +234,7 @@ export default function ModelQualityPanel({ region, enabled }) {
             <option value={168}>Last 7 days</option>
             <option value={336}>Last 14 days</option>
           </select>
-          <button type="button" disabled={!enabled || loading || !region?.active_model_version_id} onClick={() => setRefresh((value) => value + 1)}>
+          <button type="button" className="secondary" disabled={!enabled || loading || !region?.active_model_version_id} onClick={() => setRefresh((value) => value + 1)}>
             {loading ? "Updating…" : "Refresh"}
           </button>
         </div>

@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { Card } from "../components/ui.jsx";
-import { addDaysToIso, clampDate, currentForecastStart, isoToDatetimeLocalValue, localDatetimeToIsoWithOffset, toDatetimeLocalFromDate } from "../lib/time.js";
+import { addDaysToWall, clampWall, currentForecastStart, wallTimeText, wallToIsoInZone, wallValue } from "../lib/time.js";
+
+const QUICK_PICKS = [[0, "Now"], [1, "Tomorrow"], [7, "Next week"], [30, "Next month"]];
 
 export default function PredictionPage({ selectedRegion }) {
   const [forecastFor, setForecastFor] = useState("");
@@ -9,6 +11,8 @@ export default function PredictionPage({ selectedRegion }) {
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
   const [loadingWindow, setLoadingWindow] = useState(false);
+  const [predicting, setPredicting] = useState(false);
+  const timezone = selectedRegion?.timezone;
   // The window and the result depend on the region *and* on its active model,
   // so both are reloaded when either changes. Responses for an older context are dropped.
   const contextKey = `${selectedRegion?.id || ""}:${selectedRegion?.active_model_version_id || ""}`;
@@ -24,18 +28,18 @@ export default function PredictionPage({ selectedRegion }) {
       setLoadingWindow(false);
       return undefined;
     }
-    let cancelled = false;
+    const controller = new AbortController();
     setLoadingWindow(true);
-    api.predictionWindow(selectedRegion.id)
+    api.predictionWindow(selectedRegion.id, { signal: controller.signal })
       .then((window) => {
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
         setPredictionWindow(window);
-        const start = currentForecastStart(window);
-        setForecastFor(start ? toDatetimeLocalFromDate(start) : isoToDatetimeLocalValue(window.production_start_at));
+        // The region's current hour (not the browser's), kept inside the window.
+        setForecastFor(currentForecastStart(window, timezone) || wallValue(window.production_start_at));
       })
-      .catch((err) => { if (!cancelled) setError(err.message); })
-      .finally(() => { if (!cancelled) setLoadingWindow(false); });
-    return () => { cancelled = true; };
+      .catch((err) => { if (!controller.signal.aborted) setError(err.message); })
+      .finally(() => { if (!controller.signal.aborted) setLoadingWindow(false); });
+    return () => controller.abort();
   }, [selectedRegion?.id, selectedRegion?.active_model_version_id]);
 
   async function submit(event) {
@@ -43,27 +47,22 @@ export default function PredictionPage({ selectedRegion }) {
     const requestContext = contextRef.current;
     setError("");
     setResult(null);
+    setPredicting(true);
     try {
-      const payload = {
-        forecast_for: localDatetimeToIsoWithOffset(forecastFor),
-      };
-      const prediction = await api.predict(selectedRegion.id, payload);
+      // The typed time is the region's wall clock; it is sent with the region's offset.
+      const prediction = await api.predict(selectedRegion.id, { forecast_for: wallToIsoInZone(forecastFor, timezone) });
       if (contextRef.current === requestContext) setResult(prediction);
     } catch (err) {
       if (contextRef.current === requestContext) setError(err.message);
+    } finally {
+      setPredicting(false);
     }
   }
 
   function setQuickForecast(daysFromStart) {
     if (!predictionWindow) return;
-    const base = currentForecastStart(predictionWindow) || new Date(predictionWindow.production_start_at);
-    const target = addDaysToIso(base, daysFromStart);
-    const clamped = clampDate(
-      target,
-      predictionWindow.production_start_at,
-      predictionWindow.production_end_at,
-    );
-    setForecastFor(toDatetimeLocalFromDate(clamped));
+    const base = currentForecastStart(predictionWindow, timezone) || wallValue(predictionWindow.production_start_at);
+    setForecastFor(clampWall(addDaysToWall(base, daysFromStart), predictionWindow.production_start_at, predictionWindow.production_end_at));
   }
 
   const usedFeatures = result?.prediction?.feature_snapshot_json || null;
@@ -74,40 +73,41 @@ export default function PredictionPage({ selectedRegion }) {
     : [];
 
   return (
-    <div className="grid two">
-      <Card title="Predict Traffic">
+    <div className="grid two prediction-layout">
+      <Card title="Predict traffic" subtitle={selectedRegion ? `${selectedRegion.name}${timezone ? ` · ${timezone}` : ""}` : "Select a region"}>
         <form className="form" onSubmit={submit}>
-          <div className="readonly-field">{selectedRegion?.name || "Select a region"}</div>
-          {loadingWindow && <div className="alert alert-info">Loading production window...</div>}
+          {loadingWindow && <div className="alert alert-info" role="status">Loading production window…</div>}
+          {error && !result && <div className="alert alert-error" role="alert">{error}</div>}
           <label>
-            Forecast time
+            <span>Forecast time {timezone && <span className="label-hint">(region time)</span>}</span>
             <input
               type="datetime-local"
-              min={isoToDatetimeLocalValue(predictionWindow?.production_start_at)}
-              max={isoToDatetimeLocalValue(predictionWindow?.production_end_at)}
+              min={wallValue(predictionWindow?.production_start_at)}
+              max={wallValue(predictionWindow?.production_end_at)}
               value={forecastFor}
               onChange={(event) => setForecastFor(event.target.value)}
             />
           </label>
-          <div className="quick-actions">
-            <button type="button" className="secondary" disabled={!predictionWindow} onClick={() => setQuickForecast(0)}>
-              Start
-            </button>
-            <button type="button" className="secondary" disabled={!predictionWindow} onClick={() => setQuickForecast(1)}>
-              Tomorrow
-            </button>
-            <button type="button" className="secondary" disabled={!predictionWindow} onClick={() => setQuickForecast(7)}>
-              Next week
-            </button>
-            <button type="button" className="secondary" disabled={!predictionWindow} onClick={() => setQuickForecast(30)}>
-              Next month
+          <div className="quick-actions" role="group" aria-label="Quick picks">
+            {QUICK_PICKS.map(([days, label]) => (
+              <button key={label} type="button" className="secondary compact-button" disabled={!predictionWindow} onClick={() => setQuickForecast(days)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          {predictionWindow && (
+            <p className="form-hint">
+              Available from {wallTimeText(predictionWindow.production_start_at)} to {wallTimeText(predictionWindow.production_end_at)}.
+            </p>
+          )}
+          <div className="form-actions">
+            <button type="submit" disabled={!selectedRegion?.id || !forecastFor || !predictionWindow || predicting}>
+              {predicting ? "Predicting…" : "Predict"}
             </button>
           </div>
-          <button disabled={!selectedRegion?.id || !forecastFor || !predictionWindow}>Predict</button>
         </form>
       </Card>
-      <Card title="Prediction Result">
-        {error && <div className="error">{error}</div>}
+      <Card title="Prediction result">
         {result ? (
           <div className="prediction-result">
             <div className="prediction-header">
@@ -122,19 +122,19 @@ export default function PredictionPage({ selectedRegion }) {
             </div>
             {usedFeatures && (
               <div className="feature-summary">
-                <p><strong>Predicted Condition</strong></p>
-                <div className="feature-grid">
+                <h3>Inputs used</h3>
+                <dl className="feature-grid">
                   {featureRows.map(([key, value]) => (
                     <div key={key}>
-                      <span>{key}</span>
-                      <strong>{value}</strong>
+                      <dt>{key}</dt>
+                      <dd>{value}</dd>
                     </div>
                   ))}
-                </div>
+                </dl>
               </div>
             )}
           </div>
-        ) : <p className="muted">Submit a forecast request to see the result.</p>}
+        ) : <p className="muted">Choose a time and press Predict to see the expected traffic.</p>}
       </Card>
     </div>
   );

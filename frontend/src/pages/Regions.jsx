@@ -5,6 +5,7 @@ import { readPendingCleanup } from "../cleanupProgress.js";
 import Icon from "../components/Icon.jsx";
 import { Card, StatusBadge, Table } from "../components/ui.jsx";
 import { mapPreviewUrl } from "../lib/time.js";
+import { useDebouncedValue } from "../lib/hooks.js";
 
 export default function RegionManager({ regions, selectedRegion, refresh, userId }) {
   const lookupSequence = useRef(0);
@@ -23,7 +24,8 @@ export default function RegionManager({ regions, selectedRegion, refresh, userId
   });
   const [message, setMessage] = useState("");
   const [toggleError, setToggleError] = useState("");
-  const mapUrl = mapPreviewUrl(form.latitude, form.longitude);
+  // The embedded map is reloaded only after the coordinates stop changing for 400 ms.
+  const mapUrl = useDebouncedValue(mapPreviewUrl(form.latitude, form.longitude), 400);
 
   useEffect(() => {
     lookupSequence.current += 1;
@@ -110,13 +112,20 @@ export default function RegionManager({ regions, selectedRegion, refresh, userId
 
   return (
     <div className="region-layout">
-      <Card title="Create Region">
+      <Card title="Create region" subtitle="Look up a city or place; the coordinates and time zone are filled in for you.">
         <form className="form" onSubmit={createRegion}>
           <div className="region-create-layout">
             <div className="region-form-panel">
               <div className="lookup-row">
                 <input
+                  aria-label="Search location"
                   placeholder="Search city or place, e.g. Ho Chi Minh City"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      if (!creating && !lookingUp && lookupQuery.trim()) lookupLocation();
+                    }
+                  }}
                   value={lookupQuery}
                   onChange={(e) => {
                     lookupSequence.current += 1;
@@ -132,17 +141,19 @@ export default function RegionManager({ regions, selectedRegion, refresh, userId
                   disabled={creating || lookingUp || !lookupQuery.trim()}
                   onClick={lookupLocation}
                 >
-                  {lookingUp ? "Looking..." : "Lookup"}
+                  {lookingUp ? "Looking up…" : "Look up"}
                 </button>
               </div>
               <div className="region-form-grid">
-                <input aria-label="Location" placeholder="Location" value={form.description} readOnly />
-                <input aria-label="Latitude" placeholder="Latitude" value={form.latitude} readOnly />
-                <input aria-label="Longitude" placeholder="Longitude" value={form.longitude} readOnly />
-                <input aria-label="Timezone" placeholder="Timezone" value={form.timezone} readOnly />
+                <label className="region-field-wide">Location<input value={form.description} placeholder="Location" readOnly /></label>
+                <label>Latitude<input value={form.latitude} placeholder="Latitude" readOnly /></label>
+                <label>Longitude<input value={form.longitude} placeholder="Longitude" readOnly /></label>
+                <label className="region-field-wide">Time zone<input value={form.timezone} placeholder="Timezone" readOnly /></label>
               </div>
-              <button disabled={!lookupReady || lookingUp || creating}>{creating ? "Creating…" : "Create"}</button>
-              {message && <p className="muted">{message}</p>}
+              <div className="form-actions">
+                <button disabled={!lookupReady || lookingUp || creating}>{creating ? "Creating…" : "Create region"}</button>
+                {message && <span className="form-message" role="status">{message}</span>}
+              </div>
             </div>
             {mapUrl && (
               <div className="map-preview region-map-preview">
@@ -157,7 +168,7 @@ export default function RegionManager({ regions, selectedRegion, refresh, userId
           </div>
         </form>
       </Card>
-      <Card title="Regions">
+      <Card title="Regions" subtitle={`${regions.length} region${regions.length === 1 ? "" : "s"}`}>
         {toggleError && <div className="alert alert-error" role="alert">{toggleError}</div>}
         <Table
           columns={["Name", "Timezone", "Status", "Active Model", "Action"]}
@@ -171,11 +182,12 @@ export default function RegionManager({ regions, selectedRegion, refresh, userId
                 <input
                   type="checkbox"
                   checked={region.is_active}
+                  aria-label={region.is_active ? `Disable ${region.name}` : `Enable ${region.name}`}
                   onChange={() => toggleRegion(region)}
                 />
                 <span />
               </label>
-              <button className="icon-button danger-icon" title="Delete region" disabled={Boolean(deletingRegionId)} aria-busy={deletingRegionId === region.id} onClick={() => setRegionToDelete(region)}>
+              <button className="icon-button danger-icon" title="Delete region" aria-label={`Delete ${region.name}`} disabled={Boolean(deletingRegionId)} aria-busy={deletingRegionId === region.id} onClick={() => setRegionToDelete(region)}>
                 <Icon name="trash" />
               </button>
             </div>,

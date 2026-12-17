@@ -10,7 +10,7 @@ import { Card, StatusBadge } from "../components/ui.jsx";
 import { comparisonRole, isDriftRetrainedModel, metricText, modelComparisonRows, modelDisplayName, selectedModelSummary } from "../lib/models.js";
 import { formatDate } from "../lib/time.js";
 
-export default function ModelManager({ selectedRegion, models, modelsLoading = false, refreshModels, refreshRegions, userId }) {
+export default function ModelManager({ selectedRegion, models, modelsLoading = false, loadModels, refreshModels, refreshRegions, userId }) {
   const [expandedModelId, setExpandedModelId] = useState("");
   const [deletingModelId, setDeletingModelId] = useState("");
   const [modelToDelete, setModelToDelete] = useState(() => readPendingCleanup(userId, "model"));
@@ -21,6 +21,11 @@ export default function ModelManager({ selectedRegion, models, modelsLoading = f
   // The comparison can take seconds; its answer is dropped if the admin changed region meanwhile.
   const regionIdRef = useRef(selectedRegion?.id);
   regionIdRef.current = selectedRegion?.id;
+  // The list is loaded when the page opens, so models trained meanwhile are shown.
+  useEffect(() => {
+    if (selectedRegion?.id) loadModels?.();
+  }, [selectedRegion?.id, loadModels]);
+
   useEffect(() => {
     setExpandedModelId("");
     setActionError("");
@@ -66,7 +71,7 @@ export default function ModelManager({ selectedRegion, models, modelsLoading = f
 
   return (
     <div className="grid model-management">
-    <Card title="Model Versions">
+    <Card title="Model versions" subtitle={models.length ? `${models.length} version${models.length === 1 ? "" : "s"} for ${selectedRegion?.name || "this region"}` : undefined}>
       {actionError && <div className="alert alert-error" role="alert">{actionError}</div>}
       {actionNote && <div className="alert alert-success" role="status">{actionNote}</div>}
       {models.length ? (
@@ -76,8 +81,8 @@ export default function ModelManager({ selectedRegion, models, modelsLoading = f
               <tr>
                 <th>Version</th>
                 <th>Variant</th>
-                <th>CV MAE</th>
-                <th>Test MAE</th>
+                <th className="num">CV MAE</th>
+                <th className="num">Test MAE</th>
                 <th>Status</th>
                 <th>Created</th>
                 <th>Action</th>
@@ -92,8 +97,8 @@ export default function ModelManager({ selectedRegion, models, modelsLoading = f
                     <tr>
                       <td>{model.version}</td>
                       <td>{model.variant}</td>
-                      <td>{metricText(model.cv_mean_mae)}</td>
-                      <td>
+                      <td className="num">{metricText(model.cv_mean_mae)}</td>
+                      <td className="num">
                         {metricText(model.final_test_mae)}
                         {weakerThanLastWeek && <span className="last-week-warning" title={weakerThanLastWeek}>
                           Worse than last week
@@ -118,14 +123,15 @@ export default function ModelManager({ selectedRegion, models, modelsLoading = f
                           <button
                             className="secondary compact-button"
                             type="button"
+                            aria-expanded={expanded}
                             onClick={() => setExpandedModelId(expanded ? "" : model.id)}
                           >
                             {expanded ? "Hide" : "Details"}
                           </button>
-                          <button disabled={Boolean(deletingModelId) || Boolean(checkingModelId) || model.id === selectedRegion?.active_model_version_id} onClick={() => activate(model)}>
+                          <button className="compact-button" disabled={Boolean(deletingModelId) || Boolean(checkingModelId) || model.id === selectedRegion?.active_model_version_id} onClick={() => activate(model)}>
                             {checkingModelId === model.id ? "Comparing…" : "Activate"}
                           </button>
-                          <button className="danger" disabled={Boolean(deletingModelId)} onClick={() => setModelToDelete(model)}>
+                          <button className="danger compact-button" disabled={Boolean(deletingModelId)} onClick={() => setModelToDelete(model)}>
                             {deletingModelId === model.id ? "Deleting…" : "Delete"}
                           </button>
                         </div>
@@ -143,7 +149,7 @@ export default function ModelManager({ selectedRegion, models, modelsLoading = f
                             </div>
                             {weakerThanLastWeek && <div className="alert alert-error" role="note">{weakerThanLastWeek} A simple
                               guess beats this model; check the Model Quality tab before activating it.</div>}
-                            <table className="nested-table">
+                            <div className="table-wrap"><table className="nested-table">
                               <thead>
                                 <tr>
                                   <th>Model</th>
@@ -162,7 +168,7 @@ export default function ModelManager({ selectedRegion, models, modelsLoading = f
                                   </tr>
                                 ))}
                               </tbody>
-                            </table>
+                            </table></div>
                           </div>
                         </td>
                       </tr>
@@ -174,7 +180,7 @@ export default function ModelManager({ selectedRegion, models, modelsLoading = f
           </table>
         </div>
       ) : (
-        <p className="muted">{modelsLoading ? "Loading models…" : "No data yet."}</p>
+        <p className="muted empty-text">{modelsLoading ? "Loading models…" : "No models yet. Train one from the Datasets page."}</p>
       )}
     </Card>
     {modelToDelete && <CleanupDialog key={modelToDelete.id} kind="model" id={modelToDelete.id}

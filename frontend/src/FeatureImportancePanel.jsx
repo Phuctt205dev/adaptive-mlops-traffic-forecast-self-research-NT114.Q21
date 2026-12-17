@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { api } from "./api";
+import { reportCache } from "./lib/cache.js";
 
 function ContributionChart({ rows, label }) {
   const [showAll, setShowAll] = useState(false);
@@ -25,41 +26,37 @@ export default function FeatureImportancePanel({ region, enabled }) {
   const [refresh, setRefresh] = useState(0);
 
   useEffect(() => { setSelectedModel(""); }, [region?.id, region?.active_model_version_id]);
+  const handledRefresh = useRef(refresh);
+  // A report belongs to one activated training run, so it is loaded once per region and
+  // model and kept for the next visit; Refresh asks the server again.
   useEffect(() => {
-    if (!enabled || !region?.id) { setError(""); setLoading(false); return; }
-    let active = true;
-    let controller;
-    let requestNumber = 0;
-    async function load() {
-      controller?.abort();
-      const current = ++requestNumber;
-      const requestController = new AbortController();
-      controller = requestController;
-      setLoading(true);
+    if (!enabled || !region?.id) { setError(""); setLoading(false); return undefined; }
+    const cacheKey = `importance:${region.id}:${region.active_model_version_id || ""}`;
+    const forced = handledRefresh.current !== refresh;
+    handledRefresh.current = refresh;
+    const cached = forced ? undefined : reportCache.get(cacheKey);
+    if (cached) {
+      setReport(cached);
       setError("");
-      try {
-        const result = await api.featureImportance(region.id, region.active_model_version_id, { signal: requestController.signal });
-        if (active && current === requestNumber && !requestController.signal.aborted) setReport(result);
-      } catch (failure) {
-        if (active && current === requestNumber && failure.name !== "AbortError") {
-          setReport(null);
-          setError(failure.status === 404 ? "Update the backend to view feature importance." : failure.message);
-        }
-      } finally {
-        if (active && current === requestNumber) setLoading(false);
-      }
+      setLoading(false);
+      return undefined;
     }
-    const onVisible = () => {
-      if (document.visibilityState === "visible") load();
-      else { requestNumber += 1; controller?.abort(); setLoading(false); }
-    };
-    if (document.visibilityState !== "hidden") load();
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      active = false;
-      controller?.abort();
-      document.removeEventListener("visibilitychange", onVisible);
-    };
+    const controller = new AbortController();
+    setLoading(true);
+    setError("");
+    api.featureImportance(region.id, region.active_model_version_id, { signal: controller.signal })
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        reportCache.set(cacheKey, result);
+        setReport(result);
+      })
+      .catch((failure) => {
+        if (controller.signal.aborted || failure.name === "AbortError") return;
+        setReport(null);
+        setError(failure.status === 404 ? "Update the backend to view feature importance." : failure.message);
+      })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
   }, [enabled, region?.id, region?.active_model_version_id, refresh]);
 
   const visible = report?.region_id === region?.id
@@ -78,7 +75,7 @@ export default function FeatureImportancePanel({ region, enabled }) {
       <div className="quality-heading">
         <div><h2 id="feature-average-title">Average across trained models</h2>
           <p className="feature-subtitle">Reports from the activated training run</p></div>
-        <button type="button" disabled={loading || !region?.id}
+        <button type="button" className="secondary" disabled={loading || !region?.id}
           onClick={() => setRefresh((value) => value + 1)}>{loading ? "Updating…" : "Refresh"}</button>
       </div>
       {error && <div className="alert alert-error" role="alert">{error}</div>}

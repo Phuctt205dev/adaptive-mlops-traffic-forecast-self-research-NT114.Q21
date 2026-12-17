@@ -9,9 +9,18 @@ import { belongsToRegion } from "../regionScope.js";
 import { Card, StatusBadge, Table } from "../components/ui.jsx";
 import TrainModelModal from "../components/TrainModelModal.jsx";
 import { defaultTrainingModels } from "../lib/models.js";
-import { formatDate } from "../lib/time.js";
+import { wallTimeText } from "../lib/time.js";
+import { startVisiblePoll } from "../lib/visiblePoll.js";
 
-export default function DatasetManager({ selectedRegion, datasets, datasetsLoading = false, refreshDatasets, refreshModels, refreshRegions }) {
+const FINISHED = ["completed", "failed", "cancelled"];
+
+// active: this page is on screen. The page stays mounted (hidden) while it has unsaved
+// work, so a file being checked or saved and edited training settings survive a visit to
+// another page; polls pause while it is hidden or the browser tab is in the background.
+export default function DatasetManager({
+  active = true, selectedRegion, datasets, datasetsLoading = false, loadDatasets, refreshDatasets, refreshModels, refreshRegions,
+  onKeepAlive = () => {},
+}) {
   const [file, setFile] = useState(null);
   const [dragActive, setDragActive] = useState(false);
   const [message, setMessage] = useState("");
@@ -24,6 +33,9 @@ export default function DatasetManager({ selectedRegion, datasets, datasetsLoadi
   const [sendProgress, setSendProgress] = useState(null);
   // Each chosen file gets a number; a slower answer for an earlier file is ignored.
   const checkNumber = useRef(0);
+  // Cancels the file being sent (check or save).
+  const sendController = useRef(null);
+  const [trainFormEdited, setTrainFormEdited] = useState(false);
   const [activeTraining, setActiveTraining] = useState(null);
   const [trainingDataset, setTrainingDataset] = useState(null);
   const trainingDefaultsKey = useRef("");
@@ -45,6 +57,8 @@ export default function DatasetManager({ selectedRegion, datasets, datasetsLoadi
   // and a file checked for one region is not checked for another.
   useEffect(() => {
     setTrainingDataset(null);
+    sendController.current?.abort();
+    setTrainFormEdited(false);
     checkNumber.current += 1;
     setFile(null);
     setCheckResult(null);
@@ -70,16 +84,27 @@ export default function DatasetManager({ selectedRegion, datasets, datasetsLoadi
     return () => { cancelled = true; };
   }, [selectedRegion?.id]);
 
+  // The list is loaded when the page opens (and again for another region), so it also
+  // shows datasets and models that changed while the admin was elsewhere.
+  useEffect(() => {
+    if (selectedRegion?.id) loadDatasets?.();
+  }, [selectedRegion?.id, loadDatasets]);
+
   // Sending, checking or saving a file cannot continue after the page is closed.
   useEffect(() => holdPage(checking || uploading), [checking, uploading]);
+
+  // Unsaved work keeps this page mounted while the admin looks at another page.
+  const unsavedWork = checking || uploading || Boolean(file) || trainFormEdited;
+  useEffect(() => { onKeepAlive(unsavedWork); }, [unsavedWork, onKeepAlive]);
+  useEffect(() => () => onKeepAlive(false), [onKeepAlive]);
+  useEffect(() => () => sendController.current?.abort(), []);
 
   // The list says when forecasts can read a saved dataset; it refreshes until they can.
   const preparing = anyPreparing(datasets);
   useEffect(() => {
-    if (!preparing) return undefined;
-    const timer = window.setInterval(() => { refreshDatasets().catch(() => {}); }, 5000);
-    return () => window.clearInterval(timer);
-  }, [preparing, selectedRegion?.id]);
+    if (!preparing || !active) return undefined;
+    return startVisiblePoll(() => refreshDatasets(), 5000);
+  }, [preparing, active, selectedRegion?.id, refreshDatasets]);
 
   useEffect(() => {
     const latestValidDataset = datasets.find((dataset) => dataset.status === "valid");
@@ -93,37 +118,42 @@ export default function DatasetManager({ selectedRegion, datasets, datasetsLoadi
     }));
   }, [selectedRegion?.id, datasets]);
 
+  // One request at a time every 4 s while a run is unfinished and this page is on screen.
+  // The refresh callbacks are stable (useCallback in App), so the chain is not restarted
+  // on every App render.
+  const trainingId = activeTraining?.id;
+  const trainingRunning = Boolean(trainingId) && !FINISHED.includes(activeTraining?.status);
   useEffect(() => {
-    if (!activeTraining?.id || ["completed", "failed", "cancelled"].includes(activeTraining.status)) {
-      return undefined;
-    }
-
-    const timer = window.setInterval(async () => {
+    if (!trainingRunning || !active) return undefined;
+    let disposed = false;
+    return startVisiblePoll(async () => {
       try {
-        const trainingRun = await api.trainingRun(activeTraining.id);
-        setActiveTraining((current) => ({
-          ...(current || {}),
-          ...trainingRun,
-          datasetName: current?.datasetName,
-        }));
+        const trainingRun = await api.trainingRun(trainingId);
+        if (disposed) return;
+        setActiveTraining((current) => (current?.id === trainingId
+          ? { ...current, ...trainingRun, datasetName: current.datasetName } : current));
         if (trainingRun.status === "completed") {
           setMessage("");
-          await Promise.all([refreshDatasets(), refreshModels(), refreshRegions()]);
+          await Promise.all([refreshDatasets(), refreshModels(), refreshRegions()]).catch(() => {});
         }
         if (trainingRun.status === "failed") {
           setMessageType("error");
           setMessage("Training failed. Please check the dataset and try again.");
         }
-      } catch (err) {
+      } catch {
+        if (disposed) return;
         setMessageType("error");
         setMessage("Could not refresh training status. Please try again.");
       }
-    }, 4000);
+    }, 4000, { immediate: true });
+  }, [trainingId, trainingRunning, active, refreshDatasets, refreshModels, refreshRegions]);
 
-    return () => window.clearInterval(timer);
-  }, [activeTraining?.id, activeTraining?.status, refreshDatasets, refreshModels]);
+  function cancelSend() {
+    sendController.current?.abort();
+  }
 
   function chooseFile(nextFile) {
+    sendController.current?.abort();
     checkNumber.current += 1;
     setMessage("");
     setCheckResult(null);
@@ -161,10 +191,13 @@ export default function DatasetManager({ selectedRegion, datasets, datasetsLoadi
     setCheckResult(null);
     setChecking(true);
     setSendProgress(0);
+    sendController.current?.abort();
+    const controller = new AbortController();
+    sendController.current = controller;
     try {
       const result = await api.checkDataset(selectedRegion.id, fileToCheck, (percent) => {
         if (current()) setSendProgress(percent);
-      });
+      }, { signal: controller.signal });
       if (!current()) return;
       setCheckResult(result);
       const report = result.quality_report || {};
@@ -172,6 +205,12 @@ export default function DatasetManager({ selectedRegion, datasets, datasetsLoadi
       if (window) setTrainForm((form) => ({ ...form, ...window }));
     } catch (err) {
       if (!current()) return;
+      if (err.name === "AbortError") {
+        setMessageType("info");
+        setMessage("Check cancelled. Nothing was stored.");
+        setFile(null);
+        return;
+      }
       setMessageType("error");
       setMessage(`The file could not be checked: ${err.message}`);
     } finally {
@@ -186,8 +225,11 @@ export default function DatasetManager({ selectedRegion, datasets, datasetsLoadi
     setMessage("");
     setUploading(true);
     setSendProgress(0);
+    sendController.current?.abort();
+    const controller = new AbortController();
+    sendController.current = controller;
     try {
-      const result = await api.uploadDataset(selectedRegion.id, file, setSendProgress);
+      const result = await api.uploadDataset(selectedRegion.id, file, setSendProgress, { signal: controller.signal });
       const window = defaultTrainingWindow(result.dataset);
       if (window) setTrainForm((current) => ({ ...current, ...window }));
       await refreshDatasets();
@@ -197,8 +239,15 @@ export default function DatasetManager({ selectedRegion, datasets, datasetsLoadi
       setFile(null);
       setCheckResult(null);
     } catch (err) {
-      setMessageType("error");
-      setMessage(err.message);
+      if (err.name === "AbortError") {
+        // The file may have reached the server just before Cancel; the list shows the truth.
+        setMessageType("info");
+        setMessage("Upload cancelled. If the file had already been received it appears in the list below.");
+        refreshDatasets().catch(() => {});
+      } else {
+        setMessageType("error");
+        setMessage(err.message);
+      }
     } finally {
       setUploading(false);
       setSendProgress(null);
@@ -227,6 +276,7 @@ export default function DatasetManager({ selectedRegion, datasets, datasetsLoadi
         selected_models: selectedModels,
       });
       announceTrainingStarted();
+      setTrainFormEdited(false);
       setActiveTraining({
         ...result.training_run,
         datasetName: dataset.original_filename,
@@ -243,10 +293,11 @@ export default function DatasetManager({ selectedRegion, datasets, datasetsLoadi
     setTrainingDataset(dataset);
   }
 
+  const sending = sendProgress !== null;
   return (
     <div className="grid">
       <div className="grid two">
-        <Card title="Upload Dataset CSV">
+        <Card title="Upload dataset" subtitle="CSV in the traffic-training-csv/v1 format. It is checked first; nothing is stored until you save it.">
           <form className="form" onSubmit={upload}>
             <label
               className={`dropzone ${dragActive ? "dropzone-active" : ""} ${file ? "dropzone-ready" : ""}`}
@@ -259,48 +310,46 @@ export default function DatasetManager({ selectedRegion, datasets, datasetsLoadi
                 className="file-input"
                 type="file"
                 accept=".csv,text/csv"
-                onChange={(event) => chooseFile(event.target.files?.[0] || null)}
+                disabled={uploading}
+                onChange={(event) => { chooseFile(event.target.files?.[0] || null); event.target.value = ""; }}
               />
-              <span className="dropzone-icon">CSV</span>
-              <strong>{file ? file.name : "Drop your dataset here"}</strong>
-              <span>
-                {file
-                  ? `${(file.size / 1024 / 1024).toFixed(2)} MB selected`
-                  : "or click to browse a training CSV file"}
+              <span className="dropzone-icon" aria-hidden="true">CSV</span>
+              <span className="dropzone-text">
+                <strong>{file ? file.name : "Drop a CSV file here or click to browse"}</strong>
+                <span>
+                  {file
+                    ? `${(file.size / 1024 / 1024).toFixed(2)} MB selected`
+                    : "Hourly traffic with weather columns; one file per region."}
+                </span>
               </span>
-              <small>
-                Required schema follows traffic-training-csv/v1. The file is checked as soon
-                as you choose it; nothing is stored until you press Save dataset.
-              </small>
             </label>
-            {file && (
-              <div className="file-preview">
-                <div>
-                  <strong>{file.name}</strong>
-                  <span>{(file.size / 1024).toFixed(1)} KB</span>
+            {sending && (
+              <div className="dataset-send-progress" role="status">
+                <div className="dataset-send-row">
+                  <span>{sendProgress < 100 ? `Sending file… ${sendProgress}%` : checking ? "Checking the file…" : "Saving the dataset… please keep this page open."}</span>
+                  <button type="button" className="secondary compact-button" onClick={cancelSend}>Cancel</button>
                 </div>
-                <button type="button" className="secondary" onClick={() => chooseFile(null)}>
+                <progress max="100" value={sendProgress} aria-label="File sent" />
+              </div>
+            )}
+            <DatasetCheckReport result={checkResult} />
+            {file && (
+              <div className="form-actions">
+                {!(checkResult && !checkResult.can_save) && (
+                  <button disabled={!selectedRegion || checking || uploading}>
+                    {checking ? "Checking file…" : uploading ? "Saving…" : checkResult?.can_save ? "Save dataset" : "Check again"}
+                  </button>
+                )}
+                <button type="button" className="secondary" disabled={uploading} onClick={() => chooseFile(null)}>
                   Clear
                 </button>
               </div>
             )}
-            {sendProgress !== null && (
-              <div className="dataset-send-progress" role="status">
-                <progress max="100" value={sendProgress} aria-label="File sent" />
-                <span>{sendProgress < 100 ? `Sending file… ${sendProgress}%` : checking ? "Checking the file…" : "Saving the dataset… please keep this page open."}</span>
-              </div>
-            )}
-            <DatasetCheckReport result={checkResult} />
-            {file && !(checkResult && !checkResult.can_save) && (
-              <button disabled={!selectedRegion || checking || uploading}>
-                {checking ? "Checking file..." : uploading ? "Saving..." : checkResult?.can_save ? "Save dataset" : "Check again"}
-              </button>
-            )}
           </form>
-          {message && <div className={`alert alert-${messageType}`}>{message}</div>}
+          {message && <div className={`alert alert-${messageType}`} role={messageType === "error" ? "alert" : "status"}>{message}</div>}
           {activeTraining && (
             <div className={`training-status training-status-${activeTraining.status}`}>
-              {!["completed", "failed", "cancelled"].includes(activeTraining.status) && <span className="spinner" />}
+              {!FINISHED.includes(activeTraining.status) && <span className="spinner" />}
               <div>
                 <strong>
                   {activeTraining.status === "completed"
@@ -320,17 +369,17 @@ export default function DatasetManager({ selectedRegion, datasets, datasetsLoadi
             </div>
           )}
         </Card>
-        <TrainingConfiguration value={trainForm} onChange={setTrainForm}
+        <TrainingConfiguration value={trainForm} onChange={(next) => { setTrainForm(next); setTrainFormEdited(true); }}
           limits={trainingDateLimits(datasets.find((dataset) => dataset.status === "valid"))} />
       </div>
-      <Card title="Datasets">
+      <Card title="Datasets" subtitle={datasets.length ? `${datasets.length} file${datasets.length === 1 ? "" : "s"} for ${selectedRegion?.name || "this region"}` : undefined}>
         <Table
-          columns={["File", "Rows", "Date Range", "Status", "Action"]}
-          emptyText={datasetsLoading ? "Loading datasets…" : "No data yet."}
+          columns={["File", "#Rows", "Date range (region time)", "Status", "Action"]}
+          emptyText={datasetsLoading ? "Loading datasets…" : "No datasets yet. Upload a CSV above."}
           rows={datasets.map((dataset) => [
-            dataset.original_filename,
-            dataset.row_count || "-",
-            `${formatDate(dataset.start_at)} - ${formatDate(dataset.end_at)}`,
+            <span className="cell-file" title={dataset.original_filename}>{dataset.original_filename}</span>,
+            dataset.row_count ? Number(dataset.row_count).toLocaleString() : "-",
+            dataset.start_at ? `${wallTimeText(dataset.start_at)} – ${wallTimeText(dataset.end_at)}` : "-",
             <span className="dataset-status">
               <StatusBadge value={dataset.status} />
               {preparedNote(dataset.prepared_status) && <small>{preparedNote(dataset.prepared_status)}</small>}
@@ -381,7 +430,7 @@ function TrainingAction({ dataset, activeTraining, onTrain }) {
 
   if (isFailed) {
     return (
-      <button className="danger" onClick={() => onTrain(dataset)}>
+      <button className="danger compact-button" onClick={() => onTrain(dataset)}>
         Retry
       </button>
     );
@@ -389,7 +438,7 @@ function TrainingAction({ dataset, activeTraining, onTrain }) {
 
   return (
     <button
-      className={isRunning ? "button-loading" : ""}
+      className={`compact-button${isRunning ? " button-loading" : ""}`}
       disabled={dataset.status !== "valid" || hasRunningTraining}
       onClick={() => onTrain(dataset)}
     >

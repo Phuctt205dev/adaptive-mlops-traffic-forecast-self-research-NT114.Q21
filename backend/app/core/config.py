@@ -119,8 +119,12 @@ class Settings(BaseSettings):
     forecast_dashboard_cache_seconds: float = 30
     # Prediction requests one API pod computes at the same time (the rest queue briefly).
     prediction_max_concurrency: int = 2
-    # Loaded tabular models kept in memory per process (the API pod's memory budget).
-    model_cache_max_entries: int = 2
+    # Loaded tabular models kept in memory per process. The real limit is the cache's byte
+    # budget (model_cache.DEFAULT_FILE_BUDGET, 900 MB of model files); this count only has to
+    # be large enough that every active region's model fits. With 2 (until 18/12/2026) the 4
+    # active regions evicted each other, every dashboard reloaded a model of up to 202 MB, and
+    # a pod's memory climbed in steps (a K2-shaped local run: peak 1,675 MiB with 2, 855 with 4).
+    model_cache_max_entries: int = 8
     bootstrap_admin_email: str = "admin@example.com"
     # Empty disables the bootstrap account (allowed in production).
     bootstrap_admin_password: str = DEFAULT_BOOTSTRAP_ADMIN_PASSWORD

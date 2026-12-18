@@ -46,6 +46,23 @@ class ModelCacheTests(unittest.TestCase):
         cache.load(self.path, model_id="b")
         self.assertEqual(cache.loads, 2)
 
+    def test_the_default_cache_keeps_every_active_region_model(self):
+        # 18/12/2026: with a limit of 2, the 4 active regions evicted each other and every
+        # dashboard reloaded a model of up to 202 MB, so pod memory climbed in steps. The
+        # count must not be the binding limit; the byte budget is.
+        from backend.app.core.config import Settings
+        self.assertGreaterEqual(Settings.model_fields["model_cache_max_entries"].default, 4)
+        cache = ModelCache(max_entries=model_cache._configured_max_entries())
+        paths = []
+        for name in ("a", "b", "c", "d"):
+            path = Path(self.directory.name) / f"{name}.pkl"
+            joblib.dump(name, path)
+            paths.append(path)
+        for _round in range(3):          # three users viewing all 4 regions in turn
+            for path in paths:
+                cache.load(path)
+        self.assertEqual(cache.loads, 4)
+
     def test_least_recently_used_models_are_evicted(self):
         cache = ModelCache(max_entries=2)
         paths = []

@@ -35,6 +35,9 @@ class RegionRead(BaseModel):
     active_model_version_id: uuid.UUID | None
     active_model_version: str | None = None
     active_model_variant: str | None = None
+    # The forecasting problem of the region's saved datasets (key, title, unit...), so every
+    # page labels its numbers; None for a region without data yet. Added 21/12/2026.
+    problem: dict | None = None
     created_at: datetime
     updated_at: datetime
 

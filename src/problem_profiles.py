@@ -66,11 +66,16 @@ class ProblemProfile:
     # in every saved neural preprocessor, so it can never change for a profile.
     history_prefix: str
     feature_labels: dict = field(default_factory=dict)
+    # Dashboard levels: the forecast values where an hour turns Moderate, Busy and Heavy.
+    # Display only (added 21/12/2026), so it is left out of equality and the hash: a
+    # profile copied into an older training run without it is still the same problem.
+    levels: tuple[float, ...] = field(default=(), compare=False)
 
     def __hash__(self):
         # feature_labels is a dict, so the generated hash would fail; profiles are used
         # as cache keys by serving.
-        return hash(json.dumps(self.to_dict(), sort_keys=True))
+        identity = {key: value for key, value in self.to_dict().items() if key != "levels"}
+        return hash(json.dumps(identity, sort_keys=True))
 
     def __post_init__(self):
         names = [TIME_COLUMN, HOLIDAY_COLUMN, *self.numeric_feature_columns,
@@ -82,6 +87,8 @@ class ProblemProfile:
             raise ValueError(f"Problem profile {self.key!r} needs at least one text input.")
         if self.encoded_categorical not in self.categorical_features:
             raise ValueError(f"Problem profile {self.key!r}: {self.encoded_categorical!r} is not a text input.")
+        if self.levels and (len(self.levels) != 3 or list(self.levels) != sorted(set(self.levels))):
+            raise ValueError(f"Problem profile {self.key!r}: levels must be three increasing values.")
 
     # ----- column lists the core uses -------------------------------------------
     @property
@@ -148,6 +155,13 @@ class ProblemProfile:
             return f"Past {self.target_label.lower()} availability"
         return None
 
+    def display(self) -> dict:
+        """What the website needs to label this problem's numbers (API field ``problem``)."""
+        return {"key": self.key, "title": self.title, "contract_version": self.contract_version,
+                "target_column": self.target_column,
+                "target_label": self.target_label, "unit": self.unit, "unit_short": self.unit_short,
+                "levels": list(self.levels)}
+
     # ----- copy into a training run and back -----------------------------------
     def to_dict(self) -> dict:
         return asdict(self)
@@ -159,6 +173,7 @@ class ProblemProfile:
         data["numeric_features"] = tuple(NumericColumn(**item) for item in data["numeric_features"])
         data["categorical_features"] = tuple(data["categorical_features"])
         data["feature_labels"] = dict(data.get("feature_labels") or {})
+        data["levels"] = tuple(data.get("levels") or ())
         return cls(**data)
 
 
@@ -195,6 +210,39 @@ TRAFFIC = ProblemProfile(
         "traffic_history_value": "Past traffic volume",
         "traffic_history_observed": "Past traffic availability",
     },
+    # The dashboard's fixed traffic levels (frontend src/lib/traffic.js before 21/12/2026).
+    levels=(1800, 3600, 5200),
+)
+
+# Hourly bike rentals of Capital Bikeshare, Washington DC (UCI Bike Sharing, 2011-2012).
+# data/real/build_bike_dataset.py converts the source file to these columns: the
+# normalised weather back to real units, holidays to "Holiday" / "None", and the
+# rental count without its casual / registered split (which adds up to the target).
+BIKE_RENTALS = ProblemProfile(
+    key="bike_rentals",
+    contract_version="bike-rentals-csv/v1",
+    target=NumericColumn("rentals", minimum=0, decimals=0, integer=True),
+    numeric_features=(
+        NumericColumn("temperature", minimum=-30, maximum=50, decimals=2, integer=False),
+        NumericColumn("feels_like_temperature", minimum=-40, maximum=60, decimals=2, integer=False),
+        NumericColumn("humidity", minimum=0, maximum=100),
+        NumericColumn("wind_speed", minimum=0, decimals=1, integer=False),
+    ),
+    categorical_features=("weather_situation",),
+    encoded_categorical="weather_situation",
+    title="Bike rentals",
+    target_label="Bike rentals",
+    unit="rentals/hour",
+    unit_short="rentals",
+    history_prefix="rentals",
+    feature_labels={
+        "temperature": "Temperature", "feels_like_temperature": "Feels-like temperature",
+        "humidity": "Humidity", "wind_speed": "Wind speed",
+        "weather_situation": "Weather conditions",
+    },
+    # Chosen so the four levels hold about the same share of hours as traffic on I-94
+    # (29/23/28/20%): on the DC file 27.7/23.8/28.2/20.2%.
+    levels=(50, 150, 320),
 )
 
 DEFAULT_PROFILE = TRAFFIC
@@ -270,3 +318,4 @@ def closest(columns) -> ProblemProfile:
 
 
 register(TRAFFIC)
+register(BIKE_RENTALS)

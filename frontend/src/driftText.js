@@ -1,7 +1,10 @@
 import { wallTimeText } from "./lib/time.js";
+import { problemWords } from "./problemText.js";
 // Text for the Drift page. Since experiment E3 the retrain decision uses the
-// change of traffic itself (PSI of traffic_volume); weather/holiday scores are
-// shown for reference only. Older checks without these fields keep the old text.
+// change of the forecast target itself (traffic: PSI of traffic_volume); weather/holiday
+// scores are shown for reference only. Older checks without these fields keep the old
+// text. The stored keys keep their traffic names (traffic_psi, traffic_drift) for every
+// problem; `words` (problemText.js) give the region's own words, traffic when omitted.
 
 const finite = (value) => typeof value === "number" && Number.isFinite(value);
 const fixed = (value, digits = 2) => Number(value).toLocaleString("en", {
@@ -48,9 +51,9 @@ export function trafficChange(check) {
   };
 }
 
-export function retrainReasonText(check) {
+export function retrainReasonText(check, words = problemWords()) {
   const reason = retrainReason(check);
-  if (reason === "traffic_drift") return "traffic changed";
+  if (reason === "traffic_drift") return `${words.noun} changed`;
   if (reason === "scheduled") {
     const days = check?.feature_drift_json?.summary?.scheduled_retrain_days;
     return finite(days) && days > 0 ? `scheduled, model data older than ${days} days` : "scheduled";
@@ -62,11 +65,17 @@ export function skipReasonText(reason) {
   return SKIP_REASONS[reason] || reason;
 }
 
-export function decisionNote(check) {
+// The signal is "<target column>_psi" (traffic: "traffic_volume_psi", bike rentals: "rentals_psi").
+function decisionColumn(signal) {
+  return typeof signal === "string" && signal.endsWith("_psi") && signal.length > 4 ? signal.slice(0, -4) : null;
+}
+
+export function decisionNote(check, words = problemWords()) {
   const summary = check?.feature_drift_json?.summary || {};
-  if (summary.decision_signal === "traffic_volume_psi") {
+  const column = decisionColumn(summary.decision_signal);
+  if (column) {
     const threshold = finite(summary.traffic_psi_threshold) ? fixed(summary.traffic_psi_threshold) : "-";
-    return `Drift is decided by the traffic change: PSI of traffic_volume above ${threshold}. `
+    return `Drift is decided by the ${words.noun} change: PSI of ${column} above ${threshold}. `
       + "Weather and holiday scores are shown for reference only.";
   }
   // A skipped or failed check has no scores; it showed "at least - features" (K2 block 3).
@@ -87,10 +96,10 @@ export function scheduleText(check) {
     : `Model data is ${age} days old at this check; scheduled retrain at ${days} days.`;
 }
 
-export function historyRetrainText(check) {
+export function historyRetrainText(check, words = problemWords()) {
   if (!check?.triggered_training_run_id) return "-";
   const reason = retrainReason(check);
-  return reason === "scheduled" ? "scheduled" : reason === "traffic_drift" ? "traffic" : "yes";
+  return reason === "scheduled" ? "scheduled" : reason === "traffic_drift" ? words.noun : "yes";
 }
 
 export function historyTrafficText(check) {

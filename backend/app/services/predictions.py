@@ -56,8 +56,7 @@ def dataset_problem(dataset: Dataset):
 
 def problem_display(problem) -> dict:
     """What the website needs to label a problem's numbers (added 21/12/2026)."""
-    return {"key": problem.key, "title": problem.title, "target_column": problem.target_column,
-            "target_label": problem.target_label, "unit": problem.unit, "unit_short": problem.unit_short}
+    return problem.display()
 
 
 def run_problem(training_run: TrainingRun, dataset: Dataset):

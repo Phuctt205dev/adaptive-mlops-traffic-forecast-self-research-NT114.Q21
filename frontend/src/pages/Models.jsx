@@ -9,6 +9,7 @@ import Icon from "../components/Icon.jsx";
 import { Card, StatusBadge } from "../components/ui.jsx";
 import { comparisonRole, isDriftRetrainedModel, metricText, modelComparisonRows, modelDisplayName, selectedModelSummary } from "../lib/models.js";
 import { formatDate } from "../lib/time.js";
+import { problemWords } from "../problemText.js";
 
 export default function ModelManager({ selectedRegion, models, modelsLoading = false, loadModels, refreshModels, refreshRegions, userId }) {
   const [expandedModelId, setExpandedModelId] = useState("");
@@ -51,9 +52,9 @@ export default function ModelManager({ selectedRegion, models, modelsLoading = f
     setCheckingModelId(model.id);
     let decision;
     try {
-      decision = activationDecision(await api.compareModel(model.id));
+      decision = activationDecision(await api.compareModel(model.id), null, problemWords(selectedRegion?.problem));
     } catch (err) {
-      decision = activationDecision(null, err);
+      decision = activationDecision(null, err, problemWords(selectedRegion?.problem));
     } finally {
       setCheckingModelId("");
     }

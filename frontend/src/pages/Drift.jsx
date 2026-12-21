@@ -4,6 +4,7 @@ import { announceTrainingStarted } from "../trainingMonitorState.js";
 import { holdPage } from "../pageProgress.js";
 import { normalizeTrainingConfiguration } from "../trainingConfiguration.js";
 import { decisionNote, driftStatusClass, driftStatusText, historyRetrainText, historyTrafficText, retrainReasonText, scheduleText, skipReasonText, trafficChange, windowTimeText } from "../driftText.js";
+import { problemWords } from "../problemText.js";
 import ConfirmDialog from "../ConfirmDialog.jsx";
 import Icon from "../components/Icon.jsx";
 import { Card, StatusBadge, Table } from "../components/ui.jsx";
@@ -277,6 +278,8 @@ export default function DriftMonitor({ selectedRegion, refreshModels = async () 
   const displayCheck = pendingWindowChange ? null : selectedCheck;
   const featureRows = pendingWindowChange ? [] : driftFeatureRows(displayCheck);
   const traffic = pendingWindowChange ? null : trafficChange(displayCheck);
+  // Words of the region's problem; traffic when the region does not say.
+  const words = problemWords(selectedRegion?.problem);
   const schedule = pendingWindowChange ? null : scheduleText(displayCheck);
   const visibleChecks = historyExpanded ? checks : checks.slice(0, 5);
   // currentEnd is the region's wall clock; the window starts 7 days earlier.
@@ -332,7 +335,7 @@ export default function DriftMonitor({ selectedRegion, refreshModels = async () 
           </div>
           {traffic && (
             <div className={`drift-traffic-card ${traffic.drifted ? "drift-traffic-changed" : ""}`}>
-              <span>Traffic change (PSI)</span>
+              <span>{words.Noun} change (PSI)</span>
               <strong>{traffic.text}</strong>
               <small>{traffic.drifted ? "Above threshold" : "Within threshold"}</small>
             </div>
@@ -364,7 +367,7 @@ export default function DriftMonitor({ selectedRegion, refreshModels = async () 
         {displayCheck?.error_message && <div className="alert alert-error">{displayCheck.error_message}</div>}
         {displayCheck?.triggered_training_run_id && (
           <div className="alert alert-success">
-            {retrainReasonText(displayCheck) ? `Retrain triggered (${retrainReasonText(displayCheck)})` : "Retrain triggered"}: {displayCheck.triggered_training_run_id}
+            {retrainReasonText(displayCheck, words) ? `Retrain triggered (${retrainReasonText(displayCheck, words)})` : "Retrain triggered"}: {displayCheck.triggered_training_run_id}
           </div>
         )}
         {displayCheck?.feature_drift_json?.retrain_skip_reason && (
@@ -408,7 +411,7 @@ export default function DriftMonitor({ selectedRegion, refreshModels = async () 
         )}
         {displayCheck && !pendingWindowChange && (
           <p className="muted drift-threshold-note">
-            {decisionNote(displayCheck)}
+            {decisionNote(displayCheck, words)}
             {schedule && <><br />{schedule}</>}
           </p>
         )}
@@ -429,7 +432,7 @@ export default function DriftMonitor({ selectedRegion, refreshModels = async () 
                 <tr>
                   <th>Created</th>
                   <th>Status</th>
-                  <th>Traffic PSI</th>
+                  <th>{words.Noun} PSI</th>
                   <th>Weather</th>
                   <th>Retrain</th>
                   <th>Method</th>
@@ -447,7 +450,7 @@ export default function DriftMonitor({ selectedRegion, refreshModels = async () 
                     <td><StatusBadge value={check.status} /></td>
                     <td>{historyTrafficText(check)}</td>
                     <td>{`${check.drifted_feature_count}/${check.feature_count}`}</td>
-                    <td>{historyRetrainText(check)}</td>
+                    <td>{historyRetrainText(check, words)}</td>
                     <td>{check.method || "auto"}</td>
                     <td>
                       <button

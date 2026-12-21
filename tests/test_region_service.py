@@ -77,6 +77,39 @@ class RegionServiceTests(unittest.TestCase):
         self.assertEqual(len(all_items), 1)
         self.assertEqual(all_total, 1)
 
+    def add_dataset(self, region, user, contract, sha):
+        self.session.add(Dataset(
+            region_id=region.id, contract_version=contract, original_filename="data.csv",
+            storage_uri=f"s3://traffic-datasets/{sha}.csv", sha256=sha * 64, row_count=5000,
+            status=DatasetStatus.VALID, uploaded_by=user.id,
+        ))
+        self.session.commit()
+
+    def test_regions_carry_the_problem_of_their_datasets(self):
+        user = User(email="admin@example.com", password_hash="hash", role=UserRole.ADMIN)
+        self.session.add(user)
+        empty = regions.create_region(self.session, self.create_payload("A empty"))
+        traffic = regions.create_region(self.session, self.create_payload("B traffic"))
+        bikes = regions.create_region(self.session, self.create_payload("C bikes"))
+        unknown = regions.create_region(self.session, self.create_payload("D unknown"))
+        self.add_dataset(traffic, user, "traffic-training-csv/v1", "a")
+        self.add_dataset(bikes, user, "bike-rentals-csv/v1", "b")
+        self.add_dataset(unknown, user, "rainfall-csv/v9", "c")
+
+        items, _total = regions.list_regions(self.session, page=1, page_size=20, include_inactive=True)
+        problems = {item.name: item.problem for item in items}
+        self.assertIsNone(problems["A empty"])
+        self.assertEqual(problems["B traffic"]["unit"], "vehicles/hour")
+        self.assertEqual(problems["C bikes"]["key"], "bike_rentals")
+        self.assertEqual(problems["C bikes"]["unit"], "rentals/hour")
+        self.assertIsNone(problems["D unknown"])  # the list still loads
+        self.assertEqual(regions.get_region_or_404(self.session, bikes.id).problem["unit_short"], "rentals")
+
+        from backend.app.schemas.region import RegionRead
+        self.assertEqual(RegionRead.model_validate(regions.get_region_or_404(self.session, traffic.id)).problem["key"],
+                         "traffic")
+        self.assertIsNone(RegionRead.model_validate(regions.create_region(self.session, self.create_payload("E"))).problem)
+
     def test_duplicate_region_name_is_rejected(self):
         regions.create_region(self.session, self.create_payload())
 

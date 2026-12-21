@@ -350,6 +350,8 @@ def scan_training_csv(content: bytes, region_problem=None) -> tuple[list[dict], 
     report = {
         "contract_version": problem.contract_version,
         "problem": problem.key,
+        # Words and units the website shows for this problem (added 21/12/2026).
+        "problem_display": problem.display(),
         "rows_raw": len(frame),
         "rows_after_merge": profile["observed_hours"],
         "start": sorted_timestamps.iloc[0].isoformat(),

@@ -26,8 +26,9 @@ function point(raw) {
   return { wall, hour: hourOfWall(wall), label: wallHourLabel(wall), value };
 }
 
-// `now` is a timestamp in ms; the region's current hour is derived from it.
-export function buildDashboardView(dashboard, timeZone, now = Date.now()) {
+// `now` is a timestamp in ms; the region's current hour is derived from it. `levels`
+// are the problem's dashboard levels (problemText.js); traffic levels when omitted.
+export function buildDashboardView(dashboard, timeZone, now = Date.now(), levels = undefined) {
   const nowWall = zoneNowValue(timeZone, now);
   const nowHour = hourOfWall(nowWall);
   const today = nowWall.slice(0, 10);
@@ -42,7 +43,7 @@ export function buildDashboardView(dashboard, timeZone, now = Date.now()) {
   if (hourly.length && hourly[0].hour <= nowHour && nowHour <= hourly[hourly.length - 1].hour) {
     hourly = hourly.filter((item) => item.hour >= nowHour);
   }
-  hourly = hourly.map((item) => ({ ...item, isNow: item.hour === nowHour, condition: trafficState(item.value) }));
+  hourly = hourly.map((item) => ({ ...item, isNow: item.hour === nowHour, condition: trafficState(item.value, levels) }));
 
   const daily = (dashboard?.daily_7d || []).map((day) => {
     const date = String(day.date || "").slice(0, 10);
@@ -53,7 +54,7 @@ export function buildDashboardView(dashboard, timeZone, now = Date.now()) {
       min: Math.round(day.min_prediction),
       max: Math.round(day.max_prediction),
       avg,
-      condition: trafficState(avg),
+      condition: trafficState(avg, levels),
       points: (day.points || []).map(point).filter((item) => item.wall),
     };
   }).filter((day) => day.date && day.date >= (hourly.some((item) => item.isNow) ? today : ""));

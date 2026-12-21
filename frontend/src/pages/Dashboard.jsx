@@ -5,6 +5,7 @@ import { reportCache } from "../lib/cache.js";
 import { buildDashboardView } from "../lib/dashboard.js";
 import { hourOfWall, zoneNowValue } from "../lib/time.js";
 import { densityColor } from "../lib/traffic.js";
+import { problemWords } from "../problemText.js";
 
 // The region's current hour ("YYYY-MM-DDTHH:00"). Changes when a new hour starts on
 // the region's clock or when the tab becomes visible again, so the dashboard asks for
@@ -98,10 +99,13 @@ export default function Dashboard({ selectedRegion }) {
     return () => controller.abort();
   }, [regionId, modelId, currentHour]);
 
+  // Units and levels of the region's problem; traffic when the region does not say.
+  const words = problemWords(selectedRegion?.problem || rawForecast?.problem);
+  const levelsKey = words.levels.join(",");
   // Derived on every region hour change so "Now" and "Today" follow the region's clock.
   const { hourly: hourlyForecasts, daily: dailyForecasts } = useMemo(
-    () => buildDashboardView(rawForecast, timezone),
-    [rawForecast, timezone, currentHour],
+    () => buildDashboardView(rawForecast, timezone, Date.now(), words.levels),
+    [rawForecast, timezone, currentHour, levelsKey],
   );
   const selectedDay = dailyForecasts[selectedDayIndex] || dailyForecasts[0];
   const strongestHour = hourlyForecasts.reduce((best, item) => (
@@ -155,18 +159,18 @@ export default function Dashboard({ selectedRegion }) {
         <div className="kpi">
           <span>Next hour</span>
           <strong>{hourlyForecasts[0] ? hourlyForecasts[0].value.toLocaleString() : "-"}</strong>
-          <small>{hourlyForecasts[0] ? `${hourlyForecasts[0].condition.label} · vehicles/hour` : "vehicles/hour"}</small>
+          <small>{hourlyForecasts[0] ? `${hourlyForecasts[0].condition.label} · ${words.unit}` : words.unit}</small>
         </div>
         <button type="button" className="kpi kpi-button" onClick={scrollToPeakHour} disabled={!strongestHour}
           title="Show the busiest hour in the next 24 hours">
           <span>Peak in 24h</span>
           <strong>{strongestHour ? strongestHour.value.toLocaleString() : "-"}</strong>
-          <small>{strongestHour ? `at ${strongestHour.label}` : "vehicles/hour"}</small>
+          <small>{strongestHour ? `at ${strongestHour.label}` : words.unit}</small>
         </button>
         <div className="kpi">
           <span>24h average</span>
           <strong>{average !== null ? average.toLocaleString() : "-"}</strong>
-          <small>vehicles/hour</small>
+          <small>{words.unit}</small>
         </div>
         <div className="kpi">
           <span>Serving model</span>
@@ -179,9 +183,9 @@ export default function Dashboard({ selectedRegion }) {
         <div className="card-header">
           <div>
             <h2 id="hourly-title">Next 24 hours</h2>
-            <p className="card-subtitle">Hourly traffic outlook, vehicles/hour</p>
+            <p className="card-subtitle">Hourly {words.noun} outlook, {words.unit}</p>
           </div>
-          <div className="traffic-legend" aria-label="Traffic levels">
+          <div className="traffic-legend" aria-label={`${words.Noun} levels`}>
             {["light", "moderate", "busy", "heavy"].map((tone) => (
               <span key={tone} className={`traffic-legend-item tone-${tone}`}>{tone}</span>
             ))}
@@ -248,7 +252,7 @@ export default function Dashboard({ selectedRegion }) {
           <div className="card-header">
             <div>
               <h2 id="day-detail-title">{selectedDay ? selectedDay.label : "Day detail"}</h2>
-              <p className="card-subtitle">Hour-by-hour traffic for the selected day</p>
+              <p className="card-subtitle">Hour-by-hour {words.noun} for the selected day</p>
             </div>
             {selectedDay && (
               <span className={`condition-pill condition-${selectedDay.condition.tone}`}>
@@ -263,10 +267,10 @@ export default function Dashboard({ selectedRegion }) {
                 <div><dt>Low</dt><dd>{selectedDay.min.toLocaleString()}</dd></div>
                 <div><dt>High</dt><dd>{selectedDay.max.toLocaleString()}</dd></div>
               </dl>
-              <TrafficChart points={selectedDay.points} />
+              <TrafficChart points={selectedDay.points} words={words} />
             </div>
           ) : (
-            <p className="muted">Select a forecast day to see the traffic curve.</p>
+            <p className="muted">Select a forecast day to see the {words.noun} curve.</p>
           )}
         </section>
       </div>
@@ -274,7 +278,7 @@ export default function Dashboard({ selectedRegion }) {
   );
 }
 
-function TrafficChart({ points }) {
+function TrafficChart({ points, words }) {
   if (!points?.length) return null;
   const width = 720;
   const height = 220;
@@ -297,7 +301,7 @@ function TrafficChart({ points }) {
   return (
     <div className="traffic-chart">
       <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img"
-        aria-label={`Traffic from ${min.toLocaleString()} to ${max.toLocaleString()} vehicles per hour; peak ${peak.point.value.toLocaleString()} at ${peak.point.label}`}>
+        aria-label={`${words.Noun} from ${min.toLocaleString()} to ${max.toLocaleString()} ${words.perHour}; peak ${peak.point.value.toLocaleString()} at ${peak.point.label}`}>
         <defs>
           <linearGradient id="trafficArea" x1="0" x2="0" y1="0" y2="1">
             <stop offset="0%" stopColor="#2563eb" stopOpacity="0.22" />
@@ -316,7 +320,7 @@ function TrafficChart({ points }) {
         {axis.map((index) => <span key={index}>{points[index].label}</span>)}
       </div>
       <p className="chart-summary">
-        Peak <strong>{peak.point.value.toLocaleString()}</strong> vehicles/hour at {peak.point.label}
+        Peak <strong>{peak.point.value.toLocaleString()}</strong> {words.unit} at {peak.point.label}
       </p>
     </div>
   );

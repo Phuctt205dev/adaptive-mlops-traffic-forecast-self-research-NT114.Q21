@@ -411,7 +411,7 @@ def _predict_tree_lag_many(
     else:
         values = [model.predict(row)[0] for row in feature_rows]
     return {
-        when: (float(value), list(row.columns))
+        when: (problem.bound_target(value), list(row.columns))
         for when, value, row in zip(times, values, feature_rows)
     }
 
@@ -484,7 +484,7 @@ def _predict_neural_sequence(
     prediction = preprocessors["target_scaler"].inverse_transform(
         np.asarray(scaled_prediction).reshape(-1, 1)
     )[0, 0]
-    return float(prediction), {
+    return run_problem(training_run, dataset).bound_target(prediction), {
         "feature_source": f"sequence_history_dataset:{dataset.id}",
         "model_features": preprocessors.get("sequence_feature_names", []),
         "sequence_length": sequence_length,
@@ -536,8 +536,9 @@ def _predict_neural_sequence_batch(
     predictions = preprocessors["target_scaler"].inverse_transform(
         np.asarray(scaled_predictions).reshape(-1, 1)
     ).reshape(-1)
+    problem = run_problem(training_run, dataset)
     return {
-        when: float(prediction)
+        when: problem.bound_target(prediction)
         for when, prediction in zip(output_times, predictions)
     }
 
@@ -567,7 +568,7 @@ def _predict_value(
         features = prepare_input(feature_snapshot, model, problem)
     except MissingFeatureError as error:
         raise _missing_features_error(error) from None
-    prediction_value = float(model.predict(features)[0])
+    prediction_value = problem.bound_target(model.predict(features)[0])
     return prediction_value, {"model_features": list(features.columns)}
 
 
@@ -695,7 +696,7 @@ def _compute_forecast_dashboard(
         features = _prepare_batch_input(snapshots, model, problem)
         predictions = model.predict(features)
         predicted_by_time = {
-            pd.Timestamp(snapshot["date_time"]).to_pydatetime(): float(prediction)
+            pd.Timestamp(snapshot["date_time"]).to_pydatetime(): problem.bound_target(prediction)
             for snapshot, prediction in zip(snapshots, predictions)
         }
 

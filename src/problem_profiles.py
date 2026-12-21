@@ -145,6 +145,20 @@ class ProblemProfile:
     def history_observed_column(self) -> str:
         return f"{self.history_prefix}_history_observed"
 
+    def bound_target(self, value: float) -> float:
+        """A forecast kept inside the target's declared range (e.g. no negative counts).
+
+        Models can extrapolate outside it (a GRU gave -10 bike rentals at night,
+        21/12/2026). Values inside the range are returned unchanged, so forecasts that
+        never left it are identical to before.
+        """
+        value = float(value)
+        if self.target.minimum is not None and value < self.target.minimum:
+            return float(self.target.minimum)
+        if self.target.maximum is not None and value > self.target.maximum:
+            return float(self.target.maximum)
+        return value
+
     def label(self, column: str) -> str | None:
         """Display label of an input column, or None when the profile does not name it."""
         if column in self.feature_labels:

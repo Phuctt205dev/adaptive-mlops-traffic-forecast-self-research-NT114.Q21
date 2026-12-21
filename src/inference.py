@@ -12,6 +12,8 @@ model's trained columns: the baseline indicator is not a model feature and is dr
 the alignment, every other category keeps its real value, and categories the batch does
 not contain are 0, exactly as in training.
 """
+import re
+
 import pandas as pd
 
 from src.preprocess import preprocess
@@ -29,6 +31,30 @@ class MissingFeatureError(ValueError):
             + ", ".join(self.columns)
             + f" for {len(self.rows)} row(s)."
         )
+
+
+def stored_name(column: str) -> str:
+    """The name LightGBM keeps for an input column: it replaces whitespace with "_".
+
+    One-hot columns carry category names, and bike rentals has categories with spaces
+    ("Heavy rain or snow", 21/12/2026). A LightGBM model trained on
+    ``weather_situation_Heavy rain or snow`` lists ``weather_situation_Heavy_rain_or_snow``
+    in ``feature_names_in_``.
+    """
+    return re.sub(r"\s", "_", str(column))
+
+
+def match_model_names(columns, model_columns) -> dict:
+    """Renames that give encoded columns the names a model stored for them.
+
+    Only a column the model does not know, whose stored form the model does know, is
+    renamed. Names without whitespace (every traffic column) are never touched.
+    Without this, reindexing to the model's columns filled such a column with 0, so a
+    LightGBM bike model would have seen every rainy hour as dry.
+    """
+    wanted = set(model_columns)
+    return {column: stored_name(column) for column in columns
+            if column not in wanted and stored_name(column) != column and stored_name(column) in wanted}
 
 
 def _model_columns(model):
@@ -51,7 +77,9 @@ def prepare_frame(raw_rows, model, profile=None) -> pd.DataFrame:
     df[profile.target_column] = 0
     df = preprocess(df, drop_first=False, dropna=False, profile=profile)
     features = df.drop([profile.target_column, TIME_COLUMN], axis=1)
-    features = features.reindex(columns=_model_columns(model), fill_value=0)
+    model_columns = _model_columns(model)
+    features = features.rename(columns=match_model_names(features.columns, model_columns))
+    features = features.reindex(columns=model_columns, fill_value=0)
     missing = features.isna()
     if missing.to_numpy().any():
         raise MissingFeatureError(

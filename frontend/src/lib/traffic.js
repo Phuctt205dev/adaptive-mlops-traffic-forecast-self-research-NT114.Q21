@@ -1,9 +1,12 @@
-// Traffic level and colour helpers for the dashboard.
+// Forecast level and colour helpers for the dashboard.
 
-export function trafficState(value) {
-  if (value >= 5200) return { label: "Heavy", tone: "heavy" };
-  if (value >= 3600) return { label: "Busy", tone: "busy" };
-  if (value >= 1800) return { label: "Moderate", tone: "moderate" };
+// `levels` are the values where an hour turns Moderate, Busy and Heavy; each problem
+// declares its own (problemText.js). Without them the traffic levels apply.
+export function trafficState(value, levels = [1800, 3600, 5200]) {
+  const [moderate, busy, heavy] = levels;
+  if (value >= heavy) return { label: "Heavy", tone: "heavy" };
+  if (value >= busy) return { label: "Busy", tone: "busy" };
+  if (value >= moderate) return { label: "Moderate", tone: "moderate" };
   return { label: "Light", tone: "light" };
 }
 

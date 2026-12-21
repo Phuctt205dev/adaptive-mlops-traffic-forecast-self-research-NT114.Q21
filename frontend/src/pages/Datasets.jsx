@@ -11,6 +11,7 @@ import TrainModelModal from "../components/TrainModelModal.jsx";
 import { defaultTrainingModels } from "../lib/models.js";
 import { wallTimeText, zoneNowValue } from "../lib/time.js";
 import { startVisiblePoll } from "../lib/visiblePoll.js";
+import { problemWords } from "../problemText.js";
 
 const FINISHED = ["completed", "failed", "cancelled"];
 
@@ -299,10 +300,12 @@ export default function DatasetManager({
   }
 
   const sending = sendProgress !== null;
+  // Format and words of the region's problem; traffic for a region without one yet.
+  const words = problemWords(selectedRegion?.problem);
   return (
     <div className="grid">
       <div className="grid two">
-        <Card title="Upload dataset" subtitle="CSV in the traffic-training-csv/v1 format. It is checked first; nothing is stored until you save it.">
+        <Card title="Upload dataset" subtitle={`CSV in the ${words.contract} format. It is checked first; nothing is stored until you save it.`}>
           <form className="form" onSubmit={upload}>
             <label
               className={`dropzone ${dragActive ? "dropzone-active" : ""} ${file ? "dropzone-ready" : ""}`}
@@ -324,7 +327,7 @@ export default function DatasetManager({
                 <span>
                   {file
                     ? `${(file.size / 1024 / 1024).toFixed(2)} MB selected`
-                    : "Hourly traffic with weather columns; one file per region."}
+                    : `Hourly ${words.noun} with weather columns; one file per region.`}
                 </span>
               </span>
             </label>

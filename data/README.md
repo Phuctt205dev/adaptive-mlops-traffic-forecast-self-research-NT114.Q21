@@ -5,10 +5,11 @@ chuyển sang `docs/archive/dacn/`. Thư mục `data/` không được đóng v�
 (`.dockerignore`); hệ thống đang chạy đọc dataset từ kho đối tượng sau khi admin
 tải lên, không đọc trực tiếp từ đây.
 
-Mọi tệp CSV có cùng 15 cột: `date_time`, `is_holiday`, `air_pollution_index`,
+Mọi tệp giao thông có cùng 15 cột: `date_time`, `is_holiday`, `air_pollution_index`,
 `humidity`, `wind_speed`, `wind_direction`, `visibility_in_miles`, `dew_point`,
 `temperature` (Kelvin), `rain_p_h`, `snow_p_h`, `clouds_all`, `weather_type`,
-`weather_description`, `traffic_volume` (xe/giờ).
+`weather_description`, `traffic_volume` (xe/giờ). Tệp thuê xe (bài toán thứ hai) có
+8 cột theo hồ sơ `BIKE_RENTALS` trong `src/problem_profiles.py` (mục cuối).
 
 ## Danh sách
 
@@ -23,6 +24,7 @@ Mọi tệp CSV có cùng 15 cột: `date_time`, `is_holiday`, `air_pollution_in
 | `real/glasgow/TrafficVolumeData_Glasgow_GD1351_R_2019_2023.csv` | **Thật**: cảm biến Glasgow, thời tiết ERA5, chất lượng không khí CAMS | 01/10/2019 – 30/09/2023 | 33.643 | `b1deb2f05e2f` |
 | `real/glasgow/TrafficVolumeData_Glasgow_GD1501_A_2019_2023.csv` | **Thật**: như trên | 01/10/2019 – 30/09/2023 | 33.643 | `774bea21f1df` |
 | `real/glasgow/TrafficVolumeData_Glasgow_GD0801_A_2019_2023.csv` | **Thật**: như trên | 01/10/2019 – 30/09/2023 | 33.644 | `a55117df57af` |
+| `real/bike-sharing-dc/BikeRentals_Washington_DC_2011_2012.csv` | **Thật**, bài toán thứ hai: số lượt thuê xe đạp mỗi giờ của Capital Bikeshare (UCI Bike Sharing) | 01/01/2011 – 31/12/2012 | 17.379 | `808e33aea4ad` |
 
 Ghi chú:
 
@@ -128,3 +130,42 @@ sẽ không có điểm để so. Các bộ này dùng chủ yếu cho thực ng
 | [High-resolution traffic flow data in Glasgow](https://zenodo.org/records/14537113) (v2, MD5 của tệp zip `fe7bcce6abc8b69046cbff28cf466991`) | Open Government Licence v3.0 | Yue, L., Zhao, Q., Wang, M. (2024). Zenodo. https://doi.org/10.5281/zenodo.14537113 |
 | [Open-Meteo Historical Weather API](https://open-meteo.com/en/docs/historical-weather-api) (ERA5) và [Air Quality API](https://open-meteo.com/en/docs/air-quality-api) (CAMS European) | CC BY 4.0 (theo [điều khoản](https://open-meteo.com/en/terms)) | Zippenfenig, P. (2023). Open-Meteo.com Weather API. https://doi.org/10.5281/ZENODO.7970649; ERA5: Copernicus Climate Change Service; CAMS: Copernicus Atmosphere Monitoring Service |
 | [UK bank holidays](https://www.gov.uk/bank-holidays) (bản JSON `https://www.gov.uk/bank-holidays.json`, phần `scotland`) | Open Government Licence v3.0 (chân trang GOV.UK) | GOV.UK, Government Digital Service |
+
+## Bài toán thứ hai: thuê xe đạp (`real/bike-sharing-dc/`)
+
+Dựng lại từ thư mục gốc của repo (tệp zip gốc của UCI đã lưu ở `source/`, có kiểm SHA-256
+`b70182d0…45401`):
+
+```bash
+python data/real/build_bike_dataset.py fetch   # tải lại tệp zip UCI (không bắt buộc)
+python data/real/build_bike_dataset.py build   # dựng tệp 8 cột (ra đúng từng byte; test tests/test_bike_rentals_profile.py kiểm)
+python data/real/build_bike_dataset.py check   # bộ kiểm tra dataset của website: hợp lệ, nhận đúng bài toán bike-rentals-csv/v1
+```
+
+| | Giá trị |
+| --- | --- |
+| Nơi đo | Hệ thống xe đạp công cộng Capital Bikeshare, Washington DC (giờ địa phương, America/New_York) |
+| Số lượt thuê TB | 189 lượt/giờ (1 – 977) |
+| Giờ có số đo | 17.379 / 17.544 giờ (99,1%); thiếu 165 giờ, đoạn dài nhất 36 giờ (29/10/2012 01:00 – 30/10/2012 12:00, trùng thời gian bão Sandy; nguồn không ghi lý do) |
+| Thời tiết | Clear 11.413 giờ, Mist 4.544, Light rain or snow 1.419, Heavy rain or snow 3 |
+
+**Cách điền 8 cột**
+
+| Cột | Nguồn |
+| --- | --- |
+| `date_time` | `dteday` + `hr` của `hour.csv`; không có giờ trùng |
+| `is_holiday` | `holiday` = 1 → "Holiday" (21 ngày, lịch nghỉ của DC theo Readme; nguồn không ghi tên ngày lễ), còn lại "None" |
+| `temperature`, `feels_like_temperature` (°C) | `temp`, `atemp` đổi ngược theo công thức **theo giờ** của trang UCI: (t − t_min)/(t_max − t_min), t_min = −8, t_max = 39 (temp) và −16, 50 (atemp). Readme ghi "chia 41 / 50" là thang của bảng theo ngày; đọc theo cách đó thì DC không có giờ nào dưới 0,8 °C trong hai mùa đông |
+| `humidity` (%), `wind_speed` | `hum` × 100, `windspeed` × 67 (Readme và trang UCI giống nhau; không ghi đơn vị gió) |
+| `weather_situation` | `weathersit` 1–4 → Clear / Mist / Light rain or snow / Heavy rain or snow |
+| `rentals` | `cnt` (lượt thuê/giờ) |
+
+Bỏ `casual`, `registered` (cộng lại đúng bằng `cnt`, dùng sẽ rò nhãn) và các cột lịch
+(`season`, `yr`, `mnth`, `weekday`, `workingday`) vì hệ thống tự sinh từ `date_time`.
+Giờ thiếu không được điền, như các bộ giao thông.
+
+**Nguồn và giấy phép**
+
+| Nguồn | Giấy phép | Trích dẫn |
+| --- | --- | --- |
+| [UCI Bike Sharing](https://archive.ics.uci.edu/dataset/275/bike+sharing+dataset) (tệp tải `https://archive.ics.uci.edu/static/public/275/bike+sharing+dataset.zip`) | CC BY 4.0 (trang UCI) | Fanaee-T, H. (2013). Bike Sharing [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5W894; bài giới thiệu (Readme yêu cầu trích): Fanaee-T, H., Gama, J. (2013). Event labeling combining ensemble detectors and background knowledge. *Progress in Artificial Intelligence*, 1–15. doi:10.1007/s13748-013-0040-3 |

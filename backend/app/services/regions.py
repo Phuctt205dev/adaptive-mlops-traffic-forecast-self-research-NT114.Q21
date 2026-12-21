@@ -9,11 +9,41 @@ from sqlalchemy.orm import Session
 
 from backend.app.core.errors import ApplicationError
 from backend.app.core.config import get_settings
-from backend.app.db.models import ModelVersion, Region
+from backend.app.db.models import Dataset, ModelVersion, Region
 from backend.app.schemas.region import RegionCreate, RegionUpdate
+from src import problem_profiles
+
+
+def _attach_problems(db: Session, regions: list[Region]) -> None:
+    """Label each region with the problem of its newest dataset (one query for the page).
+
+    A region holds datasets of one problem only (uploads of another are refused), so the
+    newest dataset names it. Datasets saved before problem profiles are traffic; a contract
+    this release does not know leaves ``problem`` empty instead of failing the list.
+    """
+    ids = [region.id for region in regions]
+    newest: dict = {}
+    if ids:
+        rows = db.execute(
+            select(Dataset.region_id, Dataset.contract_version)
+            .where(Dataset.region_id.in_(ids))
+            .order_by(Dataset.region_id, Dataset.created_at.desc())
+        )
+        for region_id, contract in rows:
+            newest.setdefault(region_id, contract)
+    for region in regions:
+        problem = None
+        if region.id in newest:
+            contract = newest[region.id]
+            try:
+                problem = problem_profiles.for_contract(contract if isinstance(contract, str) else None).display()
+            except ValueError:
+                problem = None
+        setattr(region, "problem", problem)
 
 
 def _attach_active_model_details(db: Session, regions: list[Region]) -> None:
+    _attach_problems(db, regions)
     active_model_ids = [region.active_model_version_id for region in regions if region.active_model_version_id]
     if not active_model_ids:
         return

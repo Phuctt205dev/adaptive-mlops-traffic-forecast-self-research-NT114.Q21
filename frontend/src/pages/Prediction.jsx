@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { Card } from "../components/ui.jsx";
+import { problemWords } from "../problemText.js";
 import { addDaysToWall, clampWall, currentForecastStart, wallTimeText, wallToIsoInZone, wallValue } from "../lib/time.js";
 
 const QUICK_PICKS = [[0, "Now"], [1, "Tomorrow"], [7, "Next week"], [30, "Next month"]];
@@ -72,9 +73,12 @@ export default function PredictionPage({ selectedRegion }) {
       .map(([key, value]) => [key, value === null || value === undefined ? "-" : String(value)])
     : [];
 
+  // Units of the region's problem; traffic when the region does not say.
+  const words = problemWords(selectedRegion?.problem || result?.problem);
+
   return (
     <div className="grid two prediction-layout">
-      <Card title="Predict traffic" subtitle={selectedRegion ? `${selectedRegion.name}${timezone ? ` · ${timezone}` : ""}` : "Select a region"}>
+      <Card title={`Predict ${words.noun}`} subtitle={selectedRegion ? `${selectedRegion.name}${timezone ? ` · ${timezone}` : ""}` : "Select a region"}>
         <form className="form" onSubmit={submit}>
           {loadingWindow && <div className="alert alert-info" role="status">Loading production window…</div>}
           {error && !result && <div className="alert alert-error" role="alert">{error}</div>}
@@ -113,7 +117,7 @@ export default function PredictionPage({ selectedRegion }) {
             <div className="prediction-header">
               <div className="prediction-main">
                 <strong>{Math.round(result.prediction.prediction).toLocaleString()}</strong>
-                <span>vehicles/hour</span>
+                <span>{words.unit}</span>
               </div>
               <div className="prediction-model">
                 <span>Model</span>
@@ -134,7 +138,7 @@ export default function PredictionPage({ selectedRegion }) {
               </div>
             )}
           </div>
-        ) : <p className="muted">Choose a time and press Predict to see the expected traffic.</p>}
+        ) : <p className="muted">Choose a time and press Predict to see the expected {words.noun}.</p>}
       </Card>
     </div>
   );

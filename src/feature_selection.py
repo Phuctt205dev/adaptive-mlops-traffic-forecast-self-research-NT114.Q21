@@ -5,6 +5,7 @@ import time
 import numpy as np
 import pandas as pd
 
+from src import problem_profiles
 from src.shap_reporting import _values_array, _sample_indices, _take, resolve_shap_config, neural_shap_config
 
 MODEL_KEYS = {"RandomForest": "random_forest_lag", "XGBoost": "xgboost_lag",
@@ -20,11 +21,20 @@ def _missing_kept_groups(groups, available):
     return [key for key in ALWAYS_KEEP_GROUPS if key in available and key not in groups]
 
 
+def _one_hot_prefixes():
+    """'<text input>_' of every registered problem (traffic: weather_type_, weather_description_)
+    and the holiday name, longest first so a longer input name wins over its prefix."""
+    columns = {problem_profiles.HOLIDAY_COLUMN}
+    for profile in problem_profiles.registered():
+        columns.update(profile.categorical_features)
+    return sorted((f"{column}_" for column in columns), key=len, reverse=True)
+
+
 def feature_group(name):
     name = str(name)
-    for prefix in ("weather_type_", "weather_description_", "is_holiday_"):
+    for prefix in _one_hot_prefixes():
         if name.startswith(prefix):
-            return prefix.rstrip("_")
+            return prefix[:-1]
     return {"hour_sin": "hour", "hour_cos": "hour", "day": "day_of_week",
             "dayofweek": "day_of_week", "is_weekend": "day_of_week",
             "day_of_week_sin": "day_of_week", "day_of_week_cos": "day_of_week",

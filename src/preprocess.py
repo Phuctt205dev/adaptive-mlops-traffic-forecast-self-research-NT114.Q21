@@ -4,6 +4,7 @@ import os
 import pandas as pd
 import numpy as np
 
+from src.problem_profiles import DEFAULT_PROFILE, HOLIDAY_COLUMN
 from src.training_configuration import final_test_size
 
 
@@ -72,7 +73,7 @@ def load_observed_target_data(
     ].copy()
 
 
-def preprocess(df, *, drop_first=True, dropna=True):
+def preprocess(df, *, drop_first=True, dropna=True, profile=None):
     """Feature engineering shared by training and legacy (non-lag) serving.
 
     Training keeps the defaults: ``drop_first=True`` drops the alphabetically first
@@ -89,7 +90,8 @@ def preprocess(df, *, drop_first=True, dropna=True):
     # =========================
     # 1. FIX HOLIDAY
     # =========================
-    df["is_holiday"] = df["is_holiday"].notna().astype(int)
+    profile = DEFAULT_PROFILE if profile is None else profile
+    df[HOLIDAY_COLUMN] = df[HOLIDAY_COLUMN].notna().astype(int)
 
     # =========================
     # 2. CONVERT TIME
@@ -116,15 +118,15 @@ def preprocess(df, *, drop_first=True, dropna=True):
     # =========================
     df = pd.get_dummies(
         df,
-        columns=["weather_type"],
+        columns=[profile.encoded_categorical],
         drop_first=drop_first
     )
 
     # =========================
-    # ❗ CHỈ DROP DESCRIPTION
+    # ❗ CHỈ DROP DESCRIPTION (the other text inputs of the profile)
     # =========================
     df = df.drop(
-        ["weather_description"],
+        [column for column in profile.categorical_features if column != profile.encoded_categorical],
         axis=1,
         errors="ignore"
     )

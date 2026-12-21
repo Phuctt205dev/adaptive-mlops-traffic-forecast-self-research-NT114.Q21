@@ -22,6 +22,7 @@ from backend.app.db.models import (
 from backend.app.services import airflow_client, dataset_frames, model_registry, drift_settings
 from backend.app.services.predictions import _production_frame
 from backend.app.services.training_policy import allowed_accelerator
+from src import problem_profiles
 from src.feature_drift import calculate_feature_drift, calculate_traffic_drift
 
 
@@ -438,12 +439,14 @@ def _check_region(
                 error_message=_too_few_hours("current", settings.drift_window_days, len(current), settings.drift_min_window_rows),
             )
 
+        problem = problem_profiles.resolve(config, problem_profiles.contract_of(dataset))
         drift_report = calculate_feature_drift(
             reference,
             current,
             numeric_threshold=settings.drift_psi_threshold,
             categorical_threshold=settings.drift_js_threshold,
             min_drifted_features=settings.drift_min_drifted_features,
+            excluded_columns={problem.time_column, problem.target_column},
         )
         summary = drift_report["summary"]
         summary["reference_row_count"] = len(reference)
@@ -451,11 +454,14 @@ def _check_region(
         summary["requested_current_end"] = current_end.isoformat()
         summary["check_method"] = check_method
         # Weather/holiday drift stays in the report for reference only; the
-        # decision uses the traffic itself (see experiments/E3-drift-retrain.md).
-        traffic = calculate_traffic_drift(reference, current, threshold=settings.drift_traffic_psi_threshold)
+        # decision uses the target itself (see experiments/E3-drift-retrain.md).
+        # The stored keys keep their traffic names ("traffic", "traffic_psi") for every
+        # problem, so old checks and the dashboard read new checks unchanged.
+        traffic = calculate_traffic_drift(reference, current, threshold=settings.drift_traffic_psi_threshold,
+                                          column=problem.target_column)
         drift_report["traffic"] = traffic
         summary["weather_drift_detected"] = bool(summary.get("drift_detected", False))
-        summary["decision_signal"] = "traffic_volume_psi"
+        summary["decision_signal"] = f"{problem.target_column}_psi"
         summary["traffic_psi"] = traffic["value"]
         summary["traffic_psi_threshold"] = traffic["threshold"]
         summary["drift_detected"] = traffic["drift"]

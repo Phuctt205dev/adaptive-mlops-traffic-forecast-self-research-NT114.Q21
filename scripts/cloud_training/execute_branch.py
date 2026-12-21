@@ -119,6 +119,7 @@ def run(job, dataset, output):
             if not any(model.endswith("_lag") for model in selected):
                 result = {"branch": "tree", "status": "skipped", "candidates": []}
             else:
+                from src import problem_profiles
                 from src.pipeline import run_pipeline
                 info = run_pipeline(
                     train_start_date=config["train_start_date"], train_end_date=config["train_end_date"],
@@ -130,6 +131,7 @@ def run(job, dataset, output):
                     shap_config=config.get("shap"),
                     feature_selection=config.get("feature_selection"),
                     training_run_id=context["run_id"], explain_all_models=True,
+                    problem_profile=problem_profiles.resolve(config),
                 )
                 info.update(model_family="legacy_sklearn", benchmark_only=False, inference_supported=True,
                             selection_metric="cross_validation_mean_MAE")

@@ -41,6 +41,7 @@ from backend.app.services.worker_context import (  # noqa: F401  (re-exported he
     _read_optional_branch_result,
     _write_branch_result,
 )
+from src import problem_profiles
 from src.pipeline import run_pipeline
 from src.mlflow_regions import region_experiment_name
 from src.region_training_variants import (
@@ -87,6 +88,7 @@ def execute_tree_training_branch(
             shap_config=config.get("shap"),
             feature_selection=config.get("feature_selection"),
             training_run_id=training_run.id, explain_all_models=True,
+            problem_profile=problem_profiles.resolve(config, problem_profiles.contract_of(dataset)),
         )
         model_info.update(
             {

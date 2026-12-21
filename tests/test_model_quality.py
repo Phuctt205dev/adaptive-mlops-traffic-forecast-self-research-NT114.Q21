@@ -10,6 +10,8 @@ import pandas as pd
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from src.problem_profiles import TRAFFIC
+
 from backend.app.api.dependencies import get_current_user
 from backend.app.api.routes.model_quality import router
 from backend.app.core.errors import ApplicationError, register_exception_handlers
@@ -172,7 +174,7 @@ class QualityReportTests(unittest.TestCase):
         with patch.object(quality.predictions, "_load_model", return_value=model):
             together = quality._predict_points(self.model, self.training, self.dataset, self.frame)
             alone = quality._predict_points(self.model, self.training, self.dataset, self.frame.iloc[:1])
-            snapshot = self.frame.iloc[0][quality.REQUIRED_COLUMNS].drop("traffic_volume").to_dict()
+            snapshot = self.frame.iloc[0][TRAFFIC.required_columns].drop("traffic_volume").to_dict()
             serving = float(model.predict(quality.predictions.prepare_input(snapshot, model))[0])
         first_time = pd.Timestamp(self.frame.iloc[0].date_time).to_pydatetime()
         self.assertEqual(together[first_time], alone[first_time])

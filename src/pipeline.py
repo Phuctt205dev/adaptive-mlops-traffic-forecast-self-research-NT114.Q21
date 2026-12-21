@@ -25,6 +25,7 @@ from src.feature_selection import (MODEL_KEYS, validate_selection, reusable_grou
 from src.training_progress import report as report_progress, set_fold, start_fit
 from src.training_configuration import seed_global_generators
 from src.model_variants import TREE_LAG_VARIANTS
+from src.problem_profiles import DEFAULT_PROFILE
 
 # Trees keep all inputs on retrain. E6 (16/12/2026): the reduced trees barely changed
 # CV MAE on Glasgow and were refused on I-94 (9/9), while retraining took 2-3x longer.
@@ -264,9 +265,12 @@ def run_pipeline(
     training_run_id=None,
     explain_all_models=False,
     final_test_ratio=0.15,
+    problem_profile=None,
 ):
     """
     Train all supported models and save the best validation-MAE model.
+
+    ``problem_profile`` names the columns (src/problem_profiles.py; default traffic).
 
     Retraining workers should use model_role="candidate" and candidate output
     paths. Only the promotion step is allowed to replace the champion model.
@@ -316,7 +320,9 @@ def run_pipeline(
     )
     raw_timestamps = pd.to_datetime(raw_df["date_time"], errors="raise")
     production_after_training = raw_df[raw_timestamps >= pd.Timestamp(train_end_date)]
-    df = preprocess(raw_df)
+    problem = DEFAULT_PROFILE if problem_profile is None else problem_profile
+    target_column = problem.target_column
+    df = preprocess(raw_df, profile=problem)
     df = df[
         (df["date_time"] >= train_start_date)
         & (df["date_time"] < train_end_date)
@@ -356,11 +362,11 @@ def run_pipeline(
         else None
     )
 
-    feature_columns = ["traffic_volume", "date_time"]
+    feature_columns = [target_column, "date_time"]
     X_development = development_part.drop(feature_columns, axis=1)
-    y_development = development_part["traffic_volume"]
+    y_development = development_part[target_column]
     X_test = test_part.drop(feature_columns, axis=1)
-    y_test = test_part["traffic_volume"]
+    y_test = test_part[target_column]
 
     mlflow_dataset = mlflow.data.from_pandas(
         df,
@@ -593,7 +599,7 @@ def run_pipeline(
         best_model, X_development,
         model_name=best["name"], model_path=versioned_model_path,
         output_path=os.path.join(models_dir, f"{model_version}_shap.json"),
-        timestamps=development_part["date_time"], config=shap_config,
+        timestamps=development_part["date_time"], config=shap_config, output_units=target_column,
         context={"region_id": str(region_id) if region_id is not None else None,
                  "dataset_id": str(dataset_id) if dataset_id is not None else None,
                  "train_start_date": str(train_start_date), "train_end_date": str(train_end_date),
@@ -768,6 +774,7 @@ def run_pipeline(
                         model_name=name, model_path=path,
                         output_path=os.path.join(models_dir, f"{model_version}_{name}_shap.json"),
                         timestamps=development_part["date_time"], config=shap_config,
+                        output_units=target_column,
                         context={"region_id": str(region_id) if region_id is not None else None,
                                  "dataset_id": str(dataset_id) if dataset_id is not None else None,
                                  "training_run_id": str(training_run_id) if training_run_id is not None else None,

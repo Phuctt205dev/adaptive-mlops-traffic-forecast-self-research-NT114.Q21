@@ -151,7 +151,7 @@ class SelectionTests(unittest.TestCase):
                 raise TimeoutError("synthetic budget")
             return ["temperature"]
         with tempfile.TemporaryDirectory() as tmp, patch.object(pipeline, "mlflow", pipeline._NullMLflow()), \
-                patch.object(pipeline, "preprocess", side_effect=lambda frame: frame), \
+                patch.object(pipeline, "preprocess", side_effect=lambda frame, **_: frame), \
                 patch.object(pipeline, "load_observed_target_data", return_value=raw), \
                 patch.object(pipeline, "train_random_forest", side_effect=trainer), \
                 patch.object(pipeline, "rank_training_features", side_effect=rank), \
@@ -272,7 +272,7 @@ class SelectionTests(unittest.TestCase):
         training = SimpleNamespace(configuration_json={"train_end_date": "2025-01-03",
                    "feature_profiles": {"random_forest_lag": self.profile()}})
         config = {"train_start_date": "2025-01-01", "train_end_date": "2025-03-01", "shap": {}}
-        with patch("backend.app.services.retrain_selection.preprocess", side_effect=lambda f: f), \
+        with patch("backend.app.services.retrain_selection.preprocess", side_effect=lambda f, **_: f), \
                 patch("backend.app.services.retrain_selection.model_quality.get_model_quality",
                       side_effect=[self.report(110), self.report()]) as quality:
             selection = prepare_retrain_selection(None, SimpleNamespace(id="region"), SimpleNamespace(id="model"),

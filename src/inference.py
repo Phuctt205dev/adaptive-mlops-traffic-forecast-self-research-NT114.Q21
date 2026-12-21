@@ -15,6 +15,7 @@ not contain are 0, exactly as in training.
 import pandas as pd
 
 from src.preprocess import preprocess
+from src.problem_profiles import DEFAULT_PROFILE, TIME_COLUMN
 
 
 class MissingFeatureError(ValueError):
@@ -37,18 +38,19 @@ def _model_columns(model):
     return list(columns)
 
 
-def prepare_frame(raw_rows, model) -> pd.DataFrame:
+def prepare_frame(raw_rows, model, profile=None) -> pd.DataFrame:
     """Encode serving rows like training and align them to the model's features.
 
     Returns one feature row per input row, in input order. Raises
     :class:`MissingFeatureError` when a model feature is missing instead of dropping
     the row.
     """
+    profile = DEFAULT_PROFILE if profile is None else profile
     df = pd.DataFrame(list(raw_rows))
     # preprocess() expects the target column; it is dropped again below.
-    df["traffic_volume"] = 0
-    df = preprocess(df, drop_first=False, dropna=False)
-    features = df.drop(["traffic_volume", "date_time"], axis=1)
+    df[profile.target_column] = 0
+    df = preprocess(df, drop_first=False, dropna=False, profile=profile)
+    features = df.drop([profile.target_column, TIME_COLUMN], axis=1)
     features = features.reindex(columns=_model_columns(model), fill_value=0)
     missing = features.isna()
     if missing.to_numpy().any():
@@ -59,6 +61,6 @@ def prepare_frame(raw_rows, model) -> pd.DataFrame:
     return features
 
 
-def prepare_input(raw_input, model) -> pd.DataFrame:
+def prepare_input(raw_input, model, profile=None) -> pd.DataFrame:
     """One serving row, encoded and aligned to the model's trained features."""
-    return prepare_frame([raw_input], model)
+    return prepare_frame([raw_input], model, profile)

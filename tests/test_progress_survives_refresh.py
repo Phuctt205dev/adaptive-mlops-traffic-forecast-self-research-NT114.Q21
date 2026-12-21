@@ -126,7 +126,7 @@ class PreparedStatusTests(StoreTestCase):
     def test_ensure_starts_a_missing_dataset_once_and_leaves_a_ready_one(self):
         with patch.object(prepared_data, "submit", return_value=True) as submit:
             self.assertEqual(prepared_data.ensure(URI, "sha"), "preparing")
-        submit.assert_called_once_with(URI, "sha")
+        submit.assert_called_once_with(URI, "sha", profile=None)
         prepared_data.store(URI, "sha", gapped_csv())
         with patch.object(prepared_data, "submit") as submit:
             self.assertEqual(prepared_data.ensure(URI, "sha"), "ready")
@@ -175,7 +175,7 @@ class BackgroundPreparationTests(StoreTestCase):
             self.assertFalse(prepared_data.submit(URI, "sha", b"csv"))
             release.set()
             self.assertTrue(prepared_data.wait_idle(5))
-        prepare.assert_called_once_with(URI, "sha", b"csv")
+        prepare.assert_called_once_with(URI, "sha", b"csv", None)
 
     def test_a_request_after_completion_is_prepared_again(self):
         with patch.object(prepared_data, "_prepare") as prepare:
@@ -203,7 +203,7 @@ class SaveReturnsQuicklyTests(unittest.TestCase):
         db.commit.side_effect = lambda: order.append("commit")
         with patch.object(dataset_service.storage, "put_object", side_effect=lambda b, k, c, t: f"s3://{b}/{k}"), \
                 patch.object(prepared_data, "store") as inline, \
-                patch.object(prepared_data, "submit", side_effect=lambda *a: order.append("submit")) as submit:
+                patch.object(prepared_data, "submit", side_effect=lambda *a, **_: order.append("submit")) as submit:
             dataset, report = dataset_service.upload_region_dataset(
                 db, uuid.uuid4(), SimpleNamespace(id=uuid.uuid4()), "g.csv", gapped_csv(), "text/csv")
         inline.assert_not_called()
@@ -215,14 +215,14 @@ class SaveReturnsQuicklyTests(unittest.TestCase):
     def test_the_dataset_list_says_whether_each_dataset_is_ready_for_forecasts(self):
         from backend.app.api.routes import datasets as route
         now = __import__("datetime").datetime(2026, 12, 13)
-        rows = [SimpleNamespace(id=uuid.uuid4(), region_id=uuid.uuid4(), contract_version="v1", original_filename=name,
+        rows = [SimpleNamespace(id=uuid.uuid4(), region_id=uuid.uuid4(), contract_version="traffic-training-csv/v1", original_filename=name,
                                 storage_uri=f"s3://b/{name}", sha256=name, dvc_rev=None, row_count=1, start_at=now,
                                 end_at=now, status="valid", quality_report_uri=None, validation_error=None,
                                 uploaded_by=uuid.uuid4(), created_at=now, updated_at=now)
                 for name in ("a.csv", "b.csv")]
         states = {"a.csv": "ready", "b.csv": "preparing"}
         with patch.object(route.dataset_service, "list_region_datasets", return_value=(rows, 2)), \
-                patch.object(prepared_data, "status", side_effect=lambda uri, sha: states[sha]), \
+                patch.object(prepared_data, "status", side_effect=lambda uri, sha, **_: states[sha]), \
                 patch.object(prepared_data, "submit") as submit, \
                 patch.object(prepared_data, "ensure") as ensure:
             result = route.list_region_datasets(uuid.uuid4(), page=1, page_size=20, db=Mock())

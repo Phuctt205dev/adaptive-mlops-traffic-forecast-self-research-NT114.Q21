@@ -14,20 +14,18 @@ from src.time_series_features import (
     add_calendar_features,
     merge_hourly_with_audit,
 )
-from src.time_series_preprocess import (
-    ORIGINAL_COLUMN_ORDER,
-    TARGET_COLUMN,
-    TIME_COLUMN,
-)
+from src.problem_profiles import DEFAULT_PROFILE
+from src.time_series_preprocess import TIME_COLUMN
 from src.regression_metrics import calculate_regression_metrics
 
 
 DEFAULT_MODEL_PATH = "models/time_series/best_time_series_model.pkl"
-EXOGENOUS_COLUMNS = [
-    column
-    for column in ORIGINAL_COLUMN_ORDER
-    if column not in [TIME_COLUMN, TARGET_COLUMN]
-]
+# The traffic profile's forecast-time inputs, kept for callers written before profiles.
+EXOGENOUS_COLUMNS = DEFAULT_PROFILE.exogenous_columns
+
+
+def _resolve(profile):
+    return DEFAULT_PROFILE if profile is None else profile
 
 
 class InsufficientHistoryError(ValueError):
@@ -41,16 +39,18 @@ def _as_boolean(value):
     return bool(value)
 
 
-class TrafficHistory:
+class TargetHistory:
     """
-    Bộ nhớ traffic chỉ chứa thông tin đã xuất hiện đến giờ hiện tại.
+    Bộ nhớ target (traffic: số xe) chỉ chứa thông tin đã xuất hiện đến giờ hiện tại.
 
     Mỗi phần tử lưu target quan sát thật và causal target dùng cho lag. Khi
     cảm biến thiếu, causal target chỉ được suy ra từ các giờ trong quá khứ.
+    Lag/rolling feature names come from the problem profile's target column.
     """
 
-    def __init__(self):
+    def __init__(self, profile=None):
         self._entries = OrderedDict()
+        self.profile = _resolve(profile)
 
     def __len__(self):
         return len(self._entries)
@@ -64,7 +64,7 @@ class TrafficHistory:
     def _entry_at(self, timestamp):
         return self._entries.get(pd.Timestamp(timestamp))
 
-    def append(self, timestamp, traffic_volume, target_observed):
+    def append(self, timestamp, value, target_observed):
         """Thêm kết quả của một giờ sau khi dự đoán giờ đó đã hoàn tất."""
         timestamp = pd.Timestamp(timestamp)
         target_observed = _as_boolean(target_observed)
@@ -80,8 +80,8 @@ class TrafficHistory:
             raise ValueError(f"date_time bị trùng: {timestamp}")
 
         observed_value = (
-            float(traffic_volume)
-            if target_observed and pd.notna(traffic_volume)
+            float(value)
+            if target_observed and pd.notna(value)
             else None
         )
         causal_value, method = self._resolve_causal_value(
@@ -179,7 +179,7 @@ class TrafficHistory:
                 raise InsufficientHistoryError(
                     f"Thiếu lịch sử tại lag {hours} giờ."
                 )
-            features[f"traffic_volume_lag_{hours}h"] = (
+            features[self.profile.lag_column(hours)] = (
                 entry["causal_value"]
             )
             features[f"lag_{hours}h_target_observed"] = int(
@@ -205,7 +205,7 @@ class TrafficHistory:
                 ],
                 dtype=float,
             )
-            prefix = f"traffic_volume_rolling_{window}h"
+            prefix = self.profile.rolling_prefix(window)
             features[f"{prefix}_mean"] = float(values.mean())
             features[f"{prefix}_median"] = float(
                 np.median(values)
@@ -224,11 +224,13 @@ class TrafficHistory:
         return features
 
     @classmethod
-    def from_dataframe(cls, dataframe):
+    def from_dataframe(cls, dataframe, profile=None):
         """Khởi tạo lịch sử từ các giờ đã xảy ra, theo đúng thứ tự."""
+        profile = _resolve(profile)
+        target_column = profile.target_column
         required_columns = {
             TIME_COLUMN,
-            TARGET_COLUMN,
+            target_column,
             "target_observed",
         }
         missing = sorted(required_columns - set(dataframe.columns))
@@ -245,14 +247,18 @@ class TrafficHistory:
         )
         ordered = ordered.sort_values(TIME_COLUMN)
 
-        history = cls()
+        history = cls(profile)
         for row in ordered.itertuples(index=False):
             history.append(
                 getattr(row, TIME_COLUMN),
-                getattr(row, TARGET_COLUMN),
+                getattr(row, target_column),
                 getattr(row, "target_observed"),
             )
         return history
+
+
+# Name used before problem profiles; the class is the same.
+TrafficHistory = TargetHistory
 
 
 def build_next_hour_feature_row(
@@ -262,9 +268,10 @@ def build_next_hour_feature_row(
     expected_feature_columns=None,
 ):
     """Ghép thời tiết hiện tại với lag/rolling lấy từ TrafficHistory."""
+    exogenous_columns = history.profile.exogenous_columns
     missing_columns = [
         column
-        for column in EXOGENOUS_COLUMNS
+        for column in exogenous_columns
         if column not in exogenous_features
     ]
     if missing_columns:
@@ -277,7 +284,7 @@ def build_next_hour_feature_row(
         TIME_COLUMN: pd.Timestamp(target_time),
         **{
             column: exogenous_features[column]
-            for column in EXOGENOUS_COLUMNS
+            for column in exogenous_columns
         },
     }
     calendar_df = add_calendar_features(pd.DataFrame([row]))
@@ -356,6 +363,7 @@ def run_sequential_backtest(
     predictions_path="results/time_series_sequential_backtest.csv",
     report_path="results/time_series_sequential_backtest.json",
     phase3_report=None,
+    profile=None,
 ):
     """
     Mô phỏng production: dự đoán trước, sau đó mới nhận target của giờ đó.
@@ -363,7 +371,9 @@ def run_sequential_backtest(
     Mọi giờ đều được đưa vào lịch sử. Chỉ giờ có target thật mới dùng tính
     metric, đúng với chính sách nhãn của Giai đoạn 2.
     """
-    merged = merge_hourly_with_audit(hourly_df, audit_df)
+    profile = _resolve(profile)
+    target_column = profile.target_column
+    merged = merge_hourly_with_audit(hourly_df, audit_df, profile)
     start_time = pd.Timestamp(start_time)
     end_time = pd.Timestamp(end_time)
     if start_time > end_time:
@@ -377,7 +387,7 @@ def run_sequential_backtest(
     if history_rows.empty or backtest_rows.empty:
         raise ValueError("Không đủ dữ liệu cho khoảng backtest.")
 
-    history = TrafficHistory.from_dataframe(history_rows)
+    history = TargetHistory.from_dataframe(history_rows, profile)
     results = []
     skipped_evaluation_rows = 0
     prediction_seconds = 0.0
@@ -386,7 +396,7 @@ def run_sequential_backtest(
         timestamp = row[TIME_COLUMN]
         exogenous = {
             column: row[column]
-            for column in EXOGENOUS_COLUMNS
+            for column in profile.exogenous_columns
         }
 
         started = time.perf_counter()
@@ -400,7 +410,7 @@ def run_sequential_backtest(
 
         target_observed = _as_boolean(row["target_observed"])
         if target_observed:
-            actual = float(row[TARGET_COLUMN])
+            actual = float(row[target_column])
             results.append(
                 {
                     TIME_COLUMN: timestamp,
@@ -409,17 +419,17 @@ def run_sequential_backtest(
                     "absolute_error": abs(actual - prediction),
                     "lag_1h": float(
                         feature_row.iloc[0][
-                            "traffic_volume_lag_1h"
+                            profile.lag_column(1)
                         ]
                     ),
                     "lag_24h": float(
                         feature_row.iloc[0][
-                            "traffic_volume_lag_24h"
+                            profile.lag_column(24)
                         ]
                     ),
                     "lag_168h": float(
                         feature_row.iloc[0][
-                            "traffic_volume_lag_168h"
+                            profile.lag_column(168)
                         ]
                     ),
                 }
@@ -430,7 +440,7 @@ def run_sequential_backtest(
         # Target của timestamp chỉ được thêm sau khi prediction đã hoàn tất.
         history.append(
             timestamp,
-            row[TARGET_COLUMN],
+            row[target_column],
             target_observed,
         )
 

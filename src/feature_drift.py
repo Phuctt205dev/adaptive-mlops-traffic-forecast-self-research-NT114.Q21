@@ -5,8 +5,11 @@ import math
 import numpy as np
 import pandas as pd
 
+from src.problem_profiles import DEFAULT_PROFILE, TIME_COLUMN
 
-DEFAULT_EXCLUDED_COLUMNS = {"date_time", "traffic_volume"}
+
+# Callers pass their problem's time and target columns; the defaults are traffic's.
+DEFAULT_EXCLUDED_COLUMNS = {TIME_COLUMN, DEFAULT_PROFILE.target_column}
 
 
 def _safe_float(value):
@@ -60,7 +63,7 @@ def calculate_traffic_drift(
     reference_df: pd.DataFrame,
     current_df: pd.DataFrame,
     threshold: float = 1.0,
-    column: str = "traffic_volume",
+    column: str = DEFAULT_PROFILE.target_column,
 ) -> dict:
     """PSI of the hourly target between the reference and current windows.
 

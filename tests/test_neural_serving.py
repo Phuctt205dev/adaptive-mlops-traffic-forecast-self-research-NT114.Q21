@@ -68,7 +68,7 @@ class HourlyServingPreparationTests(unittest.TestCase):
             self.assertIs(predictions._hourly_context_cached("s3://synthetic/serving.csv", "a" * 64), first)
             self.assertEqual(prepare.call_count, 1)
             self.assertEqual(storage.call_count, 1)
-            prepare.assert_called_with(prepare.call_args.args[0], include_quality_report=False)
+            prepare.assert_called_with(prepare.call_args.args[0], include_quality_report=False, profile=None)
             predictions._hourly_context_cached("s3://synthetic/serving.csv", "b" * 64)
             self.assertEqual(prepare.call_count, 2)
             self.assertEqual(storage.call_count, 2)

@@ -49,7 +49,7 @@ import numpy as np
 import pandas as pd
 
 from backend.app.services.storage import get_s3_client, put_object
-from src import time_series_preprocess
+from src import problem_profiles, time_series_preprocess
 
 logger = logging.getLogger(__name__)
 
@@ -71,6 +71,31 @@ def _fingerprint() -> str:
 
 
 FINGERPRINT = _fingerprint()
+
+# Fingerprints of older preparation code whose traffic results are identical to this
+# code's, so stored traffic results stay usable. 21/12/2026 (problem profiles): the code
+# on master 340b699 with pandas 2.3.3 / numpy 2.4.6, the production libraries. Proof:
+# tests/test_problem_profile_equivalence.py compares both codes row by row on the real
+# Glasgow and I-94 files. Without this every region would prepare again after release
+# (I-94 about 100 s on a pod, longer than the delivery check waits).
+COMPATIBLE_TRAFFIC_FINGERPRINTS = frozenset({
+    "9a2fcd840ea746a182386bb7a02af74dcdec3ce1913f8a869fb6552513ea90c0",
+})
+
+
+def fingerprint(profile=None) -> str:
+    """Fingerprint of results prepared for one problem; traffic keeps the plain code fingerprint."""
+    profile = problem_profiles.DEFAULT_PROFILE if profile is None else profile
+    if profile.key == problem_profiles.DEFAULT_PROFILE.key and profile == problem_profiles.DEFAULT_PROFILE:
+        return FINGERPRINT
+    digest = hashlib.sha256(FINGERPRINT.encode())
+    digest.update(json.dumps(profile.to_dict(), sort_keys=True).encode())
+    return digest.hexdigest()
+
+
+def _accepted(profile=None) -> set[str]:
+    current = fingerprint(profile)
+    return {current, *COMPATIBLE_TRAFFIC_FINGERPRINTS} if current == FINGERPRINT else {current}
 
 
 def _location(storage_uri: str) -> tuple[str, str]:
@@ -107,8 +132,9 @@ def _read_json(bucket: str, key: str) -> dict | None:
         raise
 
 
-def _matches(record: dict | None, dataset_sha256: str) -> bool:
-    return bool(record) and record.get("fingerprint") == FINGERPRINT and record.get("dataset_sha256") == dataset_sha256
+def _matches(record: dict | None, dataset_sha256: str, profile=None) -> bool:
+    return (bool(record) and record.get("fingerprint") in _accepted(profile)
+            and record.get("dataset_sha256") == dataset_sha256)
 
 
 def _put_json(bucket: str, key: str, value: dict) -> None:
@@ -185,7 +211,7 @@ def from_parquet_bytes(data: bytes) -> pd.DataFrame:
 
 
 def _write_frames(storage_uri: str, dataset_sha256: str, hourly_df: pd.DataFrame, audit_df: pd.DataFrame,
-                  seconds: float, still_wanted=None) -> dict:
+                  seconds: float, still_wanted=None, profile=None) -> dict:
     bucket, prefix = _location(storage_uri)
     names = [f"{name}.{FORMAT}" for name in FRAMES]
     # Encode (and verify) both before writing anything.
@@ -196,7 +222,7 @@ def _write_frames(storage_uri: str, dataset_sha256: str, hourly_df: pd.DataFrame
         for name in names:
             _delete(bucket, f"{prefix}/{name}")
         return {"status": "skipped", "seconds": seconds, "reason": "The dataset was deleted while preparing."}
-    manifest = {"version": MANIFEST_VERSION, "format": FORMAT, "fingerprint": FINGERPRINT,
+    manifest = {"version": MANIFEST_VERSION, "format": FORMAT, "fingerprint": fingerprint(profile),
                 "dataset_sha256": dataset_sha256, "rows": len(hourly_df), "prepare_seconds": seconds,
                 "created_at": datetime.now(UTC).isoformat()}
     # The manifest goes last: without it, a half-written result is never used.
@@ -213,7 +239,7 @@ def _write_frames(storage_uri: str, dataset_sha256: str, hourly_df: pd.DataFrame
     return {"status": "stored", "seconds": seconds, "rows": len(hourly_df)}
 
 
-def store(storage_uri: str, dataset_sha256: str, content: bytes, still_wanted=None) -> dict:
+def store(storage_uri: str, dataset_sha256: str, content: bytes, still_wanted=None, profile=None) -> dict:
     """Prepare the stored CSV bytes and save the result. Never raises: saving the dataset matters more.
 
     still_wanted, when given, is asked before the manifest is written; False means the
@@ -223,15 +249,16 @@ def store(storage_uri: str, dataset_sha256: str, content: bytes, still_wanted=No
     try:
         _location(storage_uri)
         hourly_df, audit_df, _report = time_series_preprocess.prepare_hourly_time_series(
-            pd.read_csv(BytesIO(content)), include_quality_report=False)
+            pd.read_csv(BytesIO(content)), include_quality_report=False, profile=profile)
         seconds = round(time.perf_counter() - started, 1)
-        return _write_frames(storage_uri, dataset_sha256, hourly_df, audit_df, seconds, still_wanted)
+        return _write_frames(storage_uri, dataset_sha256, hourly_df, audit_df, seconds, still_wanted, profile)
     except Exception as error:  # the dataset itself is still saved; serving prepares from the CSV
         return {"status": "failed", "seconds": round(time.perf_counter() - started, 1),
                 "reason": f"{type(error).__name__}: {error}"[:200]}
 
 
-def store_frames(storage_uri: str, dataset_sha256: str, hourly_df: pd.DataFrame, audit_df: pd.DataFrame) -> dict:
+def store_frames(storage_uri: str, dataset_sha256: str, hourly_df: pd.DataFrame, audit_df: pd.DataFrame,
+                 profile=None) -> dict:
     """Save frames serving already prepared from the CSV. Never raises."""
     try:
         bucket, prefix = _location(storage_uri)
@@ -239,9 +266,9 @@ def store_frames(storage_uri: str, dataset_sha256: str, hourly_df: pd.DataFrame,
             existing = _read_json(bucket, f"{prefix}/manifest.json")
         except Exception:
             existing = None   # unreadable: write a fresh result
-        if _matches(existing, dataset_sha256):
+        if _matches(existing, dataset_sha256, profile):
             return {"status": "exists"}
-        return _write_frames(storage_uri, dataset_sha256, hourly_df, audit_df, 0.0)
+        return _write_frames(storage_uri, dataset_sha256, hourly_df, audit_df, 0.0, profile=profile)
     except Exception as error:
         return {"status": "failed", "reason": f"{type(error).__name__}: {error}"[:200]}
 
@@ -271,12 +298,12 @@ def _load_legacy_pickles(bucket: str, prefix: str, manifest: dict):
     return hourly_df, audit_df
 
 
-def load(storage_uri: str, dataset_sha256: str) -> tuple[pd.DataFrame, pd.DataFrame] | None:
-    """The stored result when it matches this file and this code, otherwise None."""
+def load(storage_uri: str, dataset_sha256: str, profile=None) -> tuple[pd.DataFrame, pd.DataFrame] | None:
+    """The stored result when it matches this file, this code and this problem, otherwise None."""
     try:
         bucket, prefix = _location(storage_uri)
         manifest = json.loads(_get_bytes(bucket, f"{prefix}/manifest.json"))
-        if manifest.get("fingerprint") != FINGERPRINT or manifest.get("dataset_sha256") != dataset_sha256:
+        if not _matches(manifest, dataset_sha256, profile):
             return None
         if manifest.get("format") != FORMAT:
             return _load_legacy_pickles(bucket, prefix, manifest)
@@ -297,7 +324,7 @@ _queue: queue.Queue = queue.Queue()
 _worker: threading.Thread | None = None
 
 
-def status(storage_uri: str, dataset_sha256: str, *, cached: bool = True) -> str:
+def status(storage_uri: str, dataset_sha256: str, *, cached: bool = True, profile=None) -> str:
     """ready, preparing, failed, missing (nobody is preparing it) or unknown (storage did not answer).
 
     ``cached=False`` reads storage even when a recent non-final answer is remembered.
@@ -313,13 +340,13 @@ def status(storage_uri: str, dataset_sha256: str, *, cached: bool = True) -> str
             return recent[0]
     try:
         bucket, prefix = _location(storage_uri)
-        if _matches(_read_json(bucket, f"{prefix}/manifest.json"), dataset_sha256):
+        if _matches(_read_json(bucket, f"{prefix}/manifest.json"), dataset_sha256, profile):
             answer = "ready"
-        elif _matches(_read_json(bucket, f"{prefix}/failed.json"), dataset_sha256):
+        elif _matches(_read_json(bucket, f"{prefix}/failed.json"), dataset_sha256, profile):
             answer = "failed"
         else:
             started = _read_json(bucket, f"{prefix}/started.json")
-            fresh = _matches(started, dataset_sha256) and _now() - float(started.get("started_at", 0)) < STALE_AFTER_SECONDS
+            fresh = _matches(started, dataset_sha256, profile) and _now() - float(started.get("started_at", 0)) < STALE_AFTER_SECONDS
             answer = "preparing" if fresh else "missing"
     except Exception:
         answer = "unknown"
@@ -332,26 +359,27 @@ def status(storage_uri: str, dataset_sha256: str, *, cached: bool = True) -> str
     return answer
 
 
-def ensure(storage_uri: str, dataset_sha256: str) -> str:
+def ensure(storage_uri: str, dataset_sha256: str, profile=None) -> str:
     """The status, after queueing the preparation of a dataset that nobody is preparing.
 
     Not used by read-only listings; see ``status``.
     """
-    current = status(storage_uri, dataset_sha256, cached=False)
+    current = status(storage_uri, dataset_sha256, cached=False, profile=profile)
     if current == "missing":
-        submit(storage_uri, dataset_sha256)
+        submit(storage_uri, dataset_sha256, profile=profile)
         return "preparing"
     return current
 
 
-def submit(storage_uri: str, dataset_sha256: str, content: bytes | None = None) -> bool:
+def submit(storage_uri: str, dataset_sha256: str, content: bytes | None = None, profile=None) -> bool:
     """Queue one preparation; False when this pod already has it queued."""
-    return _enqueue(storage_uri, dataset_sha256, (storage_uri, dataset_sha256, content))
+    return _enqueue(storage_uri, dataset_sha256, (storage_uri, dataset_sha256, content, None, profile))
 
 
-def submit_frames(storage_uri: str, dataset_sha256: str, hourly_df: pd.DataFrame, audit_df: pd.DataFrame) -> bool:
+def submit_frames(storage_uri: str, dataset_sha256: str, hourly_df: pd.DataFrame, audit_df: pd.DataFrame,
+                  profile=None) -> bool:
     """Queue storing frames that serving already prepared (no second preparation)."""
-    return _enqueue(storage_uri, dataset_sha256, (storage_uri, dataset_sha256, None, (hourly_df, audit_df)))
+    return _enqueue(storage_uri, dataset_sha256, (storage_uri, dataset_sha256, None, (hourly_df, audit_df), profile))
 
 
 def _enqueue(storage_uri: str, dataset_sha256: str, job: tuple) -> bool:
@@ -384,12 +412,12 @@ def wait_idle(timeout: float) -> bool:
 def _work() -> None:
     while True:
         job = _queue.get()
-        storage_uri, dataset_sha256 = job[0], job[1]
+        storage_uri, dataset_sha256, content, frames, profile = job
         try:
-            if len(job) == 4:
-                result = store_frames(storage_uri, dataset_sha256, *job[3])
+            if frames is not None:
+                result = store_frames(storage_uri, dataset_sha256, *frames, profile=profile)
             else:
-                _prepare(storage_uri, dataset_sha256, job[2])
+                _prepare(storage_uri, dataset_sha256, content, profile)
                 result = None
             if result and result.get("status") == "failed":
                 logger.warning("Prepared data not stored: %s", result.get("reason"))
@@ -408,9 +436,9 @@ def _source(storage_uri: str) -> tuple[str, str]:
     return bucket, key
 
 
-def _prepare(storage_uri: str, dataset_sha256: str, content: bytes | None) -> None:
+def _prepare(storage_uri: str, dataset_sha256: str, content: bytes | None, profile=None) -> None:
     bucket, prefix = _location(storage_uri)
-    marker = {"fingerprint": FINGERPRINT, "dataset_sha256": dataset_sha256}
+    marker = {"fingerprint": fingerprint(profile), "dataset_sha256": dataset_sha256}
     _put_json(bucket, f"{prefix}/started.json", {**marker, "started_at": _now()})
     try:
         if content is None:
@@ -429,7 +457,7 @@ def _prepare(storage_uri: str, dataset_sha256: str, content: bytes | None) -> No
             except Exception as error:
                 return not _is_missing(error)
 
-        result = store(storage_uri, dataset_sha256, content, still_wanted=still_wanted)
+        result = store(storage_uri, dataset_sha256, content, still_wanted=still_wanted, profile=profile)
         if result["status"] == "failed":
             _put_json(bucket, f"{prefix}/failed.json", {**marker, "reason": result.get("reason", "")})
     finally:

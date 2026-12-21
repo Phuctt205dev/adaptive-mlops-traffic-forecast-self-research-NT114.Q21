@@ -25,7 +25,8 @@ from src.models import (
     AUTOREGRESSIVE_MODEL_NAMES,
     build_original_model,
 )
-from src.time_series_preprocess import TARGET_COLUMN, TIME_COLUMN
+from src.problem_profiles import DEFAULT_PROFILE, HOLIDAY_COLUMN
+from src.time_series_preprocess import TIME_COLUMN
 from src.time_series_features import DEFAULT_LAG_HOURS
 from src.time_series_splits import (
     DEFAULT_CV_SPLITS,
@@ -151,8 +152,9 @@ def _split_by_dynamic_window(
     train_start_date,
     train_end_date,
     final_test_ratio=0.15,
+    problem=None,
 ):
-    ordered = prepare_feature_data(dataframe)
+    ordered = prepare_feature_data(dataframe, problem)
     train_start = pd.Timestamp(train_start_date)
     train_end = pd.Timestamp(train_end_date)
     if train_start >= train_end:
@@ -178,14 +180,16 @@ def _prepare_offline_features(
     train_start_date=None,
     train_end_date=None,
     final_test_ratio=0.15,
+    problem=None,
 ):
-    prepared = prepare_feature_data(feature_df)
+    prepared = prepare_feature_data(feature_df, problem)
     if train_start_date is not None and train_end_date is not None:
         return _split_by_dynamic_window(
             prepared,
             train_start_date,
             train_end_date,
             final_test_ratio=final_test_ratio,
+            problem=problem,
         )
     offline, production = split_offline_and_production(prepared)
     development, final_test = split_development_and_final_test(
@@ -216,6 +220,7 @@ def prepare_no_lag_feature_data(
     hourly_df,
     audit_df,
     eligible_timestamps,
+    problem=None,
 ):
     """
     Tạo feature thời tiết/lịch, không đưa lag/rolling vào model.
@@ -259,8 +264,9 @@ def prepare_no_lag_feature_data(
         & merged["target_observed"]
     ].copy()
 
-    result["is_holiday"] = (
-        result["is_holiday"].notna().astype(int)
+    problem = DEFAULT_PROFILE if problem is None else problem
+    result[HOLIDAY_COLUMN] = (
+        result[HOLIDAY_COLUMN].notna().astype(int)
     )
     result["hour"] = result[TIME_COLUMN].dt.hour
     result["day"] = result[TIME_COLUMN].dt.dayofweek
@@ -272,9 +278,10 @@ def prepare_no_lag_feature_data(
         2 * np.pi * result["hour"] / 24
     )
     result["is_weekend"] = result["day"].isin([5, 6]).astype(int)
+    # Only the encoded text input stays (traffic: weather_type, not its description).
     result = result.drop(
         columns=[
-            "weather_description",
+            *[column for column in problem.categorical_features if column != problem.encoded_categorical],
             "target_observed",
         ],
         errors="ignore",
@@ -296,6 +303,7 @@ def build_no_lag_training_pipeline(
     model_name,
     feature_columns,
     random_state,
+    problem=None,
 ):
     """Đóng gói preprocessing và model cây gốc không có lag/rolling."""
     from sklearn.pipeline import Pipeline
@@ -304,7 +312,7 @@ def build_no_lag_training_pipeline(
 
     return Pipeline(
         steps=[
-            ("preprocessor", build_preprocessor(feature_columns)),
+            ("preprocessor", build_preprocessor(feature_columns, problem)),
             (
                 "model",
                 build_original_model(model_name, random_state),
@@ -328,13 +336,14 @@ def _run_tree_cross_validation(
     final_test_ratio=0.15,
     shap_config=None,
     shap_context=None,
+    problem=None,
 ):
     if profile not in TREE_PROFILES:
         raise ValueError(
             f"Tree profile không hỗ trợ: {profile}."
         )
 
-    autoregressive_data = prepare_feature_data(feature_df)
+    autoregressive_data = prepare_feature_data(feature_df, problem)
     if profile == "no_lag":
         if hourly_df is None or audit_df is None:
             raise ValueError(
@@ -344,6 +353,7 @@ def _run_tree_cross_validation(
             hourly_df,
             audit_df,
             autoregressive_data[TIME_COLUMN],
+            problem=problem,
         )
         offline, production, development, final_test = (
             _prepare_offline_features(
@@ -351,6 +361,7 @@ def _run_tree_cross_validation(
                 train_start_date=train_start_date,
                 train_end_date=train_end_date,
                 final_test_ratio=final_test_ratio,
+                problem=problem,
             )
         )
         pipeline_builder = build_no_lag_training_pipeline
@@ -361,6 +372,7 @@ def _run_tree_cross_validation(
                 train_start_date=train_start_date,
                 train_end_date=train_end_date,
                 final_test_ratio=final_test_ratio,
+                problem=problem,
             )
         )
         pipeline_builder = build_training_pipeline
@@ -373,15 +385,16 @@ def _run_tree_cross_validation(
     fold_results = []
     for fold in folds:
         X_train, y_train, _ = split_features_and_target(
-            fold["train"]
+            fold["train"], problem
         )
         X_validation, y_validation, _ = (
-            split_features_and_target(fold["validation"])
+            split_features_and_target(fold["validation"], problem)
         )
         pipeline = pipeline_builder(
             model_name,
             feature_columns=list(X_train.columns),
             random_state=random_state,
+            problem=problem,
         )
 
         started_at = time.perf_counter()
@@ -409,15 +422,16 @@ def _run_tree_cross_validation(
     # Sau CV, model cuối học toàn bộ Development. Final Test chưa từng tham
     # gia fit, chọn model hoặc chuẩn hóa dữ liệu.
     X_development, y_development, _ = split_features_and_target(
-        development
+        development, problem
     )
     X_test, y_test, test_timestamps = split_features_and_target(
-        final_test
+        final_test, problem
     )
     final_model = pipeline_builder(
         model_name,
         feature_columns=list(X_development.columns),
         random_state=random_state,
+        problem=problem,
     )
     started_at = time.perf_counter()
     final_model.fit(X_development, y_development)
@@ -428,6 +442,7 @@ def _run_tree_cross_validation(
         final_model, X_development, model_name=model_name, model_path=model_path,
         output_path=f"{model_path}.shap.json", config=shap_config,
         context=shap_context, timestamps=development[TIME_COLUMN],
+        output_units=(DEFAULT_PROFILE if problem is None else problem).target_column,
     )
     _save_predictions(
         test_timestamps,
@@ -488,6 +503,7 @@ def _build_neural_fold_datasets(
     validation_timestamps,
     sequence_length,
     selected_groups=None,
+    problem=None,
 ):
     train_indices = timestamps_to_source_indices(
         source_df,
@@ -505,6 +521,7 @@ def _build_neural_fold_datasets(
     preprocessors = fit_sequence_preprocessors(
         source_df.iloc[_sequence_preprocessor_start(source_df):],
         train_indices - _sequence_preprocessor_start(source_df),
+        problem,
     )
     if selected_groups:
         names = preprocessors["sequence_feature_names"]
@@ -529,6 +546,7 @@ def _build_neural_fold_datasets(
             indices,
             preprocessors["target_scaler"],
             sequence_length=sequence_length,
+            profile=problem,
         )
         datasets[name] = {
             "X": X,
@@ -662,6 +680,7 @@ def _train_final_neural_model(
     shap_config=None,
     shap_context=None,
     selected_groups=None,
+    problem=None,
 ):
     from tensorflow import keras
 
@@ -680,6 +699,7 @@ def _train_final_neural_model(
         final_test[TIME_COLUMN],
         sequence_length,
         selected_groups=selected_groups,
+        problem=problem,
     )
     keras.backend.clear_session()
     configure_reproducibility(random_state)
@@ -743,6 +763,7 @@ def _train_final_neural_model(
         feature_names=preprocessors["sequence_feature_names"],
         target_scale=float(preprocessors["target_scaler"].scale_[0]),
         timestamps=datasets["train"]["timestamps"],
+        output_units=(DEFAULT_PROFILE if problem is None else problem).target_column,
     )
     keras.backend.clear_session()
     return {
@@ -767,7 +788,7 @@ def _sequence_preprocessor_start(source_df):
     return int(np.searchsorted(times, pd.Timestamp(start).to_datetime64()))
 
 
-def _prepare_neural_sequence_source(hourly_df, audit_df, offline_start, offline_end, sequence_length):
+def _prepare_neural_sequence_source(hourly_df, audit_df, offline_start, offline_end, sequence_length, problem=None):
     """Keep pre-window history as context, not as extra training targets."""
     offline_start, offline_end = pd.Timestamp(offline_start), pd.Timestamp(offline_end)
     # Causal traffic may need a past-week fallback before the first input
@@ -777,7 +798,7 @@ def _prepare_neural_sequence_source(hourly_df, audit_df, offline_start, offline_
     audit_times = pd.to_datetime(audit_df[TIME_COLUMN], errors="raise")
     hourly = hourly_df.loc[(hourly_times >= context_start) & (hourly_times <= offline_end)].copy()
     audit = audit_df.loc[(audit_times >= context_start) & (audit_times <= offline_end)].copy()
-    source = prepare_sequence_source(hourly, audit).reset_index(drop=True)
+    source = prepare_sequence_source(hourly, audit, problem).reset_index(drop=True)
     source.attrs["preprocessor_start_at"] = (offline_start - pd.Timedelta(hours=sequence_length)).isoformat()
     return source
 
@@ -802,6 +823,7 @@ def _run_neural_cross_validation(
     shap_config=None,
     shap_context=None,
     feature_selection=None,
+    problem=None,
 ):
     offline, production, development, final_test = (
         _prepare_offline_features(
@@ -809,6 +831,7 @@ def _run_neural_cross_validation(
             train_start_date=train_start_date,
             train_end_date=train_end_date,
             final_test_ratio=final_test_ratio,
+            problem=problem,
         )
     )
     folds = create_expanding_window_folds(
@@ -824,7 +847,7 @@ def _run_neural_cross_validation(
         if train_start_date is not None
         else pd.Timestamp(offline[TIME_COLUMN].min())
     )
-    source = _prepare_neural_sequence_source(hourly_df, audit_df, offline_start, offline_end, sequence_length)
+    source = _prepare_neural_sequence_source(hourly_df, audit_df, offline_start, offline_end, sequence_length, problem)
 
     selection_config = guard_quality_holdout(feature_selection, final_test[TIME_COLUMN].min())
     selecting = selection_config.get("enabled", False)
@@ -840,6 +863,7 @@ def _run_neural_cross_validation(
             fold["train"][TIME_COLUMN],
             fold["validation"][TIME_COLUMN],
             sequence_length,
+            problem=problem,
         )
         names = preprocessors["sequence_feature_names"]
         if selecting and not selection_folds:
@@ -924,6 +948,7 @@ def _run_neural_cross_validation(
         verbose,
         shap_config=shap_config,
         shap_context=shap_context,
+        problem=problem,
         **({"selected_groups": model_selection["selected_groups"]}
            if model_selection and model_selection["mode"] == "reduced" else {}),
     )
@@ -989,8 +1014,12 @@ def run_model_time_series_cross_validation(
     shap_config=None,
     shap_context=None,
     feature_selection=None,
+    problem_profile=None,
 ):
-    """Chạy CV và Final Test cho đúng một model."""
+    """Chạy CV và Final Test cho đúng một model.
+
+    ``problem_profile`` names the columns (src/problem_profiles.py; default traffic).
+    """
     if model_name not in SUPPORTED_MODELS:
         raise ValueError(
             f"Model không hỗ trợ: {model_name}. "
@@ -1054,6 +1083,7 @@ def run_model_time_series_cross_validation(
             shap_config=shap_config,
             shap_context=shap_context,
             feature_selection=feature_selection,
+            problem=problem_profile,
         )
     else:
         result = _run_tree_cross_validation(
@@ -1071,6 +1101,7 @@ def run_model_time_series_cross_validation(
             final_test_ratio=final_test_ratio,
             shap_config=shap_config,
             shap_context=shap_context,
+            problem=problem_profile,
         )
 
     split_policy = {

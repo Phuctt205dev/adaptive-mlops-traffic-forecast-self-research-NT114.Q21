@@ -3,7 +3,7 @@
 U2: a dataset needs at least 90 days of distinct hours (60 days of training plus
     30 days after it). A share of missing hours alone is never a reason to refuse,
     because models learn and are scored on real hours only (E5 step 5.3).
-U3: the check counts duplicates, conflicting traffic and missing hours, and warns
+U3: the check counts duplicates, conflicting targets (traffic counts) and missing hours, and warns
     when more than 20% of hours are missing or a gap is longer than 7 days.
 U1: duplicate hours are merged with the system's own rule
     (src.time_series_preprocess.aggregate_duplicate_hours) when the file is saved.
@@ -16,10 +16,8 @@ import numpy as np
 import pandas as pd
 
 from backend.app.core.errors import ApplicationError
+from src.problem_profiles import DEFAULT_PROFILE
 from src.time_series_preprocess import (
-    ORIGINAL_COLUMN_ORDER,
-    ROUNDING_RULES,
-    TARGET_COLUMN,
     TIME_COLUMN,
     aggregate_duplicate_hours,
 )
@@ -33,13 +31,14 @@ LONG_GAP_WARNING_HOURS = 7 * 24
 STORED_TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
 
 
-def hourly_profile(frame: pd.DataFrame, timestamps: pd.Series) -> dict:
+def hourly_profile(frame: pd.DataFrame, timestamps: pd.Series, problem=None) -> dict:
     """Count duplicates and missing hours without changing anything (well under a second)."""
+    target = (problem or DEFAULT_PROFILE).target_column
     duplicated_rows = timestamps.duplicated(keep=False)
     duplicate_groups = timestamps[duplicated_rows]
     conflicts = 0
-    if not duplicate_groups.empty:
-        conflicts = int((frame.loc[duplicated_rows, TARGET_COLUMN]
+    if not duplicate_groups.empty and target in frame:
+        conflicts = int((frame.loc[duplicated_rows, target]
                          .groupby(duplicate_groups).nunique() > 1).sum())
 
     hours = pd.DatetimeIndex(timestamps.drop_duplicates().sort_values())
@@ -68,16 +67,18 @@ def hourly_profile(frame: pd.DataFrame, timestamps: pd.Series) -> dict:
     }
 
 
-def profile_warnings(profile: dict) -> list[dict]:
+def profile_warnings(profile: dict, problem=None) -> list[dict]:
+    problem = problem or DEFAULT_PROFILE
     warnings = []
     if profile["duplicate_extra_rows"]:
         warnings.append({"code": "duplicate_hours_merged", "message": (
             f"{profile['duplicate_extra_rows']:,} repeated rows in {profile['duplicate_hour_groups']:,} hours "
             "will be merged into one row per hour when the dataset is saved.")})
     if profile["duplicate_hours_with_target_conflict"]:
+        # The code keeps its traffic name for every problem; the website reads the code.
         warnings.append({"code": "duplicate_traffic_conflict", "message": (
-            f"{profile['duplicate_hours_with_target_conflict']:,} repeated hours have different traffic counts; "
-            "their average is kept.")})
+            f"{profile['duplicate_hours_with_target_conflict']:,} repeated hours have different "
+            f"{problem.target_label.lower()} values; their average is kept.")})
     if profile["missing_percent"] > MISSING_WARNING_PERCENT:
         warnings.append({"code": "many_missing_hours", "message": (
             f"{profile['missing_percent']:.1f}% of hours are missing. Models learn only from real hours, "
@@ -89,20 +90,21 @@ def profile_warnings(profile: dict) -> list[dict]:
     return warnings
 
 
-def merge_duplicate_hours(frame: pd.DataFrame, timestamps: pd.Series) -> bytes:
+def merge_duplicate_hours(frame: pd.DataFrame, timestamps: pd.Series, problem=None) -> bytes:
     """One row per hour, merged by the system's own rule, written in the source format.
 
     Repeated hours take the mean of numbers and the most common text value
     (aggregate_duplicate_hours), rounded as the source writes them. Hours that
     appear once keep their values. Only the required columns are kept.
     """
-    parsed = frame[ORIGINAL_COLUMN_ORDER].copy()
+    problem = problem or DEFAULT_PROFILE
+    parsed = frame[problem.required_columns].copy()
     parsed[TIME_COLUMN] = timestamps
     repeated = timestamps.duplicated(keep=False)
     single = parsed[~repeated].set_index(TIME_COLUMN)
-    groups = aggregate_duplicate_hours(parsed[repeated].sort_values(TIME_COLUMN, kind="stable"))
+    groups = aggregate_duplicate_hours(parsed[repeated].sort_values(TIME_COLUMN, kind="stable"), problem)
     groups = groups[single.columns]
-    for column, decimals in ROUNDING_RULES.items():
+    for column, decimals in problem.rounding_rules.items():
         groups[column] = groups[column].round(decimals)
     for column in single.columns:
         whole = groups[column].dropna()

@@ -15,7 +15,6 @@ import pandas as pd
 from backend.app.core.errors import ApplicationError
 from backend.app.db.models import ModelVersion, Region
 from backend.app.services import predictions
-from backend.app.services.datasets import REQUIRED_COLUMNS
 from src.inference import MissingFeatureError
 from src.time_series_inference import InsufficientHistoryError
 
@@ -23,8 +22,8 @@ from src.time_series_inference import InsufficientHistoryError
 MAX_HOURS = 336
 RECENT_HOURS = (24, 168, 336)
 CACHE_SECONDS = 60
-# A "low traffic" hour has fewer than a quarter of the window's mean actual
-# vehicles; its percent error looks large even when the vehicle error is small.
+# A "low traffic" hour has fewer than a quarter of the window's mean actual target
+# (traffic: vehicles); its percent error looks large even when the absolute error is small.
 LOW_TRAFFIC_SHARE = 0.25
 BASELINE_LAG_HOURS = 168  # Naive comparison: the same wall-clock hour one week earlier.
 _reports = OrderedDict()
@@ -86,13 +85,15 @@ def _number(value):
         return None
 
 
-def _predict_points(model_version, training_run, dataset, rows):
+def _predict_points(model_version, training_run, dataset, rows, problem=None):
     """Use serving preprocessing for each supported family, with one model load."""
     if rows.empty:
         return {}
+    problem = problem or predictions.run_problem(training_run, dataset)
+    target = problem.target_column
     family = (training_run.configuration_json or {}).get("model_family")
     # Audit columns must not be model inputs or affect preprocess.dropna().
-    snapshots = rows[REQUIRED_COLUMNS].drop(columns="traffic_volume").to_dict("records")
+    snapshots = rows[problem.required_columns].drop(columns=target).to_dict("records")
     for snapshot in snapshots:
         snapshot["date_time"] = pd.Timestamp(snapshot["date_time"]).isoformat()
 
@@ -111,26 +112,25 @@ def _predict_points(model_version, training_run, dataset, rows):
                               validate="one_to_one").sort_values("date_time")
         first = pd.Timestamp(rows["date_time"].min())
         last = pd.Timestamp(rows["date_time"].max())
-        history = predictions.TrafficHistory.from_dataframe(source[source.date_time < first])
+        history = predictions.TargetHistory.from_dataframe(source[source.date_time < first], problem)
         wanted = set(rows["date_time"])
         results = {}
         for row in source[(source.date_time >= first) & (source.date_time <= last)].to_dict("records"):
             when = pd.Timestamp(row["date_time"])
             if when in wanted:
-                exogenous = {key: row[key] for key in REQUIRED_COLUMNS
-                             if key not in {"date_time", "traffic_volume"}}
+                exogenous = {key: row[key] for key in problem.exogenous_columns}
                 try:
                     value, _features = predictions.predict_next_hour(model, when, exogenous, history)
                     results[when.to_pydatetime()] = float(value)
                 except InsufficientHistoryError:
                     pass  # Keep a gap until enough past hours exist.
-            history.append(when, row["traffic_volume"], row["target_observed"])
+            history.append(when, row[target], row["target_observed"])
         return results
 
     # Same encoding as serving (every category, aligned to the trained columns), so the
     # result does not depend on which hours the selected window contains.
     try:
-        features = pd.concat([predictions.prepare_input(snapshot, model) for snapshot in snapshots],
+        features = pd.concat([predictions.prepare_input(snapshot, model, problem) for snapshot in snapshots],
                              ignore_index=True)
     except MissingFeatureError:
         raise ApplicationError("quality_features_missing", "Some replay rows have incomplete model inputs.", 409) from None
@@ -147,7 +147,7 @@ def _mean(values):
     return math.fsum(values) / len(values) if values else None
 
 
-def _error_share(points, frame, timeline):
+def _error_share(points, frame, timeline, target=None):
     """Add percent views of the same pairs used by MAE/RMSE. Mutates points.
 
     WAPE = total |error| / total actual traffic. Per-hour percent is relative
@@ -164,7 +164,8 @@ def _error_share(points, frame, timeline):
                                 if reference is not None and low_below is not None else None)
 
     # Training rows are allowed here: last week's value is known before the forecast hour.
-    last_week = dict(zip(frame["date_time"], frame["traffic_volume"]))
+    target = target or predictions.problem_profiles.DEFAULT_PROFILE.target_column
+    last_week = dict(zip(frame["date_time"], frame[target]))
     lag = pd.Timedelta(hours=BASELINE_LAG_HOURS)
     model_errors, baseline_errors = [], []
     for when, point in zip(timeline, points):
@@ -198,6 +199,8 @@ def _recent_start(timezone, now, hours):
 def _build_report(region, model, training, dataset, frame, mode, start_at, hours,
                   *, window="replay", now=None):
     now = now if now is not None else datetime.now(UTC)
+    problem = predictions.run_problem(training, dataset)
+    target = problem.target_column
     try:
         timezone = ZoneInfo(region.timezone)
         training_end = _local_time((training.configuration_json or {})["train_end_date"], timezone)
@@ -231,10 +234,10 @@ def _build_report(region, model, training, dataset, frame, mode, start_at, hours
         timeline = pd.date_range(start, periods=hours, freq="h")
         window_end = timeline[-1] + pd.Timedelta(hours=1)
     rows = production[production.date_time.isin(timeline)].copy()
-    if not set(REQUIRED_COLUMNS).issubset(rows.columns):
+    if not set(problem.required_columns).issubset(rows.columns):
         raise ApplicationError("quality_schema_invalid", "Dataset is missing replay input columns.", 409)
     try:
-        predicted = _predict_points(model, training, dataset, rows)
+        predicted = _predict_points(model, training, dataset, rows, problem=problem)
     except predictions.ApplicationError as error:
         if error.code != "prediction_history_insufficient":
             raise
@@ -247,7 +250,7 @@ def _build_report(region, model, training, dataset, frame, mode, start_at, hours
         source = label_source(row) if row is not None else "missing"
         if row is not None:
             counts[source] += 1
-        reference = _number(row.get("traffic_volume")) if row is not None else None
+        reference = _number(row.get(target)) if row is not None else None
         if reference is not None and reference < 0:
             reference = None
         if mode == "observed" and source != "observed":
@@ -258,10 +261,10 @@ def _build_report(region, model, training, dataset, frame, mode, start_at, hours
                        "prediction": value, "absolute_error": error, "label_source": source})
 
     errors = [point["absolute_error"] for point in points if point["absolute_error"] is not None]
-    error_share = _error_share(points, frame, timeline)
+    error_share = _error_share(points, frame, timeline, target)
     warnings =["Predictions are recalculated with the active model and historical dataset inputs."]
     if mode == "reference":
-        warnings.append("MAE/RMSE compare predictions with traffic_volume in the dataset at the same hour.")
+        warnings.append(f"MAE/RMSE compare predictions with {target} in the dataset at the same hour.")
     if mode == "observed" and counts["unknown"]:
         warnings.append("Some rows have no label provenance. They are excluded from observed-label metrics.")
     if window == "recent":
@@ -288,7 +291,9 @@ def _build_report(region, model, training, dataset, frame, mode, start_at, hours
         "model_version": model.version, "model_variant": model.variant,
         "dataset_id": dataset.id, "dataset_filename": dataset.original_filename,
         "timezone": region.timezone, "mode": mode, "window": window,
+        # Stored value kept for every problem: it means "the dataset's own target column".
         "reference_source": "dataset_traffic_volume" if mode == "reference" else "declared_observations",
+        "problem": predictions.problem_display(problem),
         "evaluation_policy": "post_training_one_step_replay_with_dataset_inputs",
         "generated_at": pd.Timestamp(now).isoformat(),
         "server_time": pd.Timestamp(now).isoformat(),
@@ -315,7 +320,7 @@ def get_model_quality(db, region_id, *, mode="reference", start_at=None, hours=1
     if window not in {"recent", "replay"} or mode not in {"reference", "observed"} or not 1 <= hours <= MAX_HOURS:
         raise ApplicationError("quality_request_invalid", "Select a valid mode and between 1 and 336 hours.", 422)
     if window == "recent" and (mode != "reference" or start_at is not None or hours not in RECENT_HOURS):
-        raise ApplicationError("quality_request_invalid", "Recent quality supports 24 hours, 7 days or 14 days with dataset traffic_volume.", 422)
+        raise ApplicationError("quality_request_invalid", "Recent quality supports 24 hours, 7 days or 14 days with the dataset's own values.", 422)
     region = db.get(Region, region_id)
     if region is None or not region.is_active:
         raise ApplicationError("region_not_found", "Region was not found.", 404)
@@ -446,11 +451,12 @@ def compare_with_active(db, model_version_id, *, serving_runtime=None):
     else:
         verdict = "same" if abs(change) <= SAME_WITHIN_PERCENT else "better" if change < 0 else "worse"
     words = {"better": "smaller", "worse": "larger", "same": "about the same"}[verdict]
+    unit = predictions.run_problem(candidate_training, candidate_dataset).unit_short
     message = (f"On {len(pairs)} shared hours, {candidate.version} has a {words} average error "
-               f"than {active.version} ({new_mae:.1f} vs {old_mae:.1f} vehicles).")
+               f"than {active.version} ({new_mae:.1f} vs {old_mae:.1f} {unit}).")
     if verdict == "same":
         message = (f"On {len(pairs)} shared hours, {candidate.version} and {active.version} have about "
-                   f"the same average error ({new_mae:.1f} vs {old_mae:.1f} vehicles).")
+                   f"the same average error ({new_mae:.1f} vs {old_mae:.1f} {unit}).")
     if verdict == "worse":
         message += " The new model is worse on these hours."
     baseline = (reports["candidate"]["metrics"].get("baseline") or {}).get("relative_change_percent")

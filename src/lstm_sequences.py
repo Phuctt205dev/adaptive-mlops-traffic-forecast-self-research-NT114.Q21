@@ -1,4 +1,5 @@
-from src.sequence_serving import SEQUENCE_NUMERIC_COLUMNS,SEQUENCE_CATEGORICAL_COLUMN,prepare_sequence_source,transform_sequence_source
+from src.sequence_serving import SEQUENCE_NUMERIC_COLUMNS,SEQUENCE_CATEGORICAL_COLUMN,prepare_sequence_source,transform_sequence_source,sequence_numeric_columns
+from src.problem_profiles import DEFAULT_PROFILE
 import json
 import os
 from datetime import datetime
@@ -13,11 +14,7 @@ from src.time_series_features import (
     build_causal_target_series,
     merge_hourly_with_audit,
 )
-from src.time_series_preprocess import (
-    NUMERIC_FEATURE_COLUMNS,
-    TARGET_COLUMN,
-    TIME_COLUMN,
-)
+from src.time_series_preprocess import TIME_COLUMN
 
 
 DEFAULT_SEQUENCE_LENGTH = 168
@@ -76,7 +73,7 @@ def split_target_indices(
     }
 
 
-def fit_sequence_preprocessors(source_df, train_target_indices):
+def fit_sequence_preprocessors(source_df, train_target_indices, profile=None):
     """
     Fit scaler và encoder chỉ bằng phần thời gian thuộc train.
 
@@ -90,6 +87,9 @@ def fit_sequence_preprocessors(source_df, train_target_indices):
     if train_target_indices.size == 0:
         raise ValueError("Không có target train để fit preprocessing.")
 
+    profile = DEFAULT_PROFILE if profile is None else profile
+    numeric_columns = sequence_numeric_columns(profile)
+    categorical = profile.encoded_categorical
     last_train_history_index = int(train_target_indices[-1] - 1)
     train_history = source_df.iloc[
         : last_train_history_index + 1
@@ -98,7 +98,7 @@ def fit_sequence_preprocessors(source_df, train_target_indices):
     feature_scaler = StandardScaler()
     feature_scaler.fit(
         train_history[
-            SEQUENCE_NUMERIC_COLUMNS
+            numeric_columns
         ].to_numpy(dtype=float)
     )
 
@@ -108,28 +108,29 @@ def fit_sequence_preprocessors(source_df, train_target_indices):
         dtype=np.float32,
     )
     weather_encoder.fit(
-        train_history[[SEQUENCE_CATEGORICAL_COLUMN]]
+        train_history[[categorical]]
     )
 
     target_scaler = StandardScaler()
     train_targets = source_df.iloc[train_target_indices][
-        [TARGET_COLUMN]
+        [profile.target_column]
     ].to_numpy(dtype=float)
     target_scaler.fit(train_targets)
 
     weather_feature_names = list(
         weather_encoder.get_feature_names_out(
-            [SEQUENCE_CATEGORICAL_COLUMN]
+            [categorical]
         )
     )
     return {
         "feature_scaler": feature_scaler,
         "weather_encoder": weather_encoder,
         "target_scaler": target_scaler,
-        "numeric_feature_names": list(SEQUENCE_NUMERIC_COLUMNS),
+        "numeric_feature_names": list(numeric_columns),
         "weather_feature_names": weather_feature_names,
+        "categorical_column": categorical,
         "sequence_feature_names": (
-            list(SEQUENCE_NUMERIC_COLUMNS)
+            list(numeric_columns)
             + weather_feature_names
         ),
         "last_train_history_time": source_df.iloc[
@@ -146,6 +147,7 @@ def build_sequences(
     target_indices,
     target_scaler,
     sequence_length=DEFAULT_SEQUENCE_LENGTH,
+    profile=None,
 ):
     """
     Đóng gói dữ liệu thành tensor 3 chiều cho LSTM.
@@ -166,8 +168,9 @@ def build_sequences(
             start_index:target_index
         ]
 
+    target_column = (DEFAULT_PROFILE if profile is None else profile).target_column
     raw_targets = source_df.iloc[target_indices][
-        [TARGET_COLUMN]
+        [target_column]
     ].to_numpy(dtype=np.float32)
     scaled_targets = target_scaler.transform(
         raw_targets
@@ -184,9 +187,10 @@ def create_lstm_sequence_datasets(
     sequence_length=DEFAULT_SEQUENCE_LENGTH,
     train_ratio=DEFAULT_TRAIN_RATIO,
     validation_ratio=DEFAULT_VALIDATION_RATIO,
+    profile=None,
 ):
     """Tạo train/validation/test tensor và preprocessing artifact."""
-    source = prepare_sequence_source(hourly_df, audit_df)
+    source = prepare_sequence_source(hourly_df, audit_df, profile)
     eligible_indices = get_eligible_target_indices(
         source,
         sequence_length=sequence_length,
@@ -199,6 +203,7 @@ def create_lstm_sequence_datasets(
     preprocessors = fit_sequence_preprocessors(
         source,
         split_indices["train"],
+        profile,
     )
     transformed_timeline = transform_sequence_source(
         source,
@@ -213,6 +218,7 @@ def create_lstm_sequence_datasets(
             indices,
             preprocessors["target_scaler"],
             sequence_length=sequence_length,
+            profile=profile,
         )
         datasets[split_name] = {
             "X": X,
@@ -284,7 +290,8 @@ def build_sequence_report(
             "Sequence của target t dùng các giờ [t-168, ..., t-1]"
         ),
         "traffic_policy": (
-            "traffic_history_value chỉ dùng target thật hoặc fallback quá khứ"
+            next(name for name in preprocessors["numeric_feature_names"] if name.endswith("_history_value"))
+            + " chỉ dùng target thật hoặc fallback quá khứ"
         ),
     }
 

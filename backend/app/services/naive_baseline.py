@@ -8,6 +8,7 @@ import math
 import pandas as pd
 
 from backend.app.services import predictions
+from src.problem_profiles import DEFAULT_PROFILE, TIME_COLUMN
 
 logger = logging.getLogger(__name__)
 
@@ -23,14 +24,14 @@ def _wall_time(value):
     return stamp.tz_localize(None) if stamp.tzinfo is not None else stamp
 
 
-def last_week_on_test(frame, split_policy, model_test_mae):
+def last_week_on_test(frame, split_policy, model_test_mae, target_column=DEFAULT_PROFILE.target_column):
     """MAE of "same hour last week" on the test hours; None when it cannot be scored."""
     try:
         start = _wall_time(split_policy["final_test_start"])
         end = _wall_time(split_policy["final_test_end"])
         model_mae = float(model_test_mae)
-        times = pd.to_datetime(frame["date_time"], errors="coerce")
-        values = pd.to_numeric(frame["traffic_volume"], errors="coerce")
+        times = pd.to_datetime(frame[TIME_COLUMN], errors="coerce")
+        values = pd.to_numeric(frame[target_column], errors="coerce")
     except (KeyError, TypeError, ValueError):
         return None
     if not math.isfinite(model_mae):
@@ -62,7 +63,8 @@ def for_registration(dataset, model_info):
         return None
     try:
         return last_week_on_test(predictions._download_dataset_frame(dataset),
-                                 model_info.get("split_policy") or {}, model_info.get("test_MAE"))
+                                 model_info.get("split_policy") or {}, model_info.get("test_MAE"),
+                                 predictions.dataset_problem(dataset).target_column)
     except Exception as error:  # Never block a finished training run on this note.
         logger.warning("Naive baseline skipped: %s", type(error).__name__)
         return None

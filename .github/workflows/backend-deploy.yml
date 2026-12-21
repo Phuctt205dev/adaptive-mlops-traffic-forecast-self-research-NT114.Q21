@@ -173,6 +173,8 @@ jobs:
           DELIVERY_OUTCOME: ${{ steps.delivery.conclusion || 'failure' }}
           CLAIM_BEGAN: ${{ steps.claim.outputs.began }}
           CLAIM_OUTCOME: ${{ steps.claim.conclusion }}
+          # Path only: the step reads the non-secret expiry record beside it, never the kubeconfig.
+          RKE2_KUBECONFIG: ${{ vars.RKE2_KUBECONFIG }}
         run: python -B scripts/cicd/diagnostics.py --outcome $env:DELIVERY_OUTCOME
       - name: Preserve sanitized deployment receipt
         if: always()

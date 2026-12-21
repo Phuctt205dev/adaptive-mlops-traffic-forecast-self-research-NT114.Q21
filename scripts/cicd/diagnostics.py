@@ -143,6 +143,35 @@ def report(directory, commit, run_id, attempt, outcome):
     return '\n'.join(lines) + '\n'
 
 
+# The delivery token lives 30 days (setup.ps1 -Action CreateAccess, --duration=720h). Two weeks of
+# notice on every run lets whichever dev releases ask the user to renew it before releases fail.
+ACCESS_WARNING_DAYS = 14
+
+
+def access_warning(kubeconfig, *, now=None):
+    """Warning text when the delivery token is near expiry, else ''.
+
+    Reads only kubeconfig.expiry.json, the non-secret record setup.ps1 writes next to the
+    kubeconfig; never the kubeconfig itself. A missing or unreadable record yields no warning.
+    """
+    if not kubeconfig:
+        return ''
+    try:
+        record = json.loads(Path(kubeconfig).with_name('kubeconfig.expiry.json').read_text(encoding='utf-8-sig'))
+        expires = float(record['expires_unix'])
+    except (OSError, ValueError, KeyError, TypeError):
+        return ''
+    days = int((expires - (time.time() if now is None else now)) // 86400)
+    if days >= ACCESS_WARNING_DAYS:
+        return ''
+    when = re.sub(r'[^0-9A-Za-z :+-]', '', str(record.get('expires_at', '')))[:40]
+    if days < 0:
+        return (f'CD access expired ({when}). Releases fail until the user renews it '
+                '(scripts/cicd/setup.ps1 -Action CreateAccess).')
+    return (f'CD access expires in {days} day(s) ({when}). Ask the user to renew it before then '
+            '(scripts/cicd/setup.ps1 -Action CreateAccess).')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--directory', default='results/cicd')
@@ -153,6 +182,10 @@ def main():
         outcome = 'failure'
     text = report(args.directory, os.environ['EXPECTED_COMMIT'], os.environ['GITHUB_RUN_ID'],
                   os.environ['GITHUB_RUN_ATTEMPT'], outcome)
+    warning = access_warning(os.environ.get('RKE2_KUBECONFIG'))
+    if warning:
+        print(f'::warning title=CD access expires soon::{warning}')
+        text += f'\n> **Warning:** {warning}\n'
     print(text)
     if os.environ.get('GITHUB_STEP_SUMMARY'):
         with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a', encoding='utf-8') as stream:

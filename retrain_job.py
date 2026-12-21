@@ -1,3 +1,8 @@
+"""Docker Compose drift worker (docker-compose.yml `python -u retrain_job.py`), traffic only.
+
+Production on RKE2 retrains through the API and Kaggle, which read the problem profile
+(src/problem_profiles.py); this older worker keeps the traffic column names on purpose.
+"""
 import json
 import os
 import shutil

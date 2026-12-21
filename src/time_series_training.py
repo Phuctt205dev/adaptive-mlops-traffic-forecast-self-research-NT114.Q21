@@ -13,33 +13,45 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 from src.models import build_autoregressive_model
-from src.time_series_preprocess import TARGET_COLUMN, TIME_COLUMN
+from src.problem_profiles import DEFAULT_PROFILE, HOLIDAY_COLUMN
+from src.time_series_preprocess import TIME_COLUMN
 
 
 DEFAULT_TRAIN_RATIO = 0.70
 DEFAULT_VALIDATION_RATIO = 0.15
 DEFAULT_RANDOM_STATE = 42
 
-CATEGORICAL_COLUMNS = [
-    "is_holiday",
-    "weather_type",
-    "weather_description",
-]
-
-BASELINE_COLUMNS = {
-    "NaiveLag1Hour": "traffic_volume_lag_1h",
-    "NaiveLag24Hours": "traffic_volume_lag_24h",
-    "NaiveLag168Hours": "traffic_volume_lag_168h",
-}
+def _resolve(problem):
+    return DEFAULT_PROFILE if problem is None else problem
 
 
-def validate_feature_data(dataframe):
+def categorical_columns(problem=None):
+    """Text inputs of the lag trees: the holiday name and every text input of the profile."""
+    return [HOLIDAY_COLUMN, *_resolve(problem).categorical_features]
+
+
+def baseline_columns(problem=None):
+    problem = _resolve(problem)
+    return {
+        "NaiveLag1Hour": problem.lag_column(1),
+        "NaiveLag24Hours": problem.lag_column(24),
+        "NaiveLag168Hours": problem.lag_column(168),
+    }
+
+
+# The traffic profile's values, kept for callers written before profiles.
+CATEGORICAL_COLUMNS = categorical_columns()
+
+BASELINE_COLUMNS = baseline_columns()
+
+
+def validate_feature_data(dataframe, problem=None):
     """Kiểm tra các cột tối thiểu của bảng feature time series."""
     required_columns = {
         TIME_COLUMN,
-        TARGET_COLUMN,
-        *CATEGORICAL_COLUMNS,
-        *BASELINE_COLUMNS.values(),
+        _resolve(problem).target_column,
+        *categorical_columns(problem),
+        *baseline_columns(problem).values(),
     }
     missing_columns = sorted(required_columns - set(dataframe.columns))
     if missing_columns:
@@ -51,9 +63,10 @@ def validate_feature_data(dataframe):
         raise ValueError("Dữ liệu feature đang rỗng.")
 
 
-def prepare_feature_data(dataframe):
+def prepare_feature_data(dataframe, problem=None):
     """Parse thời gian, sắp xếp và loại lỗi dữ liệu nghiêm trọng."""
-    validate_feature_data(dataframe)
+    target_column = _resolve(problem).target_column
+    validate_feature_data(dataframe, problem)
     result = dataframe.copy()
     result[TIME_COLUMN] = pd.to_datetime(
         result[TIME_COLUMN],
@@ -64,8 +77,8 @@ def prepare_feature_data(dataframe):
 
     if result[TIME_COLUMN].duplicated().any():
         raise ValueError("Dữ liệu feature có date_time bị trùng.")
-    if result[TARGET_COLUMN].isna().any():
-        raise ValueError("Target traffic_volume có giá trị thiếu.")
+    if result[target_column].isna().any():
+        raise ValueError(f"Target {target_column} có giá trị thiếu.")
     return result
 
 
@@ -105,27 +118,28 @@ def split_time_series_data(
     return train_df, validation_df, test_df
 
 
-def split_features_and_target(dataframe):
+def split_features_and_target(dataframe, problem=None):
     """Tách timestamp, feature X và target y."""
+    target_column = _resolve(problem).target_column
     timestamps = dataframe[TIME_COLUMN].copy()
-    target = dataframe[TARGET_COLUMN].astype(float).copy()
+    target = dataframe[target_column].astype(float).copy()
     features = dataframe.drop(
-        columns=[TIME_COLUMN, TARGET_COLUMN]
+        columns=[TIME_COLUMN, target_column]
     ).copy()
     return features, target, timestamps
 
 
-def build_preprocessor(feature_columns):
+def build_preprocessor(feature_columns, problem=None):
     """Tạo encoder/scaler; chúng chỉ được fit khi pipeline.fit(train)."""
-    categorical_columns = [
+    text_columns = [
         column
-        for column in CATEGORICAL_COLUMNS
+        for column in categorical_columns(problem)
         if column in feature_columns
     ]
     numeric_columns = [
         column
         for column in feature_columns
-        if column not in categorical_columns
+        if column not in text_columns
     ]
 
     categorical_pipeline = Pipeline(
@@ -157,7 +171,7 @@ def build_preprocessor(feature_columns):
             (
                 "categorical",
                 categorical_pipeline,
-                categorical_columns,
+                text_columns,
             ),
             ("numeric", numeric_pipeline, numeric_columns),
         ],
@@ -171,11 +185,12 @@ def build_training_pipeline(
     model_name,
     feature_columns,
     random_state=DEFAULT_RANDOM_STATE,
+    problem=None,
 ):
     """Đóng gói preprocessing và model autoregressive trong một artifact."""
     return Pipeline(
         steps=[
-            ("preprocessor", build_preprocessor(feature_columns)),
+            ("preprocessor", build_preprocessor(feature_columns, problem)),
             (
                 "model",
                 build_autoregressive_model(
@@ -189,12 +204,12 @@ def build_training_pipeline(
 
 
 
-def evaluate_baselines(dataframe):
+def evaluate_baselines(dataframe, problem=None):
     """Đo các quy tắc lag đơn giản để kiểm tra model có thực sự tốt hơn."""
     return {
         baseline_name: calculate_regression_metrics(
-            dataframe[TARGET_COLUMN],
+            dataframe[_resolve(problem).target_column],
             dataframe[column],
         )
-        for baseline_name, column in BASELINE_COLUMNS.items()
+        for baseline_name, column in baseline_columns(problem).items()
     }

@@ -227,7 +227,10 @@ class TrainingExecutionTests(unittest.TestCase):
         first = self.claim()
         self.assertEqual(self.claim(), first)
         self.assertEqual(service.execution(self.db, self.run.id).backend, "kaggle")
-        self.assertEqual(self.db.get(TrainingRun, self.run.id).configuration_json, self.config)
+        # Only the problem profile is added when the run is queued (21/12/2026).
+        stored = dict(self.db.get(TrainingRun, self.run.id).configuration_json)
+        self.assertEqual(stored.pop("problem_profile")["key"], "traffic")
+        self.assertEqual(stored, self.config)
         with self.assertRaises(ApplicationError):
             service.claim_branch(self.db, self.run.id, "tree", "restarted-worker")
 

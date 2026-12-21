@@ -1,12 +1,9 @@
 """Transform saved neural preprocessors; never fit or write artifacts."""
 import numpy as np
-from src.time_series_preprocess import NUMERIC_FEATURE_COLUMNS
+from src.problem_profiles import DEFAULT_PROFILE
 from src.time_series_features import add_calendar_features,build_causal_target_series,merge_hourly_with_audit
 
-SEQUENCE_NUMERIC_COLUMNS = [
-    *NUMERIC_FEATURE_COLUMNS,
-    "traffic_history_value",
-    "traffic_history_observed",
+_CALENDAR_SEQUENCE_COLUMNS = [
     "is_holiday_binary",
     "is_weekend",
     "hour_sin",
@@ -17,23 +14,45 @@ SEQUENCE_NUMERIC_COLUMNS = [
     "month_cos",
 ]
 
-SEQUENCE_CATEGORICAL_COLUMN = "weather_type"
+
+def _resolve(profile):
+    return DEFAULT_PROFILE if profile is None else profile
 
 
-def prepare_sequence_source(hourly_df, audit_df):
+def sequence_numeric_columns(profile=None):
+    """Numeric inputs of every hour in an LSTM/GRU window, in the order the scaler learns them."""
+    profile = _resolve(profile)
+    return [
+        *profile.numeric_feature_columns,
+        profile.history_value_column,
+        profile.history_observed_column,
+        *_CALENDAR_SEQUENCE_COLUMNS,
+    ]
+
+
+# The traffic profile's values, kept for callers written before profiles.
+SEQUENCE_NUMERIC_COLUMNS = sequence_numeric_columns()
+
+SEQUENCE_CATEGORICAL_COLUMN = DEFAULT_PROFILE.encoded_categorical
+
+
+def prepare_sequence_source(hourly_df, audit_df, profile=None):
     """Tạo bảng liên tục, causal và chỉ gồm feature biết được theo thời gian."""
-    merged = merge_hourly_with_audit(hourly_df, audit_df)
+    profile = _resolve(profile)
+    merged = merge_hourly_with_audit(hourly_df, audit_df, profile)
     source = add_calendar_features(merged)
 
-    # Không dùng traffic_volume suy luận offline làm lịch sử cho LSTM.
-    source["traffic_history_value"] = build_causal_target_series(
-        source
+    # Không dùng target suy luận offline làm lịch sử cho LSTM.
+    source[profile.history_value_column] = build_causal_target_series(
+        source,
+        profile,
     )
-    source["traffic_history_observed"] = (
+    source[profile.history_observed_column] = (
         source["target_observed"].astype(int)
     )
-    source[SEQUENCE_CATEGORICAL_COLUMN] = (
-        source[SEQUENCE_CATEGORICAL_COLUMN]
+    categorical = profile.encoded_categorical
+    source[categorical] = (
+        source[categorical]
         .fillna("Unknown")
         .astype(str)
     )
@@ -41,14 +60,21 @@ def prepare_sequence_source(hourly_df, audit_df):
 
 
 def transform_sequence_source(source_df, preprocessors):
-    """Áp dụng đúng scaler/encoder đã học từ train cho toàn bộ timeline."""
+    """Áp dụng đúng scaler/encoder đã học từ train cho toàn bộ timeline.
+
+    The column names come from the saved preprocessors; preprocessors saved before
+    problem profiles lack them and are traffic.
+    """
+    numeric_columns = preprocessors.get("numeric_feature_names") or SEQUENCE_NUMERIC_COLUMNS
+    categorical = preprocessors.get("categorical_column") or SEQUENCE_CATEGORICAL_COLUMN
     numeric_values = preprocessors["feature_scaler"].transform(
         source_df[
-            SEQUENCE_NUMERIC_COLUMNS
+            numeric_columns
         ].to_numpy(dtype=float)
     ).astype(np.float32)
+    # "weather_encoder" is the saved key of the encoder of profile.encoded_categorical.
     weather_values = preprocessors["weather_encoder"].transform(
-        source_df[[SEQUENCE_CATEGORICAL_COLUMN]]
+        source_df[[categorical]]
     ).astype(np.float32)
     values = np.concatenate(
         [numeric_values, weather_values],

@@ -10,6 +10,7 @@ from sklearn.preprocessing import StandardScaler
 
 from src.pipeline import DEFAULT_MLFLOW_TRACKING_URI, evaluate, save_model_info
 from src.preprocess import load_observed_target_data, preprocess, split_data
+from src.problem_profiles import DEFAULT_PROFILE, TIME_COLUMN
 
 try:
     import mlflow
@@ -128,10 +129,10 @@ def run_recurrent_benchmark(
     val_end_index = len(train_part) + len(val_part)
 
     feature_columns = [
-        column for column in df.columns if column not in {"traffic_volume", "date_time"}
+        column for column in df.columns if column not in {DEFAULT_PROFILE.target_column, TIME_COLUMN}
     ]
     feature_frame = df[feature_columns].astype(float)
-    target_values = df["traffic_volume"].astype(float).to_numpy().reshape(-1, 1)
+    target_values = df[DEFAULT_PROFILE.target_column].astype(float).to_numpy().reshape(-1, 1)
 
     feature_scaler = StandardScaler()
     target_scaler = StandardScaler()

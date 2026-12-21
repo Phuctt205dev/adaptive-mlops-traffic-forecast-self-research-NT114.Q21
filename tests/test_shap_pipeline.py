@@ -21,7 +21,7 @@ from tests.test_time_series_training import make_feature_data
 
 class ShapPipelineTests(unittest.TestCase):
     def test_cv_report_transports_shap_and_excludes_final_test_samples(self):
-        def tiny_pipeline(model_name, feature_columns, random_state):
+        def tiny_pipeline(model_name, feature_columns, random_state, problem=None):
             return Pipeline([("preprocessor", build_preprocessor(feature_columns)),
                              ("model", RandomForestRegressor(n_estimators=3, random_state=random_state))])
         with tempfile.TemporaryDirectory() as directory:

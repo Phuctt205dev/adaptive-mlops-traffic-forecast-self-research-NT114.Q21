@@ -12,25 +12,26 @@ from types import SimpleNamespace
 from backend.app.core.errors import ApplicationError
 from backend.app.db.models import Dataset, ModelVersion, Region, TrainingRun
 from backend.app.services import storage
+from src import problem_profiles
 from src.model_variants import RECURRENT_VARIANTS, TREE_LAG_VARIANTS
 
 
 MODEL_ROOT = Path("models").resolve()
 MAX_REPORT_BYTES = 512 * 1024
 MODEL_NAMES = ("RandomForest", "XGBoost", "LightGBM", "LSTM", "GRU")
-LABELS = {
+# Calendar inputs every problem shares; a problem's own inputs are labelled by its profile.
+CALENDAR_LABELS = {
     "hour": "Time of day", "hour_sin": "Time of day", "hour_cos": "Time of day",
     "day": "Day of week", "is_weekend": "Day of week", "dayofweek": "Day of week",
-    "month": "Month", "is_holiday": "Holiday", "temperature": "Temperature",
-    "humidity": "Humidity", "air_pollution_index": "Air pollution",
-    "wind_speed": "Wind speed", "wind_direction": "Wind direction",
-    "visibility_in_miles": "Visibility", "dew_point": "Dew point",
-    "rain_p_h": "Rainfall", "snow_p_h": "Snowfall", "clouds_all": "Cloud cover",
+    "month": "Month", "is_holiday": "Holiday",
     "day_of_week_sin": "Day of week", "day_of_week_cos": "Day of week",
     "month_sin": "Month", "month_cos": "Month", "is_holiday_binary": "Holiday",
-    "traffic_history_value": "Past traffic volume",
-    "traffic_history_observed": "Past traffic availability",
 }
+# The traffic labels as one table, kept for callers written before problem profiles.
+LABELS = {**CALENDAR_LABELS, **{name: problem_profiles.TRAFFIC.label(name)
+                                for name in (*problem_profiles.TRAFFIC.numeric_feature_columns,
+                                             problem_profiles.TRAFFIC.history_value_column,
+                                             problem_profiles.TRAFFIC.history_observed_column)}}
 
 
 def tree_name(value):
@@ -64,7 +65,18 @@ def report_bytes(reference):
         return body.read(MAX_REPORT_BYTES + 1)
 
 
-def grouped_features(importance):
+def _label(name, problem):
+    for column in problem.categorical_features:
+        if name.startswith(column + "_"):
+            return problem.label(column) or column.replace("_", " ").capitalize()
+    if name.startswith(problem_profiles.HOLIDAY_COLUMN + "_"):
+        return "Holiday"
+    own = problem.label(name) if name not in problem.categorical_features else None
+    return CALENDAR_LABELS.get(name) or own or name.replace("_", " ").capitalize()
+
+
+def grouped_features(importance, problem=None):
+    problem = problem or problem_profiles.DEFAULT_PROFILE
     if not isinstance(importance, list) or not 1 <= len(importance) <= 1000:
         raise ValueError("Invalid SHAP importance rows")
     groups, seen = {}, set()
@@ -74,14 +86,7 @@ def grouped_features(importance):
         if not isinstance(name, str) or not name or len(name) > 200 or name in seen or not math.isfinite(score) or score < 0:
             raise ValueError("Invalid SHAP feature or score")
         seen.add(name)
-        if name.startswith("weather_type_"):
-            label = "Weather conditions"
-        elif name.startswith("weather_description_"):
-            label = "Weather description"
-        elif name.startswith("is_holiday_"):
-            label = "Holiday"
-        else:
-            label = LABELS.get(name, name.replace("_", " ").capitalize())
+        label = _label(name, problem)
         group = groups.setdefault(label, {"label": label, "mean_abs_shap": 0.0, "features": []})
         group["mean_abs_shap"] += score
         group["features"].append(name)
@@ -126,6 +131,10 @@ def model_feature_importance(region, model, run, dataset, expected_run_id=None):
     configuration = run.configuration_json or {}
     if not isinstance(configuration, dict):
         raise ApplicationError("shap_report_invalid", "The saved report does not match this model.", 409)
+    try:
+        problem = problem_profiles.resolve(configuration, problem_profiles.contract_of(dataset))
+    except (TypeError, ValueError) as exc:
+        raise ApplicationError("shap_report_invalid", "The saved report does not match this model.", 409) from exc
     metadata = configuration.get("shap_report")
     if metadata is None:
         metadata = {}
@@ -164,9 +173,9 @@ def model_feature_importance(region, model, run, dataset, expected_run_id=None):
                     or report.get("aggregation") != "mean_samples_sum_timesteps_abs_shap"
                     or type(length) is not int or not 1 <= length <= 10000
                     or (run.configuration_json or {}).get("recurrent_sequence_length", length) != length
-                    or report.get("output_units") != "traffic_volume"):
+                    or report.get("output_units") != problem.target_column):
                 raise ValueError("Neural report does not match the sequence/preprocessor")
-        features = grouped_features(report["importance"])
+        features = grouped_features(report["importance"], problem)
         return {**result, "status": "ready", "message": None, "features": features,
                 "sample_count": report["sample_count"], "generated_at": report["created_at"],
                 "transformed_feature_count": len(report["importance"]),
@@ -315,11 +324,13 @@ def active_model_feature_usage(db, region):
     return result
 
 
-def raw_feature_is_used(name, inputs):
+def raw_feature_is_used(name, inputs, problem=None):
+    """Whether a raw dataset column feeds the model; text columns count through their one-hot inputs.
+    Without a profile, the text columns of every registered problem are recognised."""
     if inputs is None:
         return None
-    if name == "is_holiday":
-        return any(value == "is_holiday" or value.startswith("is_holiday_") for value in inputs)
-    if name in {"weather_type", "weather_description"}:
+    profiles = [problem] if problem is not None else problem_profiles.registered()
+    one_hot = {problem_profiles.HOLIDAY_COLUMN}.union(*(profile.categorical_features for profile in profiles))
+    if name in one_hot:
         return any(value == name or value.startswith(name + "_") for value in inputs)
     return name in inputs

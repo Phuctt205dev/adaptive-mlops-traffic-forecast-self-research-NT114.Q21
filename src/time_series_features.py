@@ -5,11 +5,12 @@ from datetime import datetime
 import numpy as np
 import pandas as pd
 
-from src.time_series_preprocess import (
-    ORIGINAL_COLUMN_ORDER,
-    TARGET_COLUMN,
-    TIME_COLUMN,
-)
+from src.problem_profiles import DEFAULT_PROFILE, HOLIDAY_COLUMN
+from src.time_series_preprocess import TIME_COLUMN
+
+
+def _resolve(profile):
+    return DEFAULT_PROFILE if profile is None else profile
 
 
 DEFAULT_LAG_HOURS = (1, 2, 3, 6, 12, 24, 48, 168)
@@ -21,14 +22,14 @@ REQUIRED_AUDIT_COLUMNS = [
 ]
 
 
-def build_causal_target_series(dataframe):
+def build_causal_target_series(dataframe, profile=None):
     """
-    Tạo chuỗi traffic chỉ dùng thông tin đã xuất hiện trong quá khứ.
+    Tạo chuỗi target (traffic: số xe) chỉ dùng thông tin đã xuất hiện trong quá khứ.
 
     Target suy luận offline của Giai đoạn 1 có thể tham khảo dữ liệu phía sau,
     vì vậy không được đưa thẳng vào lag hoặc sequence dùng để train model.
     """
-    observed_target = dataframe[TARGET_COLUMN].where(
+    observed_target = dataframe[_resolve(profile).target_column].where(
         dataframe["target_observed"]
     )
     causal_target = observed_target.copy()
@@ -97,11 +98,11 @@ def _validate_hourly_frequency(hourly_df):
         )
 
 
-def merge_hourly_with_audit(hourly_df, audit_df):
+def merge_hourly_with_audit(hourly_df, audit_df, profile=None):
     """Ghép dữ liệu chính với thông tin target thật bằng date_time."""
     _validate_columns(
         hourly_df,
-        ORIGINAL_COLUMN_ORDER,
+        _resolve(profile).required_columns,
         "CSV hourly",
     )
     _validate_columns(
@@ -146,7 +147,7 @@ def add_calendar_features(dataframe):
     result["day_of_year"] = date_time.dt.dayofyear
     result["is_weekend"] = result["day_of_week"].isin([5, 6]).astype(int)
     result["is_holiday_binary"] = (
-        result["is_holiday"].notna().astype(int)
+        result[HOLIDAY_COLUMN].notna().astype(int)
     )
 
     # Sin/cos đặt các điểm cuối chu kỳ gần nhau, ví dụ 23 giờ gần 0 giờ.
@@ -171,6 +172,7 @@ def add_target_history_features(
     dataframe,
     lag_hours=DEFAULT_LAG_HOURS,
     rolling_windows=DEFAULT_ROLLING_WINDOWS,
+    profile=None,
 ):
     """
     Tạo lag và rolling chỉ từ quá khứ.
@@ -183,13 +185,14 @@ def add_target_history_features(
     # Không dùng target suy luận của Giai đoạn 1 vì cách suy luận offline có thể
     # tham khảo dữ liệu ở phía sau. Chuỗi dưới đây chỉ lấy thông tin đã xuất
     # hiện trong quá khứ tại thời điểm dự báo.
-    causal_target = build_causal_target_series(result)
+    profile = _resolve(profile)
+    causal_target = build_causal_target_series(result, profile)
 
     past_target = causal_target.shift(1)
     past_observed = result["target_observed"].shift(1)
 
     for hours in lag_hours:
-        result[f"traffic_volume_lag_{hours}h"] = (
+        result[profile.lag_column(hours)] = (
             causal_target.shift(hours)
         )
         result[f"lag_{hours}h_target_observed"] = (
@@ -204,7 +207,7 @@ def add_target_history_features(
             window=window,
             min_periods=window,
         )
-        prefix = f"traffic_volume_rolling_{window}h"
+        prefix = profile.rolling_prefix(window)
         result[f"{prefix}_mean"] = rolling_target.mean()
         result[f"{prefix}_median"] = rolling_target.median()
         result[f"{prefix}_std"] = rolling_target.std(ddof=0)
@@ -224,8 +227,10 @@ def build_feature_report(
     feature_df,
     lag_hours,
     rolling_windows,
+    profile=None,
 ):
     """Tóm tắt số dòng bị loại và các feature đã tạo."""
+    target_column = _resolve(profile).target_column
     return {
         "created_at": datetime.now().isoformat(),
         "source_rows": int(len(merged_df)),
@@ -245,9 +250,9 @@ def build_feature_report(
         "feature_columns": [
             column
             for column in feature_df.columns
-            if column not in [TIME_COLUMN, TARGET_COLUMN]
+            if column not in [TIME_COLUMN, target_column]
         ],
-        "target_column": TARGET_COLUMN,
+        "target_column": target_column,
         "label_policy": "Chỉ giữ target_observed=True",
         "leakage_policy": (
             "Lag/rolling chỉ dùng target quan sát hoặc giá trị điền từ quá khứ"
@@ -264,8 +269,11 @@ def create_time_series_features(
     audit_df,
     lag_hours=DEFAULT_LAG_HOURS,
     rolling_windows=DEFAULT_ROLLING_WINDOWS,
+    profile=None,
 ):
     """Tạo bảng feature có thể dùng cho mô hình tree-based time series."""
+    profile = _resolve(profile)
+    target_column = profile.target_column
     lag_hours = tuple(sorted(set(int(value) for value in lag_hours)))
     rolling_windows = tuple(
         sorted(set(int(value) for value in rolling_windows))
@@ -275,20 +283,20 @@ def create_time_series_features(
     if min((*lag_hours, *rolling_windows)) <= 0:
         raise ValueError("Lag và rolling window phải lớn hơn 0.")
 
-    merged = merge_hourly_with_audit(hourly_df, audit_df)
+    merged = merge_hourly_with_audit(hourly_df, audit_df, profile)
     featured = add_calendar_features(merged)
     featured = add_target_history_features(
         featured,
         lag_hours=lag_hours,
         rolling_windows=rolling_windows,
+        profile=profile,
     )
 
+    history_prefixes = (f"{target_column}_lag_", f"{target_column}_rolling_", "history_observed_ratio_")
     history_columns = [
         column
         for column in featured.columns
-        if column.startswith("traffic_volume_lag_")
-        or column.startswith("traffic_volume_rolling_")
-        or column.startswith("history_observed_ratio_")
+        if column.startswith(history_prefixes)
     ]
 
     # Nhãn suy luận không được dùng để train. Các dòng đầu thiếu lịch sử đầy
@@ -313,10 +321,10 @@ def create_time_series_features(
     feature_columns = [
         column
         for column in feature_df.columns
-        if column not in [TIME_COLUMN, TARGET_COLUMN]
+        if column not in [TIME_COLUMN, target_column]
     ]
     feature_df = feature_df[
-        [TIME_COLUMN] + feature_columns + [TARGET_COLUMN]
+        [TIME_COLUMN] + feature_columns + [target_column]
     ].reset_index(drop=True)
 
     report = build_feature_report(
@@ -324,6 +332,7 @@ def create_time_series_features(
         feature_df,
         lag_hours,
         rolling_windows,
+        profile=profile,
     )
     return feature_df, report
 

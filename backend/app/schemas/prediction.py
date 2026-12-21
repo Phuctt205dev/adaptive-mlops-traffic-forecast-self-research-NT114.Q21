@@ -6,9 +6,21 @@ from pydantic import BaseModel, ConfigDict, Field
 from backend.app.db.models import ForecastMode
 
 
+class ProblemDisplay(BaseModel):
+    """How the website labels a region's numbers (problem profile, added 21/12/2026)."""
+    key: str
+    title: str
+    target_column: str
+    target_label: str
+    unit: str
+    unit_short: str
+
+
 class PredictionCreate(BaseModel):
     forecast_for: datetime
     forecast_mode: ForecastMode = ForecastMode.FUTURE_TIME
+    # Kept so older clients (and scripts/ops/smoke_test.py) are still accepted. Forecasts
+    # never read these values: every input comes from the active model's dataset row.
     air_pollution_index: float | None = Field(default=None, ge=0)
     humidity: float | None = Field(default=None, ge=0, le=100)
     wind_speed: float | None = Field(default=None, ge=0)
@@ -56,6 +68,7 @@ class PredictionWindowResponse(BaseModel):
     production_start_at: datetime
     production_end_at: datetime
     available_points: int
+    problem: ProblemDisplay | None = None
 
 
 class ForecastPoint(BaseModel):
@@ -79,3 +92,4 @@ class ForecastDashboardResponse(BaseModel):
     generated_at: datetime
     hourly_24h: list[ForecastPoint]
     daily_7d: list[DailyForecast]
+    problem: ProblemDisplay | None = None

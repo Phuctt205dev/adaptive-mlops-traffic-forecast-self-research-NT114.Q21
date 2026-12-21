@@ -4,6 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from backend.app.schemas.prediction import ProblemDisplay
+
 
 class QualityPoint(BaseModel):
     forecast_for: datetime
@@ -70,6 +72,7 @@ class ModelQualityReport(BaseModel):
     coverage: QualityCoverage
     warnings: list[str]
     points: list[QualityPoint]
+    problem: ProblemDisplay | None = None
 
 
 class ModelActivationCheck(BaseModel):

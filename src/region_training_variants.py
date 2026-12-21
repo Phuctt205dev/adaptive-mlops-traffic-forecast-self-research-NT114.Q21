@@ -9,6 +9,7 @@ from src.time_series_cross_validation import run_model_time_series_cross_validat
 from src.time_series_features import create_time_series_features, save_time_series_features
 from src.mlflow_regions import region_experiment_name
 from src.time_series_preprocess import prepare_hourly_time_series, save_hourly_dataset
+from src import problem_profiles
 from src.model_variants import (
     TREE_LAG_VARIANTS, RECURRENT_VARIANTS, PRODUCTION_MODEL_VARIANTS,
     DEFAULT_PRODUCTION_MODEL_VARIANTS, normalize_selected_models,
@@ -50,10 +51,11 @@ def _prepare_region_time_series_inputs(
     region_id,
     training_run_id,
     branch_name,
+    problem=None,
 ):
     raw_df = pd.read_csv(data_path)
-    hourly_df, audit_df, hourly_report = prepare_hourly_time_series(raw_df)
-    feature_df, feature_report = create_time_series_features(hourly_df, audit_df)
+    hourly_df, audit_df, hourly_report = prepare_hourly_time_series(raw_df, profile=problem)
+    feature_df, feature_report = create_time_series_features(hourly_df, audit_df, profile=problem)
 
     input_dir = (
         _run_root(artifact_root, region_id, training_run_id)
@@ -190,6 +192,7 @@ def _train_variant(
         feature_selection=config.get("feature_selection"),
         shap_context={"region_id": str(region_id), "dataset_id": str(dataset_id),
                       "training_run_id": str(training_run_id), "variant": variant},
+        problem_profile=problem_profiles.resolve(config),
     )
     return _candidate_from_report(
         report,
@@ -219,6 +222,7 @@ def train_region_tree_lag_candidates(
         region_id,
         training_run_id,
         "tree",
+        problem=problem_profiles.resolve(config),
     )
     candidates = [
         _train_variant(
@@ -270,6 +274,7 @@ def train_region_recurrent_candidate(
         region_id,
         training_run_id,
         variant,
+        problem=problem_profiles.resolve(config),
     )
     return {
         "branch": variant,

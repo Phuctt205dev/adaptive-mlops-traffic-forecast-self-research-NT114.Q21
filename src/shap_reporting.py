@@ -2,6 +2,7 @@
 
 from dataclasses import asdict
 from src.shap_config import ShapConfig,resolve_shap_config
+from src.problem_profiles import DEFAULT_PROFILE
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -73,10 +74,12 @@ def _importance(names, totals, sample_count):
 
 def explain_saved_model(model, training_inputs, *, model_name, model_path,
                         output_path, feature_names=None, target_scale=1.0,
-                        context=None, timestamps=None, sequence=False, config=None):
+                        context=None, timestamps=None, sequence=False, config=None,
+                        output_units=DEFAULT_PROFILE.target_column):
     """Explain training/development samples without touching Final Test.
 
-    Sequence attributions are converted back to traffic units. max_seconds is
+    Sequence attributions are converted back to target units (``output_units``:
+    the problem profile's target column, traffic_volume for traffic). max_seconds is
     checked between batches, not an OS timeout. Failures preserve the candidate.
     """
     options = neural_shap_config(config) if sequence else resolve_shap_config(config)
@@ -89,7 +92,7 @@ def explain_saved_model(model, training_inputs, *, model_name, model_path,
         "model_name": model_name, "context": dict(context or {}),
         "purpose": "model_explanation_only", "usable_for_feature_selection": False,
         "sample_source": "training_development", "final_test_used": False,
-        "output_units": "traffic_volume", "configuration": asdict(options),
+        "output_units": output_units, "configuration": asdict(options),
     }
     try:
         import shap

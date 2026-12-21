@@ -20,6 +20,7 @@ from backend.app.db.models import (
     TrainingRun,
     TrainingRunStatus,
 )
+from src import problem_profiles
 
 
 SPLIT_POLICY = "expanding_window_cv_with_final_holdout"
@@ -364,6 +365,14 @@ def register_training_result(
     return training_run, model_version
 
 
+def problem_profile_for_dataset(dataset: Dataset):
+    try:
+        return problem_profiles.for_contract(problem_profiles.contract_of(dataset))
+    except ValueError:
+        raise ApplicationError("problem_profile_unknown",
+                               "This dataset belongs to a forecasting problem this system does not know.", 409) from None
+
+
 def create_queued_training_run(
     db: Session,
     dataset_id: uuid.UUID,
@@ -404,6 +413,12 @@ def create_queued_training_run(
             400,
         )
     ensure_region_exists(db, dataset.region_id)
+    # Every run carries the problem profile of its dataset (src/problem_profiles.py):
+    # the Kaggle worker and every later forecast read the columns from here.
+    configuration = {
+        **configuration,
+        problem_profiles.CONFIGURATION_KEY: problem_profile_for_dataset(dataset).to_dict(),
+    }
     training_run = TrainingRun(
         region_id=dataset.region_id,
         dataset_id=dataset.id,

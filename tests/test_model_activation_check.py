@@ -56,7 +56,7 @@ class ActivationCheckTests(unittest.TestCase):
         def context(db, model):
             return model.training, model.training.dataset or self.dataset
 
-        def predict(model, training, dataset, rows):
+        def predict(model, training, dataset, rows, problem=None):
             return {pd.Timestamp(when).to_pydatetime(): 1000 + self.errors[model.id] for when in rows.date_time}
 
         with patch.object(quality.predictions, "_active_training_context", side_effect=context), \

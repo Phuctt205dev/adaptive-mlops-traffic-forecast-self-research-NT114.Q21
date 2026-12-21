@@ -15,39 +15,13 @@ from backend.app.core.config import get_settings
 from backend.app.core.errors import ApplicationError
 from backend.app.db.models import Dataset, DatasetStatus, Region, User
 from backend.app.services import dataset_quality, prepared_data, storage
+from src import problem_profiles
 
+# The columns and checks of a dataset come from its problem profile (src/problem_profiles.py),
+# recognised from the file's header. The traffic profile's lists keep their old names here.
+REQUIRED_COLUMNS = problem_profiles.TRAFFIC.required_columns
 
-REQUIRED_COLUMNS = [
-    "date_time",
-    "is_holiday",
-    "air_pollution_index",
-    "humidity",
-    "wind_speed",
-    "wind_direction",
-    "visibility_in_miles",
-    "dew_point",
-    "temperature",
-    "rain_p_h",
-    "snow_p_h",
-    "clouds_all",
-    "weather_type",
-    "weather_description",
-    "traffic_volume",
-]
-
-NUMERIC_RULES = {
-    "air_pollution_index": {"min": 0},
-    "humidity": {"min": 0, "max": 100},
-    "wind_speed": {"min": 0},
-    "wind_direction": {"min": 0, "max": 360},
-    "visibility_in_miles": {"min": 0},
-    "dew_point": {},
-    "temperature": {},
-    "rain_p_h": {"min": 0},
-    "snow_p_h": {"min": 0},
-    "clouds_all": {"min": 0, "max": 100},
-    "traffic_volume": {"min": 0},
-}
+NUMERIC_RULES = problem_profiles.TRAFFIC.numeric_rules
 
 
 @dataclass(frozen=True)
@@ -59,6 +33,7 @@ class DatasetValidationResult:
     # The bytes to store: the upload itself, or one row per hour when it repeated hours (rule U1).
     content: bytes = b""
     merged: bool = False
+    contract_version: str = problem_profiles.TRAFFIC.contract_version
 
 
 def list_region_datasets(
@@ -102,6 +77,23 @@ def _find_duplicate(db: Session, region_id: uuid.UUID, sha256: str) -> Dataset |
     )
 
 
+def region_problem(db: Session, region_id: uuid.UUID):
+    """The problem a region already forecasts (from its saved datasets), or None for a new region."""
+    contract = db.scalar(
+        select(Dataset.contract_version)
+        .where(Dataset.region_id == region_id)
+        .order_by(Dataset.created_at.desc())
+        .limit(1)
+    )
+    if not isinstance(contract, str):
+        return None
+    try:
+        return problem_profiles.for_contract(contract)
+    except ValueError:
+        raise ApplicationError("problem_profile_unknown",
+                               "This region holds data of a forecasting problem this system does not know.", 409) from None
+
+
 def _duplicate_error() -> ApplicationError:
     return ApplicationError(
         "dataset_duplicate",
@@ -124,7 +116,7 @@ def check_region_dataset(
     except ApplicationError as error:
         problems = [_problem(error.code, error.message)]
     else:
-        problems, report, validation = scan_training_csv(content)
+        problems, report, validation = scan_training_csv(content, region_problem(db, region_id))
         if validation is not None and _find_duplicate(db, region_id, _stored_digest(validation)) is not None:
             duplicate = _duplicate_error()
             problems = [_problem(duplicate.code, duplicate.message)]
@@ -148,7 +140,7 @@ def upload_region_dataset(
     settings = get_settings()
     ensure_region_exists(db, region_id)
     validate_upload_file(filename, content)
-    validation = validate_training_csv(content)
+    validation = validate_training_csv(content, region_problem(db, region_id))
 
     sha256 = _stored_digest(validation)
     if _find_duplicate(db, region_id, sha256) is not None:
@@ -183,7 +175,7 @@ def upload_region_dataset(
     )
     dataset = Dataset(
         region_id=region_id,
-        contract_version=settings.dataset_contract_version,
+        contract_version=validation.contract_version,
         original_filename=name,
         storage_uri=raw_uri,
         sha256=sha256,
@@ -202,18 +194,32 @@ def upload_region_dataset(
         db.rollback()
         raise _duplicate_error() from error
     db.refresh(dataset)
-    prepared_data.submit(raw_uri, sha256, validation.content)
+    prepared_data.submit(raw_uri, sha256, validation.content,
+                         profile=problem_profiles.for_contract(validation.contract_version))
     return dataset, report
+
+
+def _dataset_profile(dataset: Dataset):
+    try:
+        return problem_profiles.for_contract(problem_profiles.contract_of(dataset))
+    except ValueError:
+        return None  # unknown problem: its status reads as not ready instead of failing the list
 
 
 def prepared_status(dataset: Dataset) -> str:
     """Whether forecasts can read this dataset's prepared hours. Read-only and cached."""
-    return prepared_data.status(dataset.storage_uri, dataset.sha256)
+    profile = _dataset_profile(dataset)
+    if profile is None:
+        return "failed"
+    return prepared_data.status(dataset.storage_uri, dataset.sha256, profile=profile)
 
 
 def ensure_prepared(dataset: Dataset) -> str:
     """The prepared status, after queueing the preparation when nobody is preparing it."""
-    return prepared_data.ensure(dataset.storage_uri, dataset.sha256)
+    profile = _dataset_profile(dataset)
+    if profile is None:
+        return "failed"
+    return prepared_data.ensure(dataset.storage_uri, dataset.sha256, profile=profile)
 
 
 def ensure_region_exists(db: Session, region_id: uuid.UUID) -> Region:
@@ -260,9 +266,13 @@ def _problem(code: str, message: str) -> dict:
     return {"code": code, "message": message}
 
 
-def scan_training_csv(content: bytes) -> tuple[list[dict], dict, DatasetValidationResult | None]:
-    """Every reason the file cannot be saved, the file's details, and the result when it passes."""
-    settings = get_settings()
+def scan_training_csv(content: bytes, region_problem=None) -> tuple[list[dict], dict, DatasetValidationResult | None]:
+    """Every reason the file cannot be saved, the file's details, and the result when it passes.
+
+    The problem profile is recognised from the header. ``region_problem`` is the problem the
+    region already forecasts (None for a region without datasets): a file of another
+    problem is refused, because one region's models, drift and history must share columns.
+    """
     try:
         frame = pd.read_csv(BytesIO(content))
     except Exception:
@@ -272,7 +282,15 @@ def scan_training_csv(content: bytes) -> tuple[list[dict], dict, DatasetValidati
         )], {}, None
 
     problems = []
-    missing_columns = [column for column in REQUIRED_COLUMNS if column not in frame.columns]
+    matched = problem_profiles.match_columns(frame.columns)
+    if region_problem is not None and matched is not None and matched.key != region_problem.key:
+        problems.append(_problem(
+            "dataset_problem_mismatch",
+            f"This region forecasts {region_problem.title.lower()}, but the file has the columns of "
+            f"{matched.title.lower()}. Save it in a region for that problem.",
+        ))
+    problem = matched or region_problem or problem_profiles.closest(frame.columns)
+    missing_columns = [column for column in problem.required_columns if column not in frame.columns]
     if missing_columns:
         problems.append(_problem(
             "dataset_schema_invalid",
@@ -290,7 +308,7 @@ def scan_training_csv(content: bytes) -> tuple[list[dict], dict, DatasetValidati
         ))
 
     range_problems, numeric_problems = [], []
-    for column, rules in NUMERIC_RULES.items():
+    for column, rules in problem.numeric_rules.items():
         if column not in frame.columns:
             continue
         values = pd.to_numeric(frame[column], errors="coerce")
@@ -318,7 +336,7 @@ def scan_training_csv(content: bytes) -> tuple[list[dict], dict, DatasetValidati
         return problems, {}, None
     frame = frame[valid_times.to_numpy()]
     timestamps = timestamps[valid_times]
-    profile = dataset_quality.hourly_profile(frame, timestamps)
+    profile = dataset_quality.hourly_profile(frame, timestamps, problem)
     minimum_hours = dataset_quality.MIN_DATASET_DAYS * 24
     if profile["observed_hours"] < minimum_hours:
         problems.append(_problem(
@@ -330,7 +348,8 @@ def scan_training_csv(content: bytes) -> tuple[list[dict], dict, DatasetValidati
 
     sorted_timestamps = timestamps.sort_values()
     report = {
-        "contract_version": settings.dataset_contract_version,
+        "contract_version": problem.contract_version,
+        "problem": problem.key,
         "rows_raw": len(frame),
         "rows_after_merge": profile["observed_hours"],
         "start": sorted_timestamps.iloc[0].isoformat(),
@@ -339,13 +358,13 @@ def scan_training_csv(content: bytes) -> tuple[list[dict], dict, DatasetValidati
         **profile,
         "min_observed_hours": minimum_hours,
         "missing_required_columns": missing_columns,
-        "warnings": dataset_quality.profile_warnings(profile),
+        "warnings": dataset_quality.profile_warnings(profile, problem),
     }
     if problems:
         return problems, report, None
 
     merged = profile["duplicate_extra_rows"] > 0
-    stored = dataset_quality.merge_duplicate_hours(frame, timestamps) if merged else content
+    stored = dataset_quality.merge_duplicate_hours(frame, timestamps, problem) if merged else content
     return [], report, DatasetValidationResult(
         row_count=profile["observed_hours"],
         start_at=sorted_timestamps.iloc[0].to_pydatetime(),
@@ -353,12 +372,13 @@ def scan_training_csv(content: bytes) -> tuple[list[dict], dict, DatasetValidati
         report=report,
         content=stored,
         merged=merged,
+        contract_version=problem.contract_version,
     )
 
 
-def validate_training_csv(content: bytes) -> DatasetValidationResult:
+def validate_training_csv(content: bytes, region_problem=None) -> DatasetValidationResult:
     """Save path: refuse with the first reason (the check lists them all)."""
-    problems, _report, validation = scan_training_csv(content)
+    problems, _report, validation = scan_training_csv(content, region_problem)
     if problems:
         raise ApplicationError(problems[0]["code"], problems[0]["message"], 400)
     return validation

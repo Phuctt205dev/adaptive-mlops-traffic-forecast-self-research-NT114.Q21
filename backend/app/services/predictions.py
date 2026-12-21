@@ -28,9 +28,11 @@ from backend.app.db.models import (
 )
 from backend.app.schemas.prediction import PredictionCreate
 from backend.app.services import dataset_frames, model_cache
+from src import problem_profiles
 from src.inference import MissingFeatureError, prepare_frame, prepare_input
 from src.sequence_serving import transform_sequence_source, prepare_sequence_source
 from src.time_series_inference import (
+    TargetHistory,
     TrafficHistory,
     build_next_hour_feature_row,
     predict_next_hour,
@@ -39,24 +41,31 @@ from src.time_series_preprocess import prepare_hourly_time_series
 
 logger = logging.getLogger(__name__)
 
-NUMERIC_FEATURE_DEFAULTS = {
-    "air_pollution_index": 121.0,
-    "humidity": 60.0,
-    "wind_speed": 5.0,
-    "wind_direction": 180.0,
-    "visibility_in_miles": 10.0,
-    "dew_point": 10.0,
-    "temperature": 20.0,
-    "rain_p_h": 0.0,
-    "snow_p_h": 0.0,
-    "clouds_all": 30.0,
-}
+def _unknown_problem() -> ApplicationError:
+    return ApplicationError("problem_profile_unknown",
+                            "The active model belongs to a forecasting problem this system does not know.", 500)
 
-CATEGORICAL_FEATURE_DEFAULTS = {
-    "weather_type": "Clouds",
-    "weather_description": "auto_baseline",
-    "is_holiday": None,
-}
+
+def dataset_problem(dataset: Dataset):
+    """The problem profile a stored dataset was checked against (its prepared hours use it)."""
+    try:
+        return problem_profiles.for_contract(problem_profiles.contract_of(dataset))
+    except ValueError:
+        raise _unknown_problem() from None
+
+
+def problem_display(problem) -> dict:
+    """What the website needs to label a problem's numbers (added 21/12/2026)."""
+    return {"key": problem.key, "title": problem.title, "target_column": problem.target_column,
+            "target_label": problem.target_label, "unit": problem.unit, "unit_short": problem.unit_short}
+
+
+def run_problem(training_run: TrainingRun, dataset: Dataset):
+    """The columns a model was trained with: its run's profile, else its dataset's (traffic before 21/12/2026)."""
+    try:
+        return problem_profiles.resolve(training_run.configuration_json, problem_profiles.contract_of(dataset))
+    except ValueError:
+        raise _unknown_problem() from None
 
 
 def _resolve_model_path(artifact_uri: str) -> str:
@@ -121,22 +130,23 @@ def _download_dataset_frame(dataset: Dataset) -> pd.DataFrame:
 
 
 def _hourly_context(dataset: Dataset) -> tuple[pd.DataFrame, pd.DataFrame]:
-    hourly_df, audit_df = _hourly_context_cached(dataset.storage_uri, dataset.sha256)
+    hourly_df, audit_df = _hourly_context_cached(dataset.storage_uri, dataset.sha256, dataset_problem(dataset))
     return hourly_df.copy(), audit_df.copy()
 
 
 @lru_cache(maxsize=8)
-def _hourly_context_cached(storage_uri: str, sha256: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+def _hourly_context_cached(storage_uri: str, sha256: str, problem=None) -> tuple[pd.DataFrame, pd.DataFrame]:
     # Rule S1: a dataset saved since 13/12/2026 carries its prepared hours; others prepare here.
     from backend.app.services import prepared_data
-    stored = prepared_data.load(storage_uri, sha256)
+    stored = prepared_data.load(storage_uri, sha256, profile=problem)
     if stored is not None:
         hourly_df, audit_df = stored
     else:
         raw_frame = _download_dataset_frame_cached(storage_uri, sha256).copy()
-        hourly_df, audit_df, _report = prepare_hourly_time_series(raw_frame, include_quality_report=False)
+        hourly_df, audit_df, _report = prepare_hourly_time_series(raw_frame, include_quality_report=False,
+                                                                  profile=problem)
         # Store what was just computed, so the next pod (and the dataset list) need not.
-        prepared_data.submit_frames(storage_uri, sha256, hourly_df, audit_df)
+        prepared_data.submit_frames(storage_uri, sha256, hourly_df, audit_df, profile=problem)
     hourly_df["date_time"] = pd.to_datetime(hourly_df["date_time"], errors="raise")
     audit_df["date_time"] = pd.to_datetime(audit_df["date_time"], errors="raise")
     return hourly_df.sort_values("date_time"), audit_df.sort_values("date_time")
@@ -147,12 +157,15 @@ def _neural_sequence_context(
     storage_uri: str,
     sha256: str,
     preprocessor_path: str,
+    dataset_problem=None,
+    model_problem=None,
 ) -> tuple[np.ndarray, np.ndarray, dict]:
-    hourly_df, audit_df = _hourly_context_cached(storage_uri, sha256)
+    hourly_df, audit_df = _hourly_context_cached(storage_uri, sha256, dataset_problem)
     preprocessors = _load_neural_preprocessors(preprocessor_path)
     source = prepare_sequence_source(
         hourly_df.copy(),
         audit_df.copy(),
+        model_problem,
     ).sort_values("date_time")
     source_times = pd.to_datetime(source["date_time"], errors="raise").to_numpy()
     transformed = transform_sequence_source(source, preprocessors)
@@ -227,6 +240,7 @@ def get_prediction_window(
         "production_start_at": production["date_time"].min().to_pydatetime(),
         "production_end_at": production["date_time"].max().to_pydatetime(),
         "available_points": int(len(production)),
+        "problem": problem_display(run_problem(training_run, dataset)),
     }
 
 
@@ -265,8 +279,8 @@ def _active_prediction_context(
     return region, model_version, training_run, dataset, production
 
 
-def _normalize_production_row(row: dict) -> dict:
-    row.pop("traffic_volume", None)
+def _normalize_production_row(row: dict, problem=None) -> dict:
+    row.pop((problem or problem_profiles.DEFAULT_PROFILE).target_column, None)
     normalized_row = {}
     for key, value in row.items():
         if pd.isna(value):
@@ -293,6 +307,7 @@ def _snap_to_available_hour(target: datetime, production: pd.DataFrame) -> pd.Ti
 def _build_snapshots_for_targets(
     production: pd.DataFrame,
     targets: list[datetime],
+    problem=None,
 ) -> list[dict]:
     snapshots = []
     seen = set()
@@ -304,7 +319,7 @@ def _build_snapshots_for_targets(
         seen.add(available_time)
         row = indexed.loc[available_time].to_dict()
         row.pop("date_time", None)
-        snapshot = _normalize_production_row(row)
+        snapshot = _normalize_production_row(row, problem)
         snapshot["date_time"] = available_time.isoformat()
         snapshots.append(snapshot)
     return snapshots
@@ -318,19 +333,20 @@ def _missing_features_error(error: MissingFeatureError) -> ApplicationError:
     )
 
 
-def _prepare_batch_input(snapshots: list[dict], model) -> pd.DataFrame:
+def _prepare_batch_input(snapshots: list[dict], model, problem=None) -> pd.DataFrame:
     """Serving rows encoded exactly like training (see src.inference.prepare_frame).
 
     A row with a missing model input raises instead of being dropped: dropping it used
     to shift every following prediction onto the wrong hour.
     """
     try:
-        return prepare_frame(snapshots, model)
+        return prepare_frame(snapshots, model, problem)
     except MissingFeatureError as error:
         raise _missing_features_error(error) from None
 
 
-_TREE_HISTORY_EXCLUDED = {"traffic_volume", "date_time", "target_observed"}
+def _tree_history_excluded(problem) -> set[str]:
+    return {problem.target_column, "date_time", "target_observed"}
 
 
 def _tree_lag_frame(dataset: Dataset) -> pd.DataFrame:
@@ -348,6 +364,7 @@ def _predict_tree_lag_many(
     model,
     merged: pd.DataFrame,
     target_times: list[pd.Timestamp],
+    problem=None,
 ) -> dict[pd.Timestamp, tuple[float, list[str]]]:
     """Predict several hours with one history walk (numerically identical to one call per hour).
 
@@ -368,18 +385,21 @@ def _predict_tree_lag_many(
                 404,
             )
 
+    problem = problem or problem_profiles.DEFAULT_PROFILE
+    excluded = _tree_history_excluded(problem)
     ordered = merged.sort_values("date_time")
-    rows = ordered[["date_time", "traffic_volume", "target_observed"]].itertuples(index=False)
+    # (time, target, observed) tuples: the target column name differs per problem.
+    rows = ordered[["date_time", problem.target_column, "target_observed"]].itertuples(index=False, name=None)
     pending = next(rows, None)
-    history = TrafficHistory()
+    history = TargetHistory(problem)
     expected = model.feature_names_in_
     times, feature_rows = [], []
     for target_time in sorted(set(target_times)):
-        while pending is not None and pending.date_time < target_time:
-            history.append(pending.date_time, pending.traffic_volume, pending.target_observed)
+        while pending is not None and pending[0] < target_time:
+            history.append(*pending)
             pending = next(rows, None)
         target_row = merged.iloc[positions[target_time]].to_dict()
-        exogenous = {key: value for key, value in target_row.items() if key not in _TREE_HISTORY_EXCLUDED}
+        exogenous = {key: value for key, value in target_row.items() if key not in excluded}
         feature_rows.append(build_next_hour_feature_row(target_time, exogenous, history, expected_feature_columns=expected))
         times.append(target_time)
 
@@ -401,10 +421,12 @@ def _predict_tree_lag(
     model_version: ModelVersion,
     dataset: Dataset,
     target_time: pd.Timestamp,
+    problem=None,
 ) -> tuple[float, dict]:
     model = _load_model(model_version)
     target_time = pd.Timestamp(target_time)
-    prediction_value, columns = _predict_tree_lag_many(model, _tree_lag_frame(dataset), [target_time])[target_time]
+    prediction_value, columns = _predict_tree_lag_many(model, _tree_lag_frame(dataset), [target_time],
+                                                       problem)[target_time]
     return prediction_value, {
         "feature_source": f"lag_history_dataset:{dataset.id}",
         "model_features": columns,
@@ -444,6 +466,8 @@ def _predict_neural_sequence(
         dataset.storage_uri,
         dataset.sha256,
         preprocessor_path,
+        dataset_problem(dataset),
+        run_problem(training_run, dataset),
     )
     end_index = int(np.searchsorted(source_times, target_time.to_datetime64(), side="left"))
     if end_index < sequence_length:
@@ -489,6 +513,8 @@ def _predict_neural_sequence_batch(
         dataset.storage_uri,
         dataset.sha256,
         preprocessor_path,
+        dataset_problem(dataset),
+        run_problem(training_run, dataset),
     )
 
     sequences = []
@@ -532,13 +558,14 @@ def _predict_value(
             dataset,
             target_time,
         )
+    problem = run_problem(training_run, dataset)
     if model_family == "tree_autoregressive":
         target_time = pd.Timestamp(feature_snapshot["date_time"]).tz_localize(None)
-        return _predict_tree_lag(model_version, dataset, target_time)
+        return _predict_tree_lag(model_version, dataset, target_time, problem)
 
     model = _load_model(model_version)
     try:
-        features = prepare_input(feature_snapshot, model)
+        features = prepare_input(feature_snapshot, model, problem)
     except MissingFeatureError as error:
         raise _missing_features_error(error) from None
     prediction_value = float(model.predict(features)[0])
@@ -640,7 +667,8 @@ def _compute_forecast_dashboard(
         day_start = (start + timedelta(days=day)).replace(hour=0)
         daily_targets.extend(day_start + timedelta(hours=hour) for hour in range(24))
 
-    snapshots = _build_snapshots_for_targets(production, hourly_targets + daily_targets)
+    problem = run_problem(training_run, dataset)
+    snapshots = _build_snapshots_for_targets(production, hourly_targets + daily_targets, problem)
     if not snapshots:
         raise ApplicationError(
             "forecast_rows_not_found",
@@ -659,13 +687,13 @@ def _compute_forecast_dashboard(
     elif model_family == "tree_autoregressive":
         # Model, merged frame and history are built once for all dashboard hours.
         targets = [pd.Timestamp(snapshot["date_time"]).tz_localize(None) for snapshot in snapshots]
-        predicted = _predict_tree_lag_many(_load_model(model_version), _tree_lag_frame(dataset), targets)
+        predicted = _predict_tree_lag_many(_load_model(model_version), _tree_lag_frame(dataset), targets, problem)
         predicted_by_time = {
             target_time.to_pydatetime(): predicted[target_time][0] for target_time in targets
         }
     else:
         model = _load_model(model_version)
-        features = _prepare_batch_input(snapshots, model)
+        features = _prepare_batch_input(snapshots, model, problem)
         predictions = model.predict(features)
         predicted_by_time = {
             pd.Timestamp(snapshot["date_time"]).to_pydatetime(): float(prediction)
@@ -708,6 +736,7 @@ def _compute_forecast_dashboard(
         "generated_at": datetime.now(),
         "hourly_24h": sorted(hourly, key=lambda point: point["forecast_for"]),
         "daily_7d": daily,
+        "problem": problem_display(problem),
     }
 
 
@@ -738,7 +767,7 @@ def _build_feature_snapshot_from_production(
             404,
         )
     row = matches.iloc[0].to_dict()
-    row.pop("traffic_volume", None)
+    row.pop(run_problem(training_run, dataset).target_column, None)
     row.pop("date_time", None)
     normalized_row = {}
     for key, value in row.items():

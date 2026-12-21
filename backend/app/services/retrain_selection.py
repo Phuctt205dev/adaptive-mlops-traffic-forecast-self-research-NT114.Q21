@@ -5,7 +5,7 @@ import pandas as pd
 
 from backend.app.core.config import get_settings
 from backend.app.core.errors import ApplicationError
-from backend.app.services import model_quality
+from backend.app.services import model_quality, predictions
 from src.preprocess import preprocess
 
 
@@ -38,7 +38,7 @@ def prepare_retrain_selection(db, region, model, training, dataset, configuratio
     if any(profile.get("status") == "validated" for profile in profiles.values() if isinstance(profile, dict)):
         try:
             # Quality policy must not peek at the candidate's reserved holdout.
-            processed = preprocess(frame.copy())
+            processed = preprocess(frame.copy(), profile=predictions.run_problem(training, dataset))
             times = processed.loc[(processed.date_time >= pd.Timestamp(configuration["train_start_date"]))
                                   & (processed.date_time < pd.Timestamp(configuration["train_end_date"])), "date_time"].sort_values()
             ratio = max(.15, float(configuration.get("final_test_ratio", .15)))

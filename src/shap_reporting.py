@@ -2,6 +2,7 @@
 
 from dataclasses import asdict
 from src.shap_config import ShapConfig,resolve_shap_config
+from src.inference import stored_name
 from src.problem_profiles import DEFAULT_PROFILE
 from datetime import datetime, timezone
 import hashlib
@@ -115,7 +116,12 @@ def explain_saved_model(model, training_inputs, *, model_name, model_path,
                 or len(set(names)) != len(names) or not np.isfinite(sample).all()):
             raise ValueError("SHAP inputs do not match the trained feature schema.")
         if not sequence and hasattr(estimator, "feature_names_in_"):
-            if names != list(estimator.feature_names_in_):
+            stored = [str(name) for name in estimator.feature_names_in_]
+            # LightGBM keeps names with whitespace as "_" (src.inference.stored_name), e.g.
+            # weather_situation_Heavy_rain_or_snow; the order and the columns are the same.
+            if names != stored and [stored_name(name) for name in names] == stored:
+                names = stored
+            if names != stored:
                 raise ValueError("SHAP feature order differs from the saved model.")
         if sequence and tuple(model.input_shape[1:]) != sample.shape[1:]:
             raise ValueError("SHAP sequence shape differs from the saved model.")

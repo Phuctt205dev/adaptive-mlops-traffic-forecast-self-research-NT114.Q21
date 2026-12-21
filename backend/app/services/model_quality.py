@@ -121,7 +121,7 @@ def _predict_points(model_version, training_run, dataset, rows, problem=None):
                 exogenous = {key: row[key] for key in problem.exogenous_columns}
                 try:
                     value, _features = predictions.predict_next_hour(model, when, exogenous, history)
-                    results[when.to_pydatetime()] = float(value)
+                    results[when.to_pydatetime()] = problem.bound_target(value)
                 except InsufficientHistoryError:
                     pass  # Keep a gap until enough past hours exist.
             history.append(when, row[target], row["target_observed"])
@@ -139,7 +139,7 @@ def _predict_points(model_version, training_run, dataset, rows, problem=None):
     values = np.asarray(model.predict(features)).reshape(-1)
     if len(values) != len(rows):
         raise ApplicationError("quality_prediction_mismatch", "Model returned an unexpected number of predictions.", 409)
-    return {pd.Timestamp(when).to_pydatetime(): float(value)
+    return {pd.Timestamp(when).to_pydatetime(): problem.bound_target(value)
             for when, value in zip(rows["date_time"], values)}
 
 

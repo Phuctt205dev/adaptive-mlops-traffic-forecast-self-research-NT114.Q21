@@ -1,6 +1,6 @@
 # E8 — Hệ thống có dùng được cho một bài toán dự báo khác không? (thuê xe đạp theo giờ)
 
-> **Cập nhật:** 21/12/2026 · **Trạng thái:** đã chạy, đã kiểm (chạy trên production thật, số liệu đo lại bằng mã của hệ thống); chờ người dùng xác nhận.
+> **Cập nhật:** 21/12/2026 · **Trạng thái:** đã chạy, đã kiểm (chạy trên production thật, số liệu đo lại bằng mã của hệ thống); người dùng tạm chấp nhận (21/12).
 > **Kết luận ngắn:** Thêm bài toán **dự báo số lượt thuê xe đạp mỗi giờ ở Washington D.C.** (UCI Bike Sharing, 2011–2012) mà **không sửa dòng nào trong mã huấn luyện, chọn model, SHAP, Drift hay CI/CD**. Phần phải thêm là một hồ sơ bài toán (khoảng 50 dòng) và một script dựng dữ liệu. Phần phải sửa là chữ trên giao diện (12 tệp đọc tên bài toán từ API thay vì ghi cứng "traffic"). Trên production, lượt train đầu (Kaggle CPU, 4 phút 40 giây) chọn **GRU**. Trên tháng 12/2012, khoảng thời gian model chưa từng thấy, GRU sai trung bình **37,9 lượt/giờ** (WAPE 22,7%), tốt hơn cách đoán "giờ này tuần trước" **42%**. Chạy bài toán thứ hai cũng làm lộ **3 lỗi** mà bài toán giao thông không gặp: thiếu `pyarrow` trong image, dự báo âm, và tên cột có dấu cách với LightGBM. Cả 3 đã sửa và phát hành (PR #55).
 
 ## 1. Vì sao cần thực nghiệm này

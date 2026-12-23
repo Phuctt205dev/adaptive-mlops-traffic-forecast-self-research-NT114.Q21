@@ -1,3 +1,4 @@
+import gc
 import json
 import os
 import time
@@ -693,32 +694,32 @@ def _train_final_neural_model(
         inverse_scale_predictions,
     )
 
-    datasets, preprocessors = _build_neural_fold_datasets(
-        source_df,
-        development[TIME_COLUMN],
-        final_test[TIME_COLUMN],
-        sequence_length,
-        selected_groups=selected_groups,
-        problem=problem,
-    )
-    keras.backend.clear_session()
-    configure_reproducibility(random_state)
-    model = build_recurrent_model(
-        model_name,
-        input_shape=datasets["train"]["X"].shape[1:],
-    )
-    started_at = time.perf_counter()
-    start_fit(model_name, "final")
-    model.fit(
-        datasets["train"]["X"],
-        datasets["train"]["y"],
-        epochs=epochs,
-        batch_size=batch_size,
-        callbacks=epoch_callbacks(model_name, epochs),
-        shuffle=False,
-        verbose=verbose,
-    )
-    training_seconds = time.perf_counter() - started_at
+    from src.training_progress import enabled as progress_enabled
+
+    def fit(train_times):
+        """Fit scalers and model on these hours; the test hours are transformed with the same scalers."""
+        datasets, preprocessors = _build_neural_fold_datasets(
+            source_df, train_times, final_test[TIME_COLUMN], sequence_length,
+            selected_groups=selected_groups, problem=problem,
+        )
+        keras.backend.clear_session()
+        configure_reproducibility(random_state)
+        model = build_recurrent_model(model_name, input_shape=datasets["train"]["X"].shape[1:])
+        started_at = time.perf_counter()
+        start_fit(model_name, "final")
+        model.fit(
+            datasets["train"]["X"],
+            datasets["train"]["y"],
+            epochs=epochs,
+            batch_size=batch_size,
+            callbacks=epoch_callbacks(model_name, epochs),
+            shuffle=False,
+            verbose=verbose,
+        )
+        return datasets, preprocessors, model, time.perf_counter() - started_at
+
+    # The test score comes from a model that never saw the test hours.
+    datasets, preprocessors, model, training_seconds = fit(development[TIME_COLUMN])
     report_progress(model_name, "evaluating")
     scaled_predictions = model.predict(
         datasets["validation"]["X"],
@@ -729,14 +730,32 @@ def _train_final_neural_model(
         scaled_predictions,
         preprocessors["target_scaler"],
     )
+    actual = datasets["validation"]["raw_y"].reshape(-1)
+    _save_predictions(
+        datasets["validation"]["timestamps"],
+        actual,
+        predictions,
+        predictions_path,
+    )
+    metrics = calculate_regression_metrics(actual, predictions)
 
-    from src.training_progress import enabled as progress_enabled
+    # The model that serves learns the whole window, including the latest hours the
+    # test held out, for the same number of epochs (experiment E9: 100% beat 85% on
+    # 8 of 8 days for both LSTM and GRU). Release the scored model and its data first.
+    del datasets, preprocessors, model
+    gc.collect()
+    datasets, preprocessors, model, window_seconds = fit(
+        pd.concat([development[TIME_COLUMN], final_test[TIME_COLUMN]]))
+    training_seconds += window_seconds
+
     compatibility_file = None
     if progress_enabled():
         os.makedirs(os.path.dirname(model_path), exist_ok=True)
         compatibility_file = model_path + ".compatibility.npz"
-        np.savez_compressed(compatibility_file, X=datasets["validation"]["X"][:4],
-                            expected=scaled_predictions[:4], raw_expected=predictions[:4])
+        sample = datasets["validation"]["X"][:4]
+        expected = model.predict(sample, batch_size=256, verbose=0)
+        np.savez_compressed(compatibility_file, X=sample, expected=expected,
+                            raw_expected=inverse_scale_predictions(expected, preprocessors["target_scaler"]))
 
     os.makedirs(os.path.dirname(model_path), exist_ok=True)
     temporary_path = model_path.replace(".keras", ".tmp.keras")
@@ -747,28 +766,25 @@ def _train_final_neural_model(
         preprocessors,
         preprocessor_path,
     )
-    actual = datasets["validation"]["raw_y"].reshape(-1)
-    _save_predictions(
-        datasets["validation"]["timestamps"],
-        actual,
-        predictions,
-        predictions_path,
-    )
-    metrics = calculate_regression_metrics(actual, predictions)
+    # SHAP keeps explaining development samples only, as its report says.
+    explained = int((pd.to_datetime(datasets["train"]["timestamps"])
+                     < pd.Timestamp(final_test[TIME_COLUMN].min())).sum())
     report_progress(model_name, "explaining")
     shap_report = explain_saved_model(
-        model, datasets["train"]["X"], model_name=model_name, model_path=model_path,
+        model, datasets["train"]["X"][:explained], model_name=model_name, model_path=model_path,
         output_path=f"{model_path}.shap.json", sequence=True, config=shap_config,
         context={**(shap_context or {}), "preprocessor_sha256": file_sha256(preprocessor_path)},
         feature_names=preprocessors["sequence_feature_names"],
         target_scale=float(preprocessors["target_scaler"].scale_[0]),
-        timestamps=datasets["train"]["timestamps"],
+        timestamps=datasets["train"]["timestamps"][:explained],
         output_units=(DEFAULT_PROFILE if problem is None else problem).target_column,
     )
     keras.backend.clear_session()
     return {
         "metrics": metrics,
         "training_seconds": round(training_seconds, 4),
+        "final_fit": {"window": "development_and_test", "rows": int(len(datasets["train"]["X"])),
+                      "development_rows": explained},
         "model_size_bytes": int(model_size_bytes),
         "preprocessor_path": preprocessor_path,
         "preprocessor_size_bytes": int(
@@ -972,6 +988,7 @@ def _run_neural_cross_validation(
         "final_training_seconds": final_result[
             "training_seconds"
         ],
+        **({"final_fit": final_result["final_fit"]} if final_result.get("final_fit") else {}),
         **({"compatibility_file": final_result["compatibility_file"]} if final_result.get("compatibility_file") else {}),
         "model_path": model_path,
         "model_size_bytes": final_result["model_size_bytes"],

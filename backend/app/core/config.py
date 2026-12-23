@@ -93,8 +93,15 @@ class Settings(BaseSettings):
     drift_psi_threshold: float = 0.2
     drift_js_threshold: float = 0.15
     drift_min_drifted_features: int = 2
-    # Drift that triggers retraining: PSI of traffic_volume (E3). Weather PSI/JS above is reference only.
+    # Three drift levels from the PSI of the forecast target (E3, E9). Weather PSI/JS above is reference only.
+    # Above this: warning, recorded and shown only.
     drift_traffic_psi_threshold: float = 1.0
+    # Above this: retrain at once.
+    drift_traffic_retrain_psi_threshold: float = 1.5
+    # A warning becomes a retrain after this many daily checks in a row (0 disables) ...
+    drift_warning_checks: int = 3
+    # ... or when the last week's error is this much larger than the model's first week (.5 = 50%).
+    drift_error_growth_threshold: float = .5
     # Automatic retrain when the active model's training data is this old (0 disables). E3: 28 days.
     drift_scheduled_retrain_days: int = 28
     drift_auto_retrain: bool = True

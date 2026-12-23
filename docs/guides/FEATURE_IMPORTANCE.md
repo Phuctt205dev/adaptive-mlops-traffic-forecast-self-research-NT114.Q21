@@ -41,6 +41,12 @@ hoặc đăng ký thêm ModelVersion. Model thắng được giải phóng trư�
 để không giữ hai model fit toàn bộ dữ liệu cùng lúc. Có thêm chi phí fit
 cuối và SHAP của các cây còn lại; không lấy Final Test làm mẫu giải thích.
 
+Từ thực nghiệm [E9](../../experiments/E9-tai-huan-luyen-ba-muc.md): sau khi chấm
+Final Test, model thắng (cây, LSTM, GRU) được huấn luyện lại trên **toàn bộ** cửa sổ,
+gồm cả phần Final Test, và bản này là bản được lưu và đem dùng. `test_*` vẫn là điểm
+của bản chỉ học Development. `final_fit` trong kết quả ghi số dòng của hai lần.
+SHAP giải thích bản đem dùng, mẫu vẫn chỉ lấy từ Development.
+
 LSTM/GRU đã có final fit và SHAP; bản này giữ report, sequence/preprocessor
 và input schema riêng của từng loại trong `shap_reports`. Finalize gộp các
 report từ ba nhánh trước khi đăng ký **một candidate thắng**. Contract file/

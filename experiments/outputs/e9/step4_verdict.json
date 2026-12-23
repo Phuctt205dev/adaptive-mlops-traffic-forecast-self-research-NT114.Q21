@@ -1,0 +1,50 @@
+{
+  "rule": [
+    1.0,
+    1.5,
+    3,
+    0.5
+  ],
+  "verdict": [
+    {
+      "criterion": "1 normal false alarms <= 5%",
+      "value": 0.0,
+      "pass": true
+    },
+    {
+      "criterion": "2 up_10 false alarms <= 10.0%",
+      "value": 0.087,
+      "pass": true
+    },
+    {
+      "criterion": "2 down_10 false alarms <= 10.0%",
+      "value": 1.048,
+      "pass": true
+    },
+    {
+      "criterion": "3 down_30 caught within 7 days >= 90%",
+      "value": 82.353,
+      "pass": false
+    },
+    {
+      "criterion": "3 down_50 caught within 7 days >= 90%",
+      "value": 100.0,
+      "pass": true
+    },
+    {
+      "criterion": "4 WAPE change <= +0.1: Glasgow COVID",
+      "value": -0.008,
+      "pass": true
+    },
+    {
+      "criterion": "4 WAPE change <= +0.1: Glasgow ổn định",
+      "value": 0.0,
+      "pass": true
+    },
+    {
+      "criterion": "4 WAPE change <= +0.1: I-94 (M0 đến 07/2017)",
+      "value": 0.0,
+      "pass": true
+    }
+  ]
+}

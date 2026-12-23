@@ -1,0 +1,36 @@
+scenario,policy,wape,mae,retrains,from_schedule,warning_checks
+Glasgow COVID,Không cập nhật,34.4194,76.084,0,0,0
+Glasgow COVID,Theo lịch 28 ngày,27.2045,60.1354,13,13,0
+Glasgow COVID,Cập nhật ngay,27.0635,59.8238,14,0,0
+Glasgow COVID,"Đang chạy (lịch + PSI > 1,0)",26.3477,58.2416,19,8,0
+Glasgow COVID,Ba mức,26.3401,58.2248,18,8,7
+Glasgow COVID,Đối chứng: lịch cùng số lần,26.1838,57.8793,18,18,0
+Glasgow COVID,Tham khảo: trước cải tiến (85%),34.016,75.1923,19,8,0
+Glasgow ổn định,Không cập nhật,18.916,46.6047,0,0,0
+Glasgow ổn định,Theo lịch 28 ngày,17.2351,42.4634,13,13,0
+Glasgow ổn định,Cập nhật ngay,18.916,46.6047,0,0,0
+Glasgow ổn định,"Đang chạy (lịch + PSI > 1,0)",17.6043,43.3729,14,12,0
+Glasgow ổn định,Ba mức,17.6043,43.3729,14,12,0
+Glasgow ổn định,Đối chứng: lịch cùng số lần,17.1221,42.185,14,14,0
+Glasgow ổn định,Tham khảo: trước cải tiến (85%),18.4024,45.3393,14,12,0
+I-94 (M0 đến 07/2016),Không cập nhật,9.2804,299.7802,0,0,0
+I-94 (M0 đến 07/2016),Theo lịch 28 ngày,8.8535,285.9924,13,13,0
+I-94 (M0 đến 07/2016),Cập nhật ngay,9.2804,299.7802,0,0,0
+I-94 (M0 đến 07/2016),"Đang chạy (lịch + PSI > 1,0)",8.8413,285.599,13,12,0
+I-94 (M0 đến 07/2016),Ba mức,8.7785,283.5699,13,12,2
+I-94 (M0 đến 07/2016),Đối chứng: lịch cùng số lần,8.7772,283.5266,13,13,0
+I-94 (M0 đến 07/2016),Tham khảo: trước cải tiến (85%),9.3166,300.9522,13,12,0
+I-94 (M0 đến 01/2017),Không cập nhật,8.321,280.9643,0,0,0
+I-94 (M0 đến 01/2017),Theo lịch 28 ngày,8.0464,271.6953,13,13,0
+I-94 (M0 đến 01/2017),Cập nhật ngay,8.321,280.9643,0,0,0
+I-94 (M0 đến 01/2017),"Đang chạy (lịch + PSI > 1,0)",8.0464,271.6953,13,13,0
+I-94 (M0 đến 01/2017),Ba mức,8.0464,271.6953,13,13,0
+I-94 (M0 đến 01/2017),Đối chứng: lịch cùng số lần,7.9825,269.5356,13,13,0
+I-94 (M0 đến 01/2017),Tham khảo: trước cải tiến (85%),8.4737,286.1214,13,13,0
+I-94 (M0 đến 07/2017),Không cập nhật,8.6088,288.2195,0,0,0
+I-94 (M0 đến 07/2017),Theo lịch 28 ngày,8.3948,281.0552,13,13,0
+I-94 (M0 đến 07/2017),Cập nhật ngay,8.6088,288.2195,0,0,0
+I-94 (M0 đến 07/2017),"Đang chạy (lịch + PSI > 1,0)",8.3948,281.0552,13,13,0
+I-94 (M0 đến 07/2017),Ba mức,8.3948,281.0552,13,13,0
+I-94 (M0 đến 07/2017),Đối chứng: lịch cùng số lần,8.3359,279.0839,13,13,0
+I-94 (M0 đến 07/2017),Tham khảo: trước cải tiến (85%),8.917,298.5378,13,13,0

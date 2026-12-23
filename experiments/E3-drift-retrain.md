@@ -1,6 +1,6 @@
 # E3 — Khi nào nên retrain? Tín hiệu nào phát hiện drift tốt nhất?
 
-> **Cập nhật:** 27/11/2026 · **Trạng thái:** đã chạy, đã kiểm (đối chiếu số trong notebook, xem lại từng hình); chờ người dùng xác nhận
+> **Cập nhật:** 24/12/2026 (chạy lại ở 126 giờ, mục 4.6) · **Trạng thái:** đã chạy, đã kiểm (đối chiếu số trong notebook, xem lại từng hình); chờ người dùng xác nhận
 > **Kết luận ngắn:** Cách phát hiện drift hiện tại (so thời tiết 7 ngày với 30 ngày tham chiếu) **gần như luôn báo** (≈ 98% kể cả khi chắc chắn không có drift), nên không giúp quyết định retrain. Tín hiệu tốt nhất để phát hiện biến cố là **PSI trên chính số xe** (ngưỡng 1,0): báo nhầm 5%, phát hiện giảm đột ngột 30% sau 5 ngày, báo đúng lúc COVID. Nhưng với model hiện tại, sai số giảm đều theo **số lần retrain**, nên câu trả lời là: **retrain định kỳ** (ví dụ 4 tuần) **cộng PSI số xe > 1,0 để retrain ngay khi có biến cố**; tín hiệu thời tiết chỉ để tham khảo.
 
 ## 1. Vì sao cần thực nghiệm này
@@ -126,7 +126,28 @@ Phát lại kiểm tra hằng ngày của K2 (`scripts/k2b3_drift_replay.py`) v�
 
 **Kết luận:** ngưỡng 1,0 và chính sách "định kỳ 4 tuần + B" vẫn đúng; đổi 151 giờ chỉ bớt các lần kiểm bị bỏ qua. Bảng 4.1–4.4 ở trên giữ số của lần chạy 168 giờ (27/11); số mới nằm trong notebook và `outputs/e3/`.
 
-**Ghi chú 16/12/2026:** thực nghiệm E7 (`E7-drift-k2-1.3-1.4.md`) hạ tiếp số giờ tối thiểu xuống **126** (75%). Notebook và `outputs/e3/` hiện tại vẫn là lần chạy **151 giờ**. Nếu chạy lại `scripts/build_e3_notebook.py`, script sẽ đọc cấu hình mới (126 giờ), nên các số trong notebook có thể khác bảng trên.
+**Ghi chú 16/12/2026:** thực nghiệm E7 (`E7-drift-k2-1.3-1.4.md`) hạ tiếp số giờ tối thiểu xuống **126** (75%). Đã chạy lại ở 126 giờ ngày 24/12, xem mục 4.6.
+
+### 4.6 Chạy lại ở 126 giờ, đúng cấu hình đang chạy (24/12/2026, E9 bước 1)
+
+**Đây là số mới nhất; dùng bảng này thay cho bảng 4.4 khi viết báo cáo.** Bảng 4.1–4.4 giữ số của lần chạy 168 giờ để theo dõi lịch sử. Hình `E3-2`, `E3-6`, `E3-7`, notebook và `outputs/e3/` nay là của lần chạy 126 giờ.
+
+WAPE cả năm (số lần retrain):
+
+| Chính sách | Glasgow COVID | Glasgow ổn định | I‑94 07/2016 | I‑94 01/2017 | I‑94 07/2017 |
+| --- | --- | --- | --- | --- | --- |
+| Không retrain | 34,4% (0) | 18,9% (0) | 9,3% (0) | 8,3% (0) | 8,6% (0) |
+| B > 1,0 | 27,1% (14) | 18,9% (0) | 9,3% (0) | 8,3% (0) | 8,6% (0) |
+| B > 0,5 | 27,0% (16) | 18,6% (3) | 9,3% (1) | 8,3% (0) | 8,6% (1) |
+| Định kỳ 4 tuần | 27,2% (13) | 17,2% (13) | 8,9% (13) | 8,0% (13) | 8,4% (13) |
+| **Định kỳ 4 tuần + B > 1,0** (hệ thống đang dùng) | **26,3% (19)** | **17,6% (14)** | 8,8% (13) | 8,0% (13) | 8,4% (13) |
+| Định kỳ 2 tuần | 25,3% (26) | 16,5% (26) | 8,6% (26) | 7,9% (26) | 8,3% (26) |
+| Định kỳ 1 tuần | 23,8% (52) | 15,7% (52) | 8,5% (52) | 7,8% (52) | 8,2% (52) |
+| A. Drift thời tiết (cách trước 27/11) | 23,7% (60) | 15,6% (58) | 8,4% (60) | 7,8% (60) | 8,1% (60) |
+
+- **Tín hiệu:** PSI số xe > 1,0 vẫn tốt nhất: J 0,64, bắt đúng 69%, báo nhầm 5%. Đáp án "nên retrain" không đổi (48/237).
+- **Glasgow ổn định kém đi 0,5 điểm** so với lần 151 giờ (17,1% → 17,6%). Ở mức 126 giờ, hệ thống kiểm được ngay từ ngày thứ 6 sau khi retrain, khi cửa sổ mới có 145 giờ. Ngày 05/01/2023, cửa sổ đó rơi vào kỳ nghỉ Tết nên PSI lên 1,53 và sinh thêm một lần retrain. Lần retrain này làm lịch 28 ngày lùi 5 ngày cho cả phần năm còn lại.
+- **Lưu ý:** mọi số ở bảng này huấn luyện trên **100%** cửa sổ. Hệ thống đang chạy chỉ học 85%, nên lợi ích thật thấp hơn; xem [E9 mục 4.2](E9-tai-huan-luyen-ba-muc.md).
 
 ## 5. Kết luận và đề xuất
 

@@ -1,0 +1,11 @@
+dataset,train_end,day,system_status,system_psi,replay_status,replay_psi,same,system_message
+GD1351_R,2020-03-01,2020-03-08,stable,0.111641,stable,0.111641,True,
+GD1351_R,2020-03-01,2020-03-22,stable,0.766615,stable,0.766615,True,
+GD1351_R,2020-03-01,2020-03-24,drift_detected,1.59098,drift_detected,1.59098,True,
+GD1351_R,2020-03-01,2020-03-30,drift_detected,4.567167,drift_detected,4.567167,True,
+GD1351_R,2020-03-01,2020-05-15,drift_detected,3.834536,drift_detected,3.834536,True,
+i94,2016-07-01,2016-07-08,stable,0.365438,stable,0.365438,True,
+i94,2016-07-01,2016-10-12,stable,0.204047,stable,0.204047,True,
+i94,2016-07-01,2017-01-20,stable,0.108866,stable,0.108866,True,
+i94,2016-01-29,2016-02-20,skipped,,skipped,,True,The current 7-day window has 119 of 168 hours with data; at least 126 are needed.
+i94,2016-01-29,2016-03-25,skipped,,skipped,,True,The current 7-day window has 118 of 168 hours with data; at least 126 are needed.

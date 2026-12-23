@@ -19,7 +19,7 @@ from backend.app.db.models import (
     TrainingRun,
     TrainingRunStatus,
 )
-from backend.app.services import airflow_client, dataset_frames, model_registry, drift_settings
+from backend.app.services import airflow_client, dataset_frames, drift_levels, model_registry, drift_settings
 from backend.app.services.predictions import _production_frame
 from backend.app.services.training_policy import allowed_accelerator
 from src import problem_profiles
@@ -114,13 +114,56 @@ def _recent_drift_retrains(db: Session, region_id: uuid.UUID, days: int) -> list
             and run.status not in INACTIVE_RUN_STATUSES]
 
 
+def _warning_checks(db: Session, region_id: uuid.UUID, model_id, current_end, threshold: float) -> int:
+    """Days in a row above the warning threshold for this model, before the current check."""
+    checks = db.scalars(
+        select(DriftCheck)
+        .where(
+            DriftCheck.region_id == region_id,
+            DriftCheck.active_model_version_id == model_id,
+            DriftCheck.current_end_at.is_not(None),
+            DriftCheck.status.not_in([DriftCheckStatus.SKIPPED, DriftCheckStatus.FAILED]),
+        )
+        .order_by(DriftCheck.created_at.desc(), DriftCheck.id.desc())
+    )
+    summaries = [(check.current_end_at, (check.feature_drift_json or {}).get("summary") or {}) for check in checks]
+    return drift_levels.warnings_in_a_row(
+        [(end, summary.get("traffic_psi"), summary.get("warning_checks")) for end, summary in summaries],
+        current_end, threshold)
+
+
+def _error_growth(db: Session, region: Region, model_id, train_end, current_end, settings, serving_runtime) -> dict:
+    """Average error of the last 7 days against the model's first 7 days after training.
+
+    `value` is None, with a reason, when it cannot be measured; the rule then ignores it.
+    """
+    result = {"value": None}
+    week = pd.Timedelta(days=settings.drift_window_days)
+    if current_end - train_end < 2 * week:
+        return {**result, "reason": "model_too_new"}
+    try:
+        from backend.app.services import model_quality
+        hours = int(week / pd.Timedelta(hours=1))
+        first, last = model_quality.window_errors(
+            db, region.id, [train_end, current_end - week], hours=hours,
+            expected_model_id=model_id, serving_runtime=serving_runtime)
+    except Exception as error:   # a report that cannot be made must not fail the drift check
+        db.rollback()
+        return {**result, "reason": getattr(error, "code", "quality_unavailable")}
+    needed = settings.retrain_quality_min_coverage * hours
+    if min(first["hours"], last["hours"]) < needed or not first["mae"]:
+        return {**result, "reason": "quality_coverage_insufficient"}
+    return {**result, "value": round(last["mae"] / first["mae"] - 1, 4),
+            "first_week_mae": round(first["mae"], 4), "last_week_mae": round(last["mae"], 4)}
+
+
 def _retrain_reason(db: Session, region_id: uuid.UUID, model_id, train_end, current_end, traffic_drift: bool,
                     settings) -> tuple[str | None, str | None]:
     """Return (reason, skip_reason) for an automatic retrain, before running/cooldown guards.
 
-    - traffic drift: retrain, unless a drift retrain from this same active model is
-      still recent (its candidate is waiting for Activate; retraining again would
-      only repeat the same work every cooldown period);
+    - traffic drift (level "retrain", not "warning"): retrain, unless a drift retrain from
+      this same active model is still recent (its candidate is waiting for Activate;
+      retraining again would only repeat the same work every cooldown period);
     - otherwise scheduled: when the active model's data ends `drift_scheduled_retrain_days`
       or more before the check and no drift retrain ran in that period.
     """
@@ -464,10 +507,26 @@ def _check_region(
         summary["decision_signal"] = f"{problem.target_column}_psi"
         summary["traffic_psi"] = traffic["value"]
         summary["traffic_psi_threshold"] = traffic["threshold"]
-        summary["drift_detected"] = traffic["drift"]
+        # The stored (rounded) value decides, so the status and the level always agree.
+        drift_detected = traffic["value"] is not None and traffic["value"] > traffic["threshold"]
+        summary["drift_detected"] = drift_detected
         summary["model_data_age_days"] = round((current_end - train_end) / pd.Timedelta(days=1), 2)
         summary["scheduled_retrain_days"] = int(settings.drift_scheduled_retrain_days)
-        drift_detected = bool(traffic["drift"])
+        warning_checks, growth = 0, None
+        if drift_detected:
+            warning_checks = 1 + _warning_checks(db, region.id, model_version.id, current_end, traffic["threshold"])
+            # The error is measured only during a warning, because it needs the model.
+            if traffic["value"] <= settings.drift_traffic_retrain_psi_threshold:
+                growth = _error_growth(db, region, model_version.id, train_end, current_end, settings, serving_runtime)
+                summary["error_growth"] = growth
+        level, level_reason = drift_levels.decide(
+            traffic["value"], warning_checks, growth["value"] if growth else None, settings)
+        summary["drift_level"] = level
+        summary["drift_level_reason"] = level_reason
+        summary["traffic_retrain_psi_threshold"] = float(settings.drift_traffic_retrain_psi_threshold)
+        summary["warning_checks"] = warning_checks
+        summary["warning_checks_needed"] = int(settings.drift_warning_checks)
+        summary["error_growth_threshold"] = float(settings.drift_error_growth_threshold)
         status = (
             DriftCheckStatus.DRIFT_DETECTED
             if drift_detected
@@ -488,7 +547,7 @@ def _check_region(
                 reason = REASON_TRAFFIC   # admin asked explicitly; no pending-candidate guard
             else:
                 reason, skip = _retrain_reason(db, region.id, model_version.id, train_end, current_end,
-                                               drift_detected, settings)
+                                               level == drift_levels.RETRAIN, settings)
                 if skip:
                     drift_report["retrain_skip_reason"] = skip
         if reason:

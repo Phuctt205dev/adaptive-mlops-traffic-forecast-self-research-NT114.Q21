@@ -109,7 +109,45 @@ class RegionPipelineTests(unittest.TestCase):
                 )
             )
 
-    def test_nondefault_holdout_keeps_final_test_out_of_all_tree_fits(self):
+    def test_test_score_comes_from_development_and_the_served_model_learns_the_whole_window(self):
+        from src import pipeline
+        from src.training_progress import reporting
+
+        class MeanModel:
+            """Predicts the mean of the target it was fitted on, so each fit is recognisable."""
+            def __init__(self, target):
+                self.value, self.rows = float(np.mean(target)), len(target)
+
+            def predict(self, features):
+                return np.full(len(features), self.value)
+
+        with tempfile.TemporaryDirectory() as directory, ExitStack() as stack:
+            data_path = os.path.join(directory, "synthetic.csv")
+            make_raw_training_csv(data_path, rows=100)
+            frame = pd.read_csv(data_path)
+            frame.loc[85:, "traffic_volume"] = 300   # the last 15% differs from the first 85%
+            frame.to_csv(data_path, index=False)
+            stack.enter_context(patch.object(pipeline, "mlflow", pipeline._NullMLflow()))
+            for name in ("train_random_forest", "train_xgboost", "train_lightgbm"):
+                stack.enter_context(patch.object(pipeline, name, side_effect=lambda X, y, seed: MeanModel(y)))
+            stack.enter_context(patch.object(pipeline, "explain_saved_model", return_value={"status": "disabled"}))
+            saved = []
+            stack.enter_context(patch.object(pipeline.joblib, "dump", side_effect=lambda model, path: saved.append(model)))
+            events = []
+            stack.enter_context(reporting(events.append))
+            info = run_pipeline("2025-01-01", "2025-01-06", data_path=data_path, data_audit_path="",
+                                artifact_root=directory, cv_splits=2)
+            with np.load(info["compatibility_file"]) as compatibility:
+                expected = compatibility["expected"].tolist()
+        self.assertEqual(info["test_MAE"], 200)   # 300 actual - 100 learnt from the first 85%
+        self.assertEqual({(model.rows, model.value) for model in saved}, {(100, 130.0)})
+        self.assertEqual(expected, [130.0] * 4)   # the worker checks the model that is saved
+        self.assertEqual(info["final_fit"], {"window": "development_and_test", "rows": 100, "development_rows": 85})
+        finals = [event["stage"] for event in events if event.get("fit_purpose") == "final"]
+        self.assertEqual(finals, ["fit_started", "fit_completed", "evaluating",
+                                  "fit_started", "fit_completed", "explaining", "model_evaluated"])
+
+    def test_nondefault_holdout_keeps_final_test_out_of_every_scored_tree_fit(self):
         from src import pipeline
         fitted_rows = []
 
@@ -130,8 +168,10 @@ class RegionPipelineTests(unittest.TestCase):
             self.assertEqual(info["final_test_ratio"], 0.25)
             self.assertEqual(info["split_policy"]["final_test_start"], "2025-01-03T06:00:00")
             self.assertEqual(len(explain.call_args.args[1]), 54)
-            self.assertEqual(len(fitted_rows), 3 * 4 + 1)
-            self.assertTrue(all(max(indices) < 54 for indices in fitted_rows))
+            # 12 CV fits and the scored fit stop before the final test; only the last fit, after scoring, uses it.
+            self.assertEqual(len(fitted_rows), 3 * 4 + 2)
+            self.assertTrue(all(max(indices) < 54 for indices in fitted_rows[:-1]))
+            self.assertEqual(fitted_rows[-1], list(range(72)))
             self.assertEqual(set(row["model_name"] for row in info["model_comparison"]), {"RandomForest", "XGBoost", "LightGBM"})
 
 

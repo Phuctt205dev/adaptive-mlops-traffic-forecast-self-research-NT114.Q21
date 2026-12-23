@@ -583,6 +583,21 @@ def run_pipeline(
         f"MAE={test_mae:.2f}, RMSE={test_rmse:.2f}, MAPE={test_mape:.2f}%"
     )
 
+    # The test score above is final. The model that serves learns the whole window,
+    # including the latest hours the test held out (experiment E9: 100% beat 85% in
+    # every scenario). Release the scored model first: two forests may not fit in memory.
+    del best_model
+    X_window = pd.concat([X_development, X_test])
+    start_fit(best["name"], "final")
+    best_model = best["trainer"](
+        X_window[selected_columns],
+        pd.concat([y_development, y_test]),
+        random_state,
+    )
+    report_progress(best["name"], "fit_completed")
+    if selected_columns != list(X_development.columns):
+        best_model = wrap_tree_model(best_model, list(X_development.columns), selected_columns)
+
     os.makedirs(models_dir, exist_ok=True)
     versioned_model_path = os.path.join(models_dir, f"{model_version}.pkl")
     joblib.dump(best_model, output_model_path)
@@ -592,7 +607,8 @@ def run_pipeline(
     if progress_enabled():
         compatibility_file = os.path.join(models_dir, f"{model_version}_compatibility.npz")
         np.savez_compressed(compatibility_file, X=X_test.iloc[:4].to_numpy(dtype=np.float64),
-                            columns=np.asarray(X_test.columns, dtype=str), expected=np.asarray(test_predictions[:4]))
+                            columns=np.asarray(X_test.columns, dtype=str),
+                            expected=np.asarray(best_model.predict(X_test.iloc[:4])))
 
     report_progress(best["name"], "explaining")
     shap_report = explain_saved_model(
@@ -634,6 +650,9 @@ def run_pipeline(
         "validation_MAPE": round(float(best["validation_mape"]), 4),
         "cv_splits": int(cv_splits),
         "final_test_ratio": float(final_test_ratio),
+        # test_* comes from the model fitted on development; model_file learnt the whole window.
+        "final_fit": {"window": "development_and_test", "rows": int(len(X_window)),
+                      "development_rows": int(len(X_development))},
         "split_policy": {
             "mode": "dynamic_training_window",
             "cv_method": "expanding_window",

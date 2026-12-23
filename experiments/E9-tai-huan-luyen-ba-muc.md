@@ -1,6 +1,6 @@
 # E9 — Tái huấn luyện theo ba mức có tốt hơn cách đang chạy không?
 
-> **Cập nhật:** 24/12/2026 · **Trạng thái:** thiết kế (mục 1–3) đã được người dùng duyệt 24/12, **trước khi chạy** (commit `0a7667c`); đã chạy bước 1, 2; bước 3–5 chưa chạy.
+> **Cập nhật:** 24/12/2026 · **Trạng thái:** thiết kế (mục 1–3) đã được người dùng duyệt 24/12, **trước khi chạy** (commit `0a7667c`); đã chạy bước 1–3, chờ duyệt bốn con số; bước 4, 5 chưa chạy.
 > **Kết luận ngắn:** *(viết sau khi chạy)*
 
 Mục 1–3 được chốt **trước khi chạy**. Sau khi chạy, nếu phải đổi điều gì ở đây thì ghi thêm ở mục 3.9, không sửa âm thầm.
@@ -227,9 +227,59 @@ So trên 237 thời điểm retrain. Mỗi thời điểm huấn luyện hai b�
 - "Đáng retrain" so model mới với model cũ **cùng kiểu huấn luyện**, nên cột cuối có thể giảm khi học 100% (Glasgow ổn định) dù sai số vẫn thấp hơn: model cũ cũng đã tốt lên.
 - Các bước 3, 4 huấn luyện trên 100% cửa sổ.
 
-### 4.3 Bước 3, 4
+### 4.3 Bước 3 — dò bốn con số (nhóm dò)
 
-*(chưa chạy)*
+**Giảm 20% có đáng retrain không?** Phần lớn là không: chỉ 12/50 model (24%) được lợi từ 15% trở lên, gồm I‑94 11/33 và Glasgow GD1501_A 1/17. Theo luật 3.4, mức giảm 20% **không** dùng để chọn ngưỡng, chỉ ghi lại.
+
+**Kết quả dò:**
+
+![Dò ngưỡng](figures/E9-3-tuning.png)
+
+Mỗi chấm là một bộ bốn con số. Góc trên bên trái là tốt nhất. Trong 224 bộ có 61 bộ qua giới hạn báo nhầm, 5 bộ hòa nhau ở mức bắt kịp cao nhất. Cả 5 bộ retrain bằng nhau (19 lần trên hai tình huống thật), nên luật chọn bộ báo nhầm ít nhất:
+
+| Con số | Được chọn | Nghĩa là |
+| --- | --- | --- |
+| Ngưỡng cảnh báo | **PSI 1,0** | Bằng ngưỡng Drift đang dùng |
+| Ngưỡng rất lớn | **PSI 1,5** | Vượt mức này thì retrain ngay |
+| N | **3 lần kiểm** | Đang cảnh báo mà kéo dài 3 lần kiểm thì retrain |
+| X | **50%** | Đang cảnh báo mà MAE tăng quá 50% thì retrain |
+
+**Mỗi tiêu chí đóng góp gì** (bộ tốt nhất của từng nhóm):
+
+| Cách quyết định | Bộ tốt nhất (cảnh báo / rất lớn / N / X) | Bắt kịp giảm 30%, 50% | Báo nhầm trung bình |
+| --- | --- | --- | --- |
+| Đang chạy | 1,0 / 1,0 / – / – | 93,2% | 5,9% |
+| Chỉ mức độ | 1,0 / 1,0 / – / – | 93,2% | 5,9% |
+| Mức độ + kéo dài (3a) | 0,7 / 1,0 / 7 / – | 93,2% | 5,9% |
+| Mức độ + sai số tăng | 1,0 / 1,5 / – / 50% | 91,7% | 3,5% |
+| **Cả ba (3b)** | **1,0 / 1,5 / 3 / 50%** | **93,2%** | **5,1%** |
+
+**So với cách đang chạy, theo từng dataset:**
+
+| | GD1501_A: đang chạy → ba mức | I‑94: đang chạy → ba mức |
+| --- | --- | --- |
+| Báo nhầm, bình thường | 1,3% → 0,6% | 2,2% → 2,2% |
+| Báo nhầm, giảm 10% | 17,6% → **13,1%** | 21,8% → 21,5% |
+| Báo nhầm, tăng 10% | 0,3% → 0,1% | 0,5% → 0,3% |
+| Báo nhầm, đổi ngắn | 1,3% → 0,7% | 2,1% → 2,1% |
+| Bắt kịp, giảm 30% | 100% → 100% | 84,8% → 84,8% |
+| Bắt kịp, giảm 50% | 100% → 100% | 87,9% → 87,9% |
+| Độ trễ, giảm 50% | 5 → 7 ngày | 6 → 6 ngày |
+| Bắt kịp, đổi dần (63 ngày) | 100% → 100% | 100% → 97,0% |
+
+**Đọc thế nào:**
+
+- **Hai tiêu chí mới không bắt thêm được lần nào, mà giúp bớt báo nhầm.** Chúng cho phép nâng mức "retrain ngay" từ 1,0 lên 1,5; thay đổi ở khoảng giữa phải kéo dài hoặc làm model đoán sai rõ rệt mới được retrain. Phần giảm chủ yếu ở Glasgow; I‑94 gần như không đổi.
+- **Đổi lại:** Glasgow giảm 50% bị báo chậm hơn 2 ngày (vẫn trong hạn 7 ngày); I‑94 sót 1 model khi đổi dần.
+- **Hạ ngưỡng cảnh báo không giúp gì.** Không bộ nào trong 224 bộ vượt 93,2%. Với ngưỡng cảnh báo 0,2–0,3, mọi bộ đều bị loại vì báo nhầm.
+- **I‑94 không lên quá 84,8% vì thiếu dữ liệu:** 5/33 model bị sót khi giảm 30%, trong đó 4 model đầu năm 2016 không có tuần nào đủ 126 giờ.
+- **Mức Cảnh báo ít khi hiện ra trước khi thay đổi mạnh.** Khi giảm 30%, PSI nhảy qua luôn 1,5 nên chỉ 12% model Glasgow và 0% model I‑94 có bước cảnh báo trước. Bước này thấy rõ khi giảm dần (Glasgow 88%) hoặc giảm 10% (Glasgow 82%). Phần demo nên dùng tình huống giảm dần.
+
+**Dự đoán trước khi chấm (viết trước bước 4):** tiêu chí thành công số 3 nhiều khả năng **trượt** ở GD0801 khi giảm 30%. E7 đã cho thấy 2/17 model ở đó có PSI cao nhất chỉ 0,35 và 0,40, dưới ngưỡng cảnh báo 1,0, nên ba mức cũng không thấy. Không sửa ngưỡng theo điều này, vì GD0801 thuộc nhóm chấm. Dự đoán 3 ở mục 3.9 ("sai số tăng" bắt được ca mùa vắng) vì vậy nhiều khả năng sai: tiêu chí này chỉ được xét khi đã ở mức Cảnh báo.
+
+### 4.4 Bước 4
+
+*(chưa chạy; chờ người dùng duyệt bốn con số)*
 
 ## 5. Kết luận và đề xuất
 

@@ -3,7 +3,7 @@ import { api } from "../api.js";
 import { announceTrainingStarted } from "../trainingMonitorState.js";
 import { holdPage } from "../pageProgress.js";
 import { normalizeTrainingConfiguration } from "../trainingConfiguration.js";
-import { decisionNote, driftStatusClass, driftStatusText, historyRetrainText, historyTrafficText, retrainReasonText, scheduleText, skipReasonText, trafficChange, windowTimeText } from "../driftText.js";
+import { decisionNote, driftCriteria, driftLevel, driftStatusClass, driftStatusText, historyRetrainText, historyTrafficText, levelReasonText, retrainReasonText, scheduleText, skipReasonText, trafficChange, windowTimeText } from "../driftText.js";
 import { problemWords } from "../problemText.js";
 import ConfirmDialog from "../ConfirmDialog.jsx";
 import Icon from "../components/Icon.jsx";
@@ -278,6 +278,7 @@ export default function DriftMonitor({ selectedRegion, refreshModels = async () 
   const displayCheck = pendingWindowChange ? null : selectedCheck;
   const featureRows = pendingWindowChange ? [] : driftFeatureRows(displayCheck);
   const traffic = pendingWindowChange ? null : trafficChange(displayCheck);
+  const criteria = pendingWindowChange ? null : driftCriteria(displayCheck);
   // Words of the region's problem; traffic when the region does not say.
   const words = problemWords(selectedRegion?.problem);
   const schedule = pendingWindowChange ? null : scheduleText(displayCheck);
@@ -333,7 +334,18 @@ export default function DriftMonitor({ selectedRegion, refreshModels = async () 
             <span>Status</span>
             <strong>{pendingWindowChange ? "Not checked" : driftStatusText(displayCheck)}</strong>
           </div>
-          {traffic && (
+          {criteria && [
+            [`${words.Noun} change (PSI)`, criteria.size],
+            ["Warning days", criteria.days],
+            ["Model error growth", criteria.error],
+          ].map(([label, item]) => (
+            <div className={`drift-criterion drift-criterion-${item.state}`} key={label}>
+              <span>{label}</span>
+              <strong>{item.text}</strong>
+              <small>{item.note}</small>
+            </div>
+          ))}
+          {traffic && !criteria && (
             <div className={`drift-traffic-card ${traffic.drifted ? "drift-traffic-changed" : ""}`}>
               <span>{words.Noun} change (PSI)</span>
               <strong>{traffic.text}</strong>
@@ -348,7 +360,7 @@ export default function DriftMonitor({ selectedRegion, refreshModels = async () 
             <span>Reference window</span>
             <strong>{displayCheck ? `${windowTimeText(displayCheck.reference_start_at)} - ${windowTimeText(displayCheck.reference_end_at)}` : "-"}</strong>
           </div>
-          <div>
+          <div className="drift-current-window">
             <span>Current window</span>
             <strong>{currentEnd ? `${currentStartPreview} -` : "-"}</strong>
             <input
@@ -376,8 +388,8 @@ export default function DriftMonitor({ selectedRegion, refreshModels = async () 
           </div>
         )}
         {displayCheck?.drift_detected && !displayCheck?.triggered_training_run_id && (
-          <div className="drift-retrain-action">
-            <span>Drift is detected for this region.</span>
+          <div className={`drift-retrain-action ${driftLevel(displayCheck) === "warning" ? "drift-retrain-action-warning" : ""}`}>
+            <span>{levelReasonText(displayCheck, words) || "Drift is detected for this region."}</span>
             <button disabled={checking} onClick={openRetrainModal}>
               Retrain now
             </button>
@@ -447,7 +459,7 @@ export default function DriftMonitor({ selectedRegion, refreshModels = async () 
                     onClick={() => selectCheck(check)}
                   >
                     <td>{formatDate(check.created_at)}</td>
-                    <td><StatusBadge value={check.status} /></td>
+                    <td><span className={`badge badge-${driftStatusClass(check)}`}>{driftStatusText(check)}</span></td>
                     <td>{historyTrafficText(check)}</td>
                     <td>{`${check.drifted_feature_count}/${check.feature_count}`}</td>
                     <td>{historyRetrainText(check, words)}</td>

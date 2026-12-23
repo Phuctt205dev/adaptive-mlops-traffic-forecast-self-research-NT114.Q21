@@ -1,4 +1,4 @@
-"""Built UI with synthetic APIs only: Drift page with the traffic-PSI decision and scheduled retrain.
+"""Built UI with synthetic APIs only: Drift page with the three drift levels (E9) and scheduled retrain.
 
 Never calls RKE2, Kaggle or GitHub. Run `npm run build` in frontend/ first.
 Usage: python frontend/tests/check_drift_ui.py [SCREENSHOT_DIR]
@@ -19,7 +19,8 @@ WEATHER = ["temperature", "dew_point", "wind_direction", "humidity", "wind_speed
            "snow_p_h", "air_pollution_index", "visibility_in_miles", "is_holiday", "weather_type", "weather_description"]
 
 
-def check(number, *, status, traffic=None, reason=None, skip=None, age=12.4, drifted=6, created="2026-11-27T00:00:00Z"):
+def check(number, *, status, traffic=None, reason=None, skip=None, age=12.4, drifted=6, created="2026-11-27T00:00:00Z",
+          level=None, why=None, days=0, growth=None):
     features = {name: {"type": "numeric", "metric": "psi", "value": 0.35 if i < drifted else 0.05,
                        "threshold": 0.2, "drift": i < drifted} for i, name in enumerate(WEATHER)}
     summary = {"feature_count": 13, "drifted_feature_count": drifted, "min_drifted_features": 2,
@@ -30,6 +31,11 @@ def check(number, *, status, traffic=None, reason=None, skip=None, age=12.4, dri
                        traffic_psi_threshold=1.0, drift_detected=traffic > 1.0, model_data_age_days=age,
                        scheduled_retrain_days=28)
         report["traffic"] = {"metric": "psi", "value": traffic, "threshold": 1.0, "drift": traffic > 1.0}
+    if level:   # checks saved since the three levels
+        summary.update(drift_level=level, drift_level_reason=why, traffic_retrain_psi_threshold=1.5, warning_checks=days,
+                       warning_checks_needed=3, error_growth_threshold=0.5)
+        if growth is not None:
+            summary["error_growth"] = growth
     if reason:
         report["retrain_reason"] = reason
     if skip:
@@ -44,11 +50,18 @@ def check(number, *, status, traffic=None, reason=None, skip=None, age=12.4, dri
 
 
 CHECKS = [
-    check(1, status="retrain_triggered", traffic=0.35, reason="scheduled", age=29.0, created="2026-11-27T00:00:00Z"),
-    check(2, status="retrain_triggered", traffic=2.5, reason="traffic_drift", created="2026-11-25T00:00:00Z"),
-    check(3, status="drift_detected", traffic=1.8, skip="candidate_pending", created="2026-11-23T00:00:00Z"),
-    check(4, status="stable", traffic=0.12, drifted=5, created="2026-11-21T00:00:00Z"),
-    check(5, status="drift_detected", drifted=6, created="2026-11-12T00:00:00Z"),   # saved before the change
+    check(1, status="retrain_triggered", traffic=0.35, reason="scheduled", age=29.0, created="2026-11-27T00:00:00Z", level="normal"),
+    check(2, status="retrain_triggered", traffic=1.31, reason="traffic_drift", created="2026-11-25T00:00:00Z",
+          level="retrain", why="repeated_warning", days=3, growth={"value": 0.27}),
+    check(3, status="drift_detected", traffic=1.22, created="2026-11-24T00:00:00Z",
+          level="warning", days=2, growth={"value": 0.21}),
+    check(4, status="drift_detected", traffic=1.12, created="2026-11-23T00:00:00Z",
+          level="warning", days=1, growth={"value": None, "reason": "model_too_new"}),
+    check(5, status="drift_detected", traffic=1.8, skip="candidate_pending", created="2026-11-22T00:00:00Z",
+          level="retrain", why="large_change", days=1),
+    check(6, status="stable", traffic=0.12, drifted=5, created="2026-11-21T00:00:00Z", level="normal"),
+    check(7, status="drift_detected", traffic=1.8, created="2026-11-15T00:00:00Z"),   # saved before the levels (E9)
+    check(8, status="drift_detected", drifted=6, created="2026-11-12T00:00:00Z"),     # saved before the traffic signal (E3)
 ]
 
 
@@ -111,52 +124,81 @@ def main():
             history = page.locator("table", has=page.locator("th", has_text="Method"))   # Drift History only
             rows = history.locator("tbody tr")
             expect(rows).to_have_count(5)
+            page.get_by_role("button", name="Show all").click()
+            expect(rows).to_have_count(8)
+            criteria = page.locator(".drift-criterion")
+            note = page.locator(".drift-threshold-note")
+            action = page.locator(".drift-retrain-action")
 
             expect(status).to_contain_text("Scheduled retrain")
             expect(status).to_have_class("drift-status-card drift-status-scheduled")
-            expect(summary).to_contain_text("Traffic change (PSI)")
-            expect(summary).to_contain_text("0.35 / 1.00")
-            expect(summary).to_contain_text("Within threshold")
+            expect(criteria).to_have_count(3)
+            expect(criteria.nth(0)).to_contain_text("Traffic change (PSI)")
+            expect(criteria.nth(0)).to_contain_text("0.35")
+            expect(criteria.nth(0)).to_contain_text("Warning above 1.00, retrain above 1.50")
+            expect(criteria.nth(1)).to_contain_text("0 / 3")
+            expect(criteria.nth(2)).to_contain_text("Measured only during a warning")
             expect(summary).to_contain_text("Weather features (reference)")
             expect(page.get_by_text("Retrain triggered (scheduled, model data older than 28 days): run-1")).to_be_visible()
             expect(page.get_by_text("Weather and Holiday Scores (reference)")).to_be_visible()
-            note = page.locator(".drift-threshold-note")
-            expect(note).to_contain_text("PSI of traffic_volume above 1.00")
+            expect(note).to_contain_text("PSI of traffic_volume above 1.00 is a warning, above 1.50 is a retrain")
             expect(note).to_contain_text("Model data is 29 days old at this check; scheduled retrain at 28 days.")
-            cases.append("scheduled retrain: blue status, traffic PSI card, weather marked as reference")
+            cases.append("scheduled retrain: blue status, three criteria, weather marked as reference")
 
-            header = history.locator("thead")
-            expect(header).to_contain_text("Traffic PSI")
+            expect(history.locator("thead")).to_contain_text("Traffic PSI")
+            for index, words in enumerate(("Scheduled retrain", "Retrain triggered", "Warning", "Warning", "Retrain needed",
+                                           "Normal", "Drift detected", "Drift detected")):
+                expect(rows.nth(index).locator(".badge")).to_have_text(words)
             expect(rows.nth(0)).to_contain_text("0.35")
-            expect(rows.nth(0)).to_contain_text("scheduled")
             expect(rows.nth(1)).to_contain_text("traffic")
-            expect(rows.nth(4)).to_contain_text("-")
-            cases.append("history shows traffic PSI and the retrain reason")
+            cases.append("history shows the level, traffic PSI and the retrain reason")
 
             rows.nth(1).click()
-            expect(status).to_contain_text("Retrain triggered")
             expect(status).to_have_class("drift-status-card drift-status-retrain_triggered")
-            expect(page.locator(".drift-traffic-card")).to_have_class("drift-traffic-card drift-traffic-changed")
-            expect(summary).to_contain_text("Above threshold")
-            expect(page.get_by_text("Retrain triggered (traffic changed): run-2")).to_be_visible()
-            cases.append("traffic drift retrain keeps the warning colour")
+            expect(criteria.nth(1)).to_have_class("drift-criterion drift-criterion-retrain")
+            expect(criteria.nth(1)).to_contain_text("3 / 3")
+            expect(page.get_by_text("Retrain triggered (warning repeated for several days): run-2")).to_be_visible()
+            cases.append("a warning that lasts three days retrains and says so")
 
             rows.nth(2).click()
-            expect(status).to_contain_text("Drift detected")
-            expect(page.get_by_text("Retrain skipped: A model retrained from the active model is waiting to be activated")).to_be_visible()
-            cases.append("pending candidate is explained in words")
-
+            expect(status).to_have_class("drift-status-card drift-status-warning")
+            expect(criteria.nth(1)).to_contain_text("2 / 3")
+            expect(criteria.nth(2)).to_contain_text("+21%")
+            expect(action).to_contain_text("Warning: the traffic pattern changed, but not enough to retrain automatically.")
+            expect(action.get_by_role("button", name="Retrain now")).to_be_enabled()
+            if shots:
+                shots.mkdir(parents=True, exist_ok=True)
+                page.set_viewport_size({"width": 1440, "height": 2600})
+                page.locator(".drift-layout").screenshot(path=str(shots / "drift-warning.png"))
+                page.set_viewport_size({"width": 1440, "height": 1050})
             rows.nth(3).click()
-            expect(status).to_contain_text("Stable")
-            expect(summary).to_contain_text("5/13")
-            cases.append("weather drift alone shows Stable")
+            expect(criteria.nth(2)).to_contain_text("The model needs 14 days of data after training")
+            cases.append("a warning is amber, keeps manual retrain and explains the error criterion")
 
             rows.nth(4).click()
+            expect(status).to_contain_text("Retrain needed")
+            expect(action).to_contain_text("The traffic change is very large (PSI 1.80).")
+            expect(page.get_by_text("Retrain skipped: A model retrained from the active model is waiting to be activated")).to_be_visible()
+            cases.append("a very large change with a pending candidate is explained in words")
+
+            rows.nth(5).click()
+            expect(status).to_contain_text("Normal")
+            expect(status).to_have_class("drift-status-card drift-status-stable")
+            expect(summary).to_contain_text("5/13")
+            expect(action).to_have_count(0)
+            cases.append("weather drift alone shows Normal")
+
+            rows.nth(6).click()
+            expect(status).to_contain_text("Drift detected")
+            expect(criteria).to_have_count(0)
+            expect(page.locator(".drift-traffic-card")).to_contain_text("1.80 / 1.00")
+            expect(action).to_contain_text("Drift is detected for this region.")
+            rows.nth(7).click()
             expect(page.locator(".drift-traffic-card")).to_have_count(0)
             expect(page.get_by_text("Feature Scores", exact=True)).to_be_visible()
             expect(note).to_contain_text("Drift is detected when at least 2 features exceed their thresholds.")
             expect(summary).to_contain_text("Drifted features")
-            cases.append("checks saved before the change keep the old view")
+            cases.append("checks saved before the levels keep the old view")
 
             rows.nth(0).click()
             for width in (1440, 390, 320):
@@ -172,7 +214,10 @@ def main():
                 # Tall enough that the whole page fits without scrolling under the sticky top bar.
                 page.set_viewport_size({"width": 1440, "height": 2600})
                 page.evaluate("window.scrollTo(0, 0)")
-                page.locator(".drift-layout").screenshot(path=str(shots / "E3-8-drift-page-after.png"))
+                page.locator(".drift-layout").screenshot(path=str(shots / "drift-scheduled.png"))
+                rows.nth(2).click()
+                page.set_viewport_size({"width": 390, "height": 2600})
+                page.locator(".drift-summary").screenshot(path=str(shots / "drift-warning-390.png"))
             assert not errors, errors
             browser.close()
     finally:

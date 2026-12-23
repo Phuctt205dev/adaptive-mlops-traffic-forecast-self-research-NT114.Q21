@@ -368,6 +368,49 @@ def get_model_quality(db, region_id, *, mode="reference", start_at=None, hours=1
         _evaluation_lock.release()
 
 
+def window_errors(db, region_id, starts, *, hours, expected_model_id, serving_runtime=None):
+    """Mean absolute error of the active model in each window [start, start + hours).
+
+    Read-only, used by the drift check. One lock covers all windows. Returns
+    [{"mae": float | None, "hours": hours with both a prediction and an actual value}].
+    """
+    region = db.get(Region, region_id)
+    model = db.get(ModelVersion, region.active_model_version_id) if region and region.active_model_version_id else None
+    if model is None or model.id != expected_model_id:
+        raise ApplicationError("quality_active_model_changed", "Active model changed. Refresh the region before evaluating.", 409)
+    training, dataset = predictions._active_training_context(db, model)
+    problem = predictions.run_problem(training, dataset)
+    if not _evaluation_lock.acquire(blocking=False):
+        raise ApplicationError("quality_busy", "A quality report is already being calculated. Try again shortly.", 503)
+    release = None
+    try:
+        release = _acquire_serving(serving_runtime)
+        if release is None:
+            raise ApplicationError("quality_busy", "Prediction service is busy. Try again shortly.", 503)
+        frame = predictions._download_dataset_frame(dataset)
+        timezone = ZoneInfo(region.timezone)
+        times = frame["date_time"].map(lambda value: _local_time(value, timezone))
+        results = []
+        for start in starts:
+            start = _local_time(start, timezone)
+            inside = (times >= start) & (times < start + pd.Timedelta(hours=hours))
+            rows = frame[inside].assign(date_time=times[inside]).sort_values("date_time")
+            if rows["date_time"].duplicated().any():
+                raise ApplicationError("quality_duplicate_times", "Dataset contains ambiguous or duplicate local hours.", 409)
+            predicted = _predict_points(model, training, dataset, rows, problem=problem) if len(rows) else {}
+            errors = []
+            for when, actual in zip(rows["date_time"], rows[problem.target_column]):
+                actual, value = _number(actual), _number(predicted.get(pd.Timestamp(when).to_pydatetime()))
+                if actual is not None and actual >= 0 and value is not None:
+                    errors.append(abs(actual - value))
+            results.append({"mae": _mean(errors), "hours": len(errors)})
+        return results
+    finally:
+        if release is not None:
+            release()
+        _evaluation_lock.release()
+
+
 COMPARE_HOURS = 168  # One week keeps the shared prediction lock short.
 SAME_WITHIN_PERCENT = 0.5  # Matches frontend/src/modelQualityText.js.
 

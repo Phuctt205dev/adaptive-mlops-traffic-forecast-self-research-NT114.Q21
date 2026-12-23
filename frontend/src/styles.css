@@ -555,9 +555,9 @@ tbody tr:hover td { background: var(--color-surface-muted); }
   white-space: nowrap;
 }
 .badge-active, .badge-valid, .badge-completed, .badge-admin, .badge-stable, .badge-ready { background: var(--color-success-tint); color: var(--color-success-text); }
-.badge-candidate, .badge-training, .badge-queued, .badge-user, .badge-running { background: var(--color-primary-tint); color: var(--color-primary-text); }
+.badge-candidate, .badge-training, .badge-queued, .badge-user, .badge-running, .badge-scheduled { background: var(--color-primary-tint); color: var(--color-primary-text); }
 .badge-failed, .badge-validation_failed, .badge-inactive, .badge-drift_detected, .badge-retrain_triggered { background: var(--color-danger-tint); color: var(--color-danger-text); }
-.badge-uploaded, .badge-processing, .badge-validating, .badge-skipped, .badge-preparing { background: var(--color-warning-tint); color: var(--color-warning-text); }
+.badge-uploaded, .badge-processing, .badge-validating, .badge-skipped, .badge-preparing, .badge-warning { background: var(--color-warning-tint); color: var(--color-warning-text); }
 .badge-archived { background: var(--color-surface-sunken); color: var(--color-muted); }
 
 .inline-status { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: var(--radius-pill); font-size: var(--fs-xs); font-weight: var(--fw-semibold); }
@@ -1023,19 +1023,21 @@ tbody tr:hover td { background: var(--color-surface-muted); }
 /* Drift */
 .drift-layout .card-header { flex-wrap: wrap; }
 .drift-toggle { display: inline-flex; align-items: center; gap: 6px; color: var(--color-text-secondary); font-size: var(--fs-sm); font-weight: var(--fw-medium); }
-.drift-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--space-2); margin-top: var(--space-3); }
+.drift-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: var(--space-2); margin-top: var(--space-3); }
+.drift-summary > .drift-current-window { grid-column: span 2; }
 .drift-summary > div { display: grid; align-content: start; gap: 2px; min-width: 0; padding: 10px var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-surface-muted); }
 .drift-summary span { color: var(--color-muted); font-size: var(--fs-xs); font-weight: var(--fw-medium); }
 .drift-summary strong { font-size: var(--fs-sm); font-weight: var(--fw-semibold); line-height: 1.35; }
 .drift-summary small { color: var(--color-muted); font-size: var(--fs-2xs); }
-.drift-status-card strong, .drift-traffic-card strong { font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
+.drift-status-card strong, .drift-traffic-card strong, .drift-criterion strong { font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
 .drift-window-input { margin-top: 4px; min-height: var(--control-h-sm); font-size: var(--fs-xs); }
 .drift-summary > .drift-status-stable { border-color: var(--color-success-border); background: var(--color-success-soft); }
-.drift-summary > .drift-status-drift_detected, .drift-summary > .drift-status-retrain_triggered, .drift-summary > .drift-status-failed, .drift-summary > .drift-traffic-changed { border-color: var(--color-danger-border); background: var(--color-danger-soft); }
-.drift-summary > .drift-status-skipped { border-color: var(--color-warning-border); background: var(--color-warning-soft); }
+.drift-summary > .drift-status-drift_detected, .drift-summary > .drift-status-retrain_triggered, .drift-summary > .drift-status-failed, .drift-summary > .drift-traffic-changed, .drift-summary > .drift-criterion-retrain { border-color: var(--color-danger-border); background: var(--color-danger-soft); }
+.drift-summary > .drift-status-skipped, .drift-summary > .drift-status-warning, .drift-summary > .drift-criterion-warning { border-color: var(--color-warning-border); background: var(--color-warning-soft); }
 .drift-summary > .drift-status-scheduled, .drift-summary > .drift-status-pending { border-color: var(--color-primary-border); background: var(--color-primary-soft); }
 .drift-threshold-note { margin-top: var(--space-2); font-size: var(--fs-xs); line-height: 1.5; }
 .drift-retrain-action { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-3); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-danger-border); border-radius: var(--radius-card); background: var(--color-danger-soft); color: #991b1b; font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
+.drift-retrain-action-warning { border-color: var(--color-warning-border); background: var(--color-warning-soft); color: var(--color-warning-text); }
 .drift-layout .table-wrap { max-height: 440px; }
 
 /* Profile */
@@ -1131,6 +1133,7 @@ tbody tr:hover td { background: var(--color-surface-muted); }
   .app-dialog-footer { padding: var(--space-3) var(--space-4); }
   .app-dialog-footer button { flex: 1; }
   .training-config-expanded .training-config-dates, .training-config-expanded .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .drift-summary > .drift-current-window { grid-column: auto; }
   .drift-retrain-action { flex-wrap: wrap; }
   .cell-file { max-width: 200px; }
 }

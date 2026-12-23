@@ -223,6 +223,39 @@ class QualityReportTests(unittest.TestCase):
                 quality.get_model_quality(db, self.region.id, **kwargs)
             self.assertEqual(error.exception.code, code)
 
+    def window_errors(self, starts, frame=None, model_id=None, **kwargs):
+        frame = self.frame if frame is None else frame
+        db = Mock()
+        db.get.side_effect = lambda cls, identity: self.region if cls is Region else self.model
+        predicted = lambda model, training, dataset, rows, problem: {
+            when: value for when, value in fake_predictions(self.frame).items() if when in set(rows["date_time"])}
+        with patch.object(quality.predictions, "_active_training_context", return_value=(self.training, self.dataset)), \
+             patch.object(quality.predictions, "_download_dataset_frame", return_value=frame) as self.download, \
+             patch.object(quality, "_predict_points", side_effect=predicted):
+            try:
+                return quality.window_errors(db, self.region.id, starts, hours=2,
+                                             expected_model_id=model_id or self.model.id, **kwargs)
+            finally:
+                db.commit.assert_not_called()
+                self.assertFalse(quality._evaluation_lock.locked())
+
+    def test_window_errors_match_hand_calculation_and_read_the_dataset_once(self):
+        first, last, after = "2026-06-01 08:00", "2026-06-01 10:00", "2026-07-01"
+        self.assertEqual(self.window_errors([first, last, after]),
+                         [{"mae": 150, "hours": 2}, {"mae": 350, "hours": 2}, {"mae": None, "hours": 0}])
+        self.assertEqual(self.download.call_count, 1)
+        self.frame["traffic_volume"] = [1000, np.nan, 4000, -1]   # missing and invalid actual values are not scored
+        self.assertEqual(self.window_errors([first, last]), [{"mae": 100, "hours": 1}, {"mae": 500, "hours": 1}])
+
+    def test_window_errors_reject_changed_model_duplicate_hours_and_busy_runtime(self):
+        busy = SimpleNamespace(try_exclusive=lambda: False)
+        for kwargs, code in (({"model_id": uuid.uuid4()}, "quality_active_model_changed"),
+                             ({"frame": pd.concat([self.frame, self.frame])}, "quality_duplicate_times"),
+                             ({"serving_runtime": busy}, "quality_busy")):
+            with self.subTest(code=code), self.assertRaises(ApplicationError) as error:
+                self.window_errors(["2026-06-01 08:00"], **kwargs)
+            self.assertEqual(error.exception.code, code)
+
     def test_report_rejects_busy_serving_runtime_and_releases_its_own_lock(self):
         db = Mock()
         db.get.side_effect = lambda cls, identity: self.region if cls is Region else self.model

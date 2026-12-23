@@ -18,6 +18,29 @@ bền vững để chuyển đổi; admin cần bật lại những vùng muốn
 - Trong lúc tải/lưu lựa chọn, checkbox và Check now tạm khóa. Lưu lỗi sẽ có
   thông báo và giao diện đọc lại trạng thái server để tránh giữ tick chưa được xác nhận.
 
+## Ba mức: Bình thường, Cảnh báo, Retrain (theo thực nghiệm E9)
+
+Mỗi lần kiểm được xếp vào một mức, theo ba tiêu chí:
+
+| Tiêu chí | Đo bằng | Cài đặt |
+| --- | --- | --- |
+| Thay đổi lớn cỡ nào | PSI của cột mục tiêu | cảnh báo khi > `drift_traffic_psi_threshold = 1.0`; retrain ngay khi > `drift_traffic_retrain_psi_threshold = 1.5` |
+| Kéo dài bao lâu | Số ngày kiểm liên tiếp trên ngưỡng cảnh báo, cùng một model | `drift_warning_checks = 3` (0 = tắt) |
+| Model đoán kém đi bao nhiêu | MAE 7 ngày gần nhất so với 7 ngày đầu sau mốc train | `drift_error_growth_threshold = 0.5` (tăng quá 50%) |
+
+- **Bình thường** (`normal`): PSI ≤ 1,0. Không làm gì.
+- **Cảnh báo** (`warning`): 1,0 < PSI ≤ 1,5. Chỉ ghi và hiện lên tab Drift. Admin vẫn bấm Retrain now được.
+- **Retrain** (`retrain`): PSI > 1,5; hoặc đang cảnh báo đủ 3 ngày liên tiếp; hoặc đang cảnh báo mà sai số tăng quá 50%.
+
+Cách đếm:
+
+- Một ngày tính một lần, dù bấm Check now nhiều lần; lấy lần kiểm mới nhất của ngày đó. Ngày bị bỏ qua (thiếu giờ) không cộng cũng không xóa số đếm. Đổi model active thì đếm lại từ đầu.
+- Sai số chỉ được đo khi đang ở mức Cảnh báo, và khi model đã có ít nhất 14 ngày dữ liệu sau mốc train, mỗi tuần đủ 80% số giờ. Không đo được (thiếu giờ, dịch vụ dự báo đang bận) thì tiêu chí này im lặng, lần kiểm vẫn xong.
+
+Mức lưu trong JSON của `drift_checks`: `summary.drift_level`, `summary.drift_level_reason` (`large_change`, `repeated_warning`, `error_growth`), `summary.warning_checks`, `summary.error_growth`. Không đổi schema: Cảnh báo dùng trạng thái `drift_detected` có sẵn. Lần kiểm lưu trước bản này không có mức và hiện như cũ. Luật nằm ở `backend/app/services/drift_levels.py`.
+
+Số đo ở [E9](../../experiments/E9-tai-huan-luyen-ba-muc.md): sai số cả năm ngang cách cũ (retrain ngay khi PSI > 1,0), báo nhầm ít hơn ở nhóm dò; đổi lại, thay đổi có PSI trong khoảng 1,0–1,5 được retrain chậm hơn khoảng 2 ngày.
+
 ## Khi nào hệ thống tự retrain (theo thực nghiệm E3)
 
 Mỗi ngày lúc 00:00 (DAG `traffic_region_drift_monitoring`), backend so **7 ngày
@@ -26,7 +49,7 @@ Từ bản này, **drift được quyết định bằng chính số xe**:
 
 | Tín hiệu | Dùng để | Ngưỡng |
 | --- | --- | --- |
-| PSI của `traffic_volume` (hàm `calculate_traffic_drift` trong `src/feature_drift.py`) | **Báo drift và retrain** | `drift_traffic_psi_threshold = 1.0` |
+| PSI của `traffic_volume` (hàm `calculate_traffic_drift` trong `src/feature_drift.py`) | **Cảnh báo và retrain** | cảnh báo 1,0; retrain 1,5 (ba mức ở trên) |
 | PSI/JS của 13 cột thời tiết, ngày lễ | Chỉ **hiển thị tham khảo** | như cũ (0,2 / 0,15, ≥ 2 cột) |
 | Tuổi dữ liệu của model active (ngày kiểm − `train_end_date`) | **Retrain định kỳ** | `drift_scheduled_retrain_days = 28` (0 = tắt) |
 
@@ -37,11 +60,11 @@ nhầm 5%, phát hiện giảm đột ngột 30% sau 5 ngày; với model hiện
 
 Quy tắc tự retrain (chỉ khi vùng bật **Auto retrain** và công tắc toàn hệ thống bật):
 
-1. **PSI số xe > 1,0** → retrain, lý do `traffic_drift`. Bỏ qua (`candidate_pending`)
+1. **Mức Retrain** → retrain, lý do `traffic_drift`. Bỏ qua (`candidate_pending`)
    nếu trong 28 ngày qua đã có lượt retrain tự động **từ chính model active này**
    — model mới của lượt đó đang chờ Activate, retrain lại chỉ lặp cùng việc.
    Admin bấm Check now kèm force vẫn retrain được.
-2. Không có drift, **dữ liệu của model active đã cũ ≥ 28 ngày** và 28 ngày qua chưa
+2. Chưa tới mức Retrain, **dữ liệu của model active đã cũ ≥ 28 ngày** và 28 ngày qua chưa
    có lượt retrain tự động nào (không tính lượt lỗi/hủy) → retrain, lý do `scheduled`.
 3. Các chặn cũ giữ nguyên: đang có training chạy (`training_already_running`),
    thời gian chờ 72 giờ (`cooldown_active`).
@@ -61,7 +84,7 @@ hơn hoặc không so được thì hỏi lại trước khi đổi. Không đ�
 của `drift_checks` (`summary.traffic_psi`, `summary.weather_drift_detected`,
 `summary.model_data_age_days`, `retrain_reason`, `traffic`).
 
-Tab Drift: ô **Traffic change (PSI)** (giá trị / ngưỡng), ô thời tiết ghi
+Tab Drift: ba ô tiêu chí **Traffic change (PSI)**, **Warning days**, **Model error growth**, ô thời tiết ghi
 "(reference)", trạng thái **Scheduled retrain** nền xanh dương (không phải cảnh
 báo), lý do retrain/bỏ qua bằng lời, lịch sử có cột Traffic PSI và lý do. Lần
 kiểm lưu trước bản này vẫn hiển thị như cũ.
@@ -83,6 +106,8 @@ thêm schema hay yêu cầu migration runtime cho bản cập nhật này.
 
 `tests/test_drift_settings.py` kiểm lưu/đọc qua session khác, cách ly vùng,
 quyền admin, đầu vào và chặn dispatch ngoài lựa chọn. Training được giả lập.
+`tests/test_drift_levels.py` kiểm ba mức: từng nhánh của luật, đếm ngày, đo sai số, chuỗi ngày kiểm lưu vào DB tạm.
+`experiments/scripts/e9_step7_check_levels.py` so `_check_region` với luật của thực nghiệm trên dữ liệu thật.
 `tests/test_drift_traffic_decision.py` kiểm PSI số xe, quyết định retrain theo số xe và theo lịch, `candidate_pending`,
 lượt lỗi/hủy không chặn lịch, công tắc vùng và `trigger_reason`. `frontend/tests/driftText.test.js` kiểm chữ hiển thị;
 `frontend/tests/check_drift_ui.py` kiểm tab Drift với API giả (lý do retrain, lần kiểm cũ, 1440/390/320 px).

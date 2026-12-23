@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  decisionNote, driftStatusClass, driftStatusText, historyRetrainText, historyTrafficText,
-  retrainReasonText, scheduleText, skipReasonText, trafficChange,
+  decisionNote, driftCriteria, driftStatusClass, driftStatusText, historyRetrainText, historyTrafficText,
+  levelReasonText, retrainReasonText, scheduleText, skipReasonText, trafficChange,
 } from "../src/driftText.js";
 
 const check = (summary = {}, extra = {}, status = "stable") => ({
@@ -48,6 +48,75 @@ test("a traffic retrain keeps the warning status", () => {
   assert.equal(driftStatusClass(traffic), "retrain_triggered");
   assert.equal(retrainReasonText(traffic), "traffic changed");
   assert.equal(historyRetrainText(traffic), "traffic");
+});
+
+// Checks saved since the three levels (experiment E9).
+const levelled = (level, summary = {}, status = level === "normal" ? "stable" : "drift_detected", extra = {}) => check({
+  drift_level: level, drift_level_reason: null, traffic_retrain_psi_threshold: 1.5, warning_checks: 0,
+  warning_checks_needed: 3, error_growth_threshold: 0.5, drift_detected: level !== "normal", ...summary }, extra, status);
+
+test("a normal check shows its three criteria", () => {
+  const normal = levelled("normal");
+  assert.equal(driftStatusText(normal), "Normal");
+  assert.equal(driftStatusClass(normal), "stable");
+  assert.equal(levelReasonText(normal), null);
+  assert.deepEqual(driftCriteria(normal), {
+    size: { text: "0.35", note: "Warning above 1.00, retrain above 1.50", state: "normal" },
+    days: { text: "0 / 3", note: "Days in a row above 1.00", state: "normal" },
+    error: { text: "-", note: "Measured only during a warning", state: "normal" },
+  });
+});
+
+test("a warning is not shown as a retrain", () => {
+  const warning = levelled("warning", { traffic_psi: 1.2, warning_checks: 2, error_growth: { value: 0.204 } });
+  assert.equal(driftStatusText(warning), "Warning");
+  assert.equal(driftStatusClass(warning), "warning");
+  assert.match(levelReasonText(warning), /not enough to retrain automatically/);
+  const { size, days, error } = driftCriteria(warning);
+  assert.deepEqual([size.text, size.state, days.text, days.state, error.text, error.state],
+    ["1.20", "warning", "2 / 3", "warning", "+20%", "normal"]);
+});
+
+test("the error criterion says why it could not be measured", () => {
+  const note = (reason) => driftCriteria(levelled("warning", { traffic_psi: 1.2, warning_checks: 1, error_growth: { value: null, reason } })).error;
+  assert.equal(note("model_too_new").text, "-");
+  assert.match(note("model_too_new").note, /14 days/);
+  assert.match(note("quality_busy").note, /busy/);
+  assert.equal(note("something_new").note, "Could not be measured at this check");
+});
+
+test("each reason for a retrain has its own words", () => {
+  const large = levelled("retrain", { traffic_psi: 1.7, warning_checks: 1, drift_level_reason: "large_change" });
+  assert.equal(driftStatusText(large), "Retrain needed");
+  assert.equal(driftStatusClass(large), "drift_detected");
+  assert.equal(levelReasonText(large), "The traffic change is very large (PSI 1.70).");
+  assert.equal(driftCriteria(large).size.state, "retrain");
+
+  const triggered = (summary) => levelled("retrain", summary, "retrain_triggered", { retrain_reason: "traffic_drift" });
+  const repeated = triggered({ traffic_psi: 1.2, warning_checks: 3, drift_level_reason: "repeated_warning" });
+  assert.equal(driftStatusText(repeated), "Retrain triggered");
+  assert.equal(retrainReasonText(repeated), "warning repeated for several days");
+  assert.equal(levelReasonText(repeated), "The warning has lasted 3 days in a row.");
+  assert.equal(driftCriteria(repeated).days.state, "retrain");
+
+  const error = triggered({ traffic_psi: 1.2, warning_checks: 1, drift_level_reason: "error_growth", error_growth: { value: 0.61 } });
+  assert.equal(retrainReasonText(error), "model error grew");
+  assert.match(levelReasonText(error), /grew \+61%/);
+  assert.equal(driftCriteria(error).error.state, "retrain");
+});
+
+test("the note explains all three criteria", () => {
+  const note = decisionNote(levelled("normal"));
+  assert.match(note, /PSI of traffic_volume above 1\.00 is a warning, above 1\.50 is a retrain/);
+  assert.match(note, /after 3 days in a row, or when the model's average error is more than 50% higher/);
+  assert.doesNotMatch(decisionNote(levelled("normal", { warning_checks_needed: 0 })), /days in a row/);
+});
+
+test("checks saved before the levels keep the old text", () => {
+  const before = check({ traffic_psi: 1.2, drift_detected: true }, {}, "drift_detected");
+  assert.equal(driftCriteria(before), null);
+  assert.equal(levelReasonText(before), null);
+  assert.equal(driftStatusText(before), "Drift detected");
 });
 
 test("schedule text shows model data age or that the schedule is off", () => {

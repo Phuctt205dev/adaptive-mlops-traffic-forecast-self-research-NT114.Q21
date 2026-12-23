@@ -1,6 +1,6 @@
 # E9 — Tái huấn luyện theo ba mức có tốt hơn cách đang chạy không?
 
-> **Cập nhật:** 24/12/2026 · **Trạng thái:** thiết kế (mục 1–3) đã được người dùng duyệt 24/12, **trước khi chạy** (commit `0a7667c`); đã chạy bước 1–3, chờ duyệt bốn con số; bước 4, 5 chưa chạy.
+> **Cập nhật:** 24/12/2026 · **Trạng thái:** thiết kế (mục 1–3) đã được người dùng duyệt 24/12, **trước khi chạy** (commit `0a7667c`); bốn con số được người dùng duyệt trước khi chấm; đã chạy bước 1–3.
 > **Kết luận ngắn:** *(viết sau khi chạy)*
 
 Mục 1–3 được chốt **trước khi chạy**. Sau khi chạy, nếu phải đổi điều gì ở đây thì ghi thêm ở mục 3.9, không sửa âm thầm.
@@ -179,7 +179,10 @@ Số lần retrain chỉ ghi lại, không dùng để chấm đạt hay trượ
 3. "Sai số tăng" bắt được ca mùa vắng tốt hơn "kéo dài", vì model đoán sai ngay cả khi PSI còn thấp.
 4. Ở nơi ổn định, ba mức gần bằng cách đang chạy; khác biệt chủ yếu ở năm COVID.
 
-**Thay đổi so với thiết kế này:** *(chưa có)*
+**Thay đổi so với thiết kế này** (ghi trước khi chạy bước 4):
+
+- Bước 4 thêm một dòng tham khảo "hệ thống trước khi cải tiến": luật đang chạy và model cuối học 85%. Dòng này cho biết hai cải tiến cộng lại được bao nhiêu; không dùng để chấm đạt hay trượt.
+- Ngưỡng cảnh báo được chọn là 1,0, nên "cập nhật ngay" ở bước 4 trùng với chính sách "B > 1,0" của E3.
 
 ### 3.10 Giới hạn biết trước
 
@@ -279,7 +282,7 @@ Mỗi chấm là một bộ bốn con số. Góc trên bên trái là tốt nh�
 
 ### 4.4 Bước 4
 
-*(chưa chạy; chờ người dùng duyệt bốn con số)*
+*(chưa chạy)*
 
 ## 5. Kết luận và đề xuất
 

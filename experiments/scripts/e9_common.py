@@ -181,7 +181,8 @@ class Watcher:
 class Simulator:
     """Replays one real scenario; fits are cached per training day, so policies share them."""
 
-    def __init__(self, dataset, m0_end, end):
+    def __init__(self, dataset, m0_end, end, share=1.0):
+        self.share = share
         self.dataset, self.m0_end, self.end = dataset, pd.Timestamp(m0_end), pd.Timestamp(end)
         self.df, self.raw = features(dataset), raw(dataset)
         self.ahead = self.df[(self.df.date_time >= self.m0_end) & (self.df.date_time < self.end)]
@@ -192,7 +193,7 @@ class Simulator:
         """(absolute errors on the whole simulated period, fit seconds) of the model trained up to `day`."""
         if day not in self.models:
             started = time.perf_counter()
-            fitted = fit(self.df, self.dataset, day)
+            fitted = fit(self.df, self.dataset, day, self.share)
             seconds = time.perf_counter() - started
             self.models[day] = np.abs(self.actual - predict(fitted, self.ahead)), seconds
         return self.models[day]
@@ -202,8 +203,8 @@ class Simulator:
             self.psis[train_end, day] = psi_at(self.raw, train_end, day)[1]
         return self.psis[train_end, day]
 
-    def run(self, rule=None, every=None):
-        """rule = (warn, big, repeats, growth) or None; every = scheduled days or None."""
+    def run(self, rule=None, every=None, on_days=()):
+        """rule = (warn, big, repeats, growth) or None; every = scheduled days or None; on_days = fixed retrain days."""
         last, watch = self.m0_end, Watcher(*rule) if rule else None
         errors, retrains, seconds, log = np.zeros(len(self.times)), [], 0.0, []
         for day in pd.date_range(self.m0_end, self.end - DAY, freq="D"):
@@ -213,7 +214,7 @@ class Simulator:
                     psi = self.psi(last, day)
                     level = watch.level(psi, error_growth(self.times, self.model(last)[0], last, day) if rule[3] else None)
                     log.append((day, level, psi))
-                due = every and (day - last) >= every * DAY
+                due = (every and (day - last) >= every * DAY) or day in on_days
                 if day - last >= S.drift_retrain_cooldown_hours * pd.Timedelta(hours=1) and (level.startswith("retrain") or due):
                     retrains.append((day, level if level.startswith("retrain") else "schedule"))
                     last, watch = day, Watcher(*rule) if rule else None

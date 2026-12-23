@@ -185,6 +185,8 @@ Số lần retrain chỉ ghi lại, không dùng để chấm đạt hay trượ
 - Ngưỡng cảnh báo được chọn là 1,0, nên "cập nhật ngay" ở bước 4 trùng với chính sách "B > 1,0" của E3.
 - **Bước 6 (thêm ngày 24/12, ghi trước khi chạy): học 85% hay 100% với LSTM, GRU.** Tám thời điểm retrain cố định, trải trên 4 tình huống. Mỗi thời điểm huấn luyện hai bản với cấu hình mặc định của hệ thống (chuỗi 72 giờ, 3 epoch, batch 32), rồi so MAE 28 ngày sau. **Áp dụng 100% cho một loại model** nếu bản 100% tốt hơn ở ≥ 6/8 thời điểm và MAE trung bình không tệ hơn; không đạt thì loại đó giữ 85%.
 
+- **Bước 7 (thêm ngày 24/12, sau khi viết mã cho hệ thống):** chạy hàm `_check_region` thật từng ngày trên 6 tình huống và so mức, lý do, số ngày liên tiếp, mức tăng sai số với luật ba mức của thực nghiệm. Phải khớp mọi ngày.
+
 ### 3.10 Giới hạn biết trước
 
 - Mô phỏng dùng LightGBM như E3. LSTM, GRU dùng số xe các giờ trước nên có thể phản ứng khác.
@@ -342,6 +344,30 @@ PSI nhảy từ 0,46 lên 1,46 trong một ngày. Lý do: số giờ thuộc nh�
 
 So với hệ thống trước cải tiến, WAPE giảm ở cả 5 tình huống: năm COVID 34,0% → 26,3%, các tình huống khác giảm 0,4–0,8 điểm. **Gần như toàn bộ phần này đến từ việc học 100% dữ liệu**, không phải từ ba mức. Trước cải tiến, năm COVID retrain 19 lần mà sai số vẫn gần bằng không cập nhật (34,0% so với 34,4%), vì model mới không được học đoạn sau phong tỏa.
 
+### 4.6 Bước 6 — LSTM và GRU: học 85% hay 100%?
+
+MAE của 28 ngày sau mỗi thời điểm retrain ([step6_summary.csv](outputs/e9/step6_summary.csv)):
+
+| Dữ liệu | Ngày retrain | LSTM: 85% → 100% | GRU: 85% → 100% |
+| --- | --- | --- | --- |
+| Glasgow GD1351_R | 06/04/2020 (sau phong tỏa) | 90,2 → 35,7 (−60%) | 86,4 → 33,6 (−61%) |
+| Glasgow GD1351_R | 01/06/2020 | 95,8 → 55,7 (−42%) | 88,9 → 52,6 (−41%) |
+| Glasgow GD1351_R | 07/09/2020 | 42,8 → 32,9 (−23%) | 42,8 → 34,9 (−19%) |
+| Glasgow GD1351_R | 05/12/2022 | 39,1 → 38,8 (−0,6%) | 39,0 → 38,8 (−0,3%) |
+| Glasgow GD1351_R | 03/04/2023 | 31,9 → 28,2 (−12%) | 29,3 → 28,1 (−4%) |
+| I‑94 | 03/10/2016 | 430,2 → 285,1 (−34%) | 360,4 → 302,9 (−16%) |
+| I‑94 | 06/03/2017 | 306,2 → 284,1 (−7%) | 390,1 → 310,9 (−20%) |
+| I‑94 | 02/10/2017 | 364,2 → 260,8 (−28%) | 341,8 → 266,9 (−22%) |
+| **Trung bình** | | **−25,9%**, tốt hơn 8/8 | **−22,9%**, tốt hơn 8/8 |
+
+**Cả hai loại chuyển sang học 100%** (cần tốt hơn ở ≥ 6/8). Kết quả cùng chiều với LightGBM ở bước 2. Chỉ có 8 thời điểm và mỗi bản huấn luyện một lần với một seed, nên con số phần trăm chỉ là ước lượng; hai thời điểm −0,3% và −0,6% coi như ngang nhau.
+
+### 4.7 Bước 7 — mã của hệ thống có quyết định giống thực nghiệm không?
+
+**Khớp 376/376 ngày** ([step7_check_levels.csv](outputs/e9/step7_check_levels.csv)). Mỗi ngày chạy hàm `_check_region` thật, lần kiểm được lưu vào cơ sở dữ liệu tạm. Mức, lý do và số ngày liên tiếp đều trùng; mức tăng sai số so được ở 68 ngày, lệch dưới 0,0001.
+
+Lượt chạy đầu lộ ra một lỗi hiển thị: số ngày liên tiếp dừng ở 11, vì hệ thống chỉ giữ 10 lần kiểm gần nhất mỗi vùng. Quyết định không sai (chỉ cần đếm tới 3) nhưng con số trên màn hình sai, nên đã sửa trước khi ghi kết quả này.
+
 ## 5. Kết luận và đề xuất
 
 **Trả lời câu hỏi ở tiêu đề: ba mức ngang cách đang chạy, không tốt hơn rõ rệt.** Cải tiến có tác dụng thật là cho model học hết dữ liệu mới nhất.
@@ -349,7 +375,7 @@ So với hệ thống trước cải tiến, WAPE giảm ở cả 5 tình huốn
 | | Câu trả lời |
 | --- | --- |
 | Q1 | Ở 126 giờ, kết luận của E3 giữ nguyên |
-| Q2 | Học 100% cửa sổ tốt hơn 85% ở 5/5 tình huống; năm COVID giảm 19,5% MAE |
+| Q2 | Học 100% cửa sổ tốt hơn 85% ở 5/5 tình huống với LightGBM (năm COVID giảm 19,5% MAE) và 8/8 thời điểm với LSTM, GRU |
 | Q3 | "Kéo dài" và "sai số tăng" không bắt thêm lần nào. Chúng giúp bớt báo nhầm ở nhóm dò (5,9% → 5,1%), đổi lại phản ứng chậm hơn khoảng 2 ngày khi PSI ở vùng 1,0–1,5 |
 | Q4 | Sai số cả năm bằng cách đang chạy. Tốt hơn không cập nhật ở mọi nơi; tốt hơn lịch 28 ngày chủ yếu trong những tuần ngay sau biến cố |
 
@@ -357,7 +383,7 @@ So với hệ thống trước cải tiến, WAPE giảm ở cả 5 tình huốn
 
 | # | Đề xuất | Lý do |
 | --- | --- | --- |
-| 1 | **Huấn luyện bản cuối trên 100% cửa sổ**, sau khi đã chấm điểm trên 15% cuối | Cải thiện lớn nhất và đều nhất |
+| 1 | **Huấn luyện bản cuối trên 100% cửa sổ**, sau khi đã chấm điểm trên 15% cuối | Cải thiện lớn nhất và đều nhất, ở cả model cây, LSTM và GRU |
 | 2 | **Đưa ba mức lên với 1,0 / 1,5 / 3 lần kiểm / 50%** | Đủ ba tiêu chí của đề cương, có bước chỉ cảnh báo, sai số không tệ hơn. Ghi rõ hạn chế: bắt giảm 30% trong 7 ngày là 82%, cách cũ 88% |
 | 3 | **Giữ lịch 28 ngày** | Ở nơi ổn định, phần lớn lợi ích đến từ việc retrain đều đặn |
 
@@ -368,7 +394,7 @@ So với hệ thống trước cải tiến, WAPE giảm ở cả 5 tình huốn
 Ngoài các giới hạn biết trước ở mục 3.10:
 
 - Nhóm chấm mô phỏng chỉ có 17 model của một cảm biến; một model là 6 điểm %. Chênh lệch 82% và 88% là đúng một model.
-- Chưa đo việc học 100% với LSTM và GRU.
+- LSTM và GRU mới đo ở 8 thời điểm, một seed, 3 epoch; RandomForest và XGBoost chưa đo riêng (dùng chung đường huấn luyện với LightGBM).
 - Khi học 100%, điểm test lưu cùng model là của bản học 85%, không phải của bản đem dùng.
 - "Đáng retrain" tính ở ngày thứ 14 sau thay đổi, khi cửa sổ 24 tháng mới có 2 tuần dữ liệu mới. Chưa thử cho dữ liệu mới trọng số cao hơn.
 
@@ -386,9 +412,11 @@ $py = '.\.venv\Scripts\python.exe'
 & $py -B -X utf8 experiments/scripts/e9_step3_figure.py
 & $py -B -X utf8 experiments/scripts/e9_step4_score.py           # ≈ 2 phút; --dry chỉ thử script trên nhóm dò
 & $py -B -X utf8 experiments/scripts/e9_step5_report.py          # bảng và hình từ số đã lưu
+& $py -B -X utf8 experiments/scripts/e9_step6_neural.py          # LSTM/GRU, ≈ 3 phút, 4 tiến trình; lượt đã xong thì bỏ qua
+& $py -B -X utf8 experiments/scripts/e9_step7_check_levels.py    # đối chiếu mã hệ thống, ≈ 1 phút
 ```
 
-Thứ tự chốt nằm trong Git: thiết kế `0a7667c` → bước 1, 2 `15f1c31` → bốn con số `4872df8` → script chấm `2b3f5a7` → kết quả chấm.
+Thứ tự chốt nằm trong Git: thiết kế `0a7667c` → bước 1, 2 `15f1c31` → bốn con số `4872df8` → script chấm `2b3f5a7` → kết quả chấm `1b02de4` → luật bước 6 `746e509` → kết quả bước 6, 7.
 
 ## 8. Nguồn tham khảo
 

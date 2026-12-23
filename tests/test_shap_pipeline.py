@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
+import joblib
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestRegressor
@@ -16,6 +17,7 @@ from backend.app.schemas.model_version import TrainingRunCreate
 from backend.app.services.drift_monitoring import _training_configuration
 from src import time_series_cross_validation as cv
 from src.time_series_training import build_preprocessor
+from src.training_progress import reporting
 from tests.test_time_series_training import make_feature_data
 
 
@@ -42,43 +44,69 @@ class ShapPipelineTests(unittest.TestCase):
             self.assertLess(max(pd.to_datetime(explanation["sample_target_timestamps"])),
                             pd.Timestamp(report["final_test"]["start"]))
 
-    def test_final_neural_hook_uses_training_sequences_and_saved_preprocessors(self):
+    def test_final_neural_fit_scores_on_development_then_saves_the_whole_window_model(self):
         # No TensorFlow, fitting, dataset download or external services in this test.
-        X_train = np.ones((6, 3, 2), dtype=np.float32)
-        datasets = {
-            "train": {"X": X_train, "y": np.ones((6, 1)),
-                      "timestamps": pd.date_range("2025-01-01", periods=6, freq="h").to_numpy()},
-            "validation": {"X": np.full((2, 3, 2), 999.0), "y": np.ones((2, 1)),
-                           "raw_y": np.array([100.0, 200.0]),
-                           "timestamps": pd.date_range("2025-01-02", periods=2, freq="h").to_numpy()},
-        }
-        scaler = StandardScaler().fit(np.array([[100.0], [200.0]]))
-        preprocessors = {"sequence_feature_names": ["hour", "temperature"], "target_scaler": scaler}
-        model = Mock()
-        model.predict.return_value = np.zeros((2, 1))
-        model.save.side_effect = lambda path: Path(path).write_bytes(b"test model")
+        test_X = np.full((2, 3, 2), 999.0)
+        test_times = pd.date_range("2025-01-02", periods=2, freq="h")
+
+        def build(source, train_times, validation_times, *args, **kwargs):
+            rows = len(train_times)
+            scaler = StandardScaler().fit(np.array([[100.0], [200.0 if rows == 6 else 300.0]]))
+            X = np.full((rows, 3, 2), float(rows), dtype=np.float32)   # shows which fit it belongs to
+            return ({"train": {"X": X, "y": np.ones((rows, 1)), "timestamps": pd.to_datetime(train_times).to_numpy()},
+                     "validation": {"X": test_X, "y": np.ones((2, 1)), "raw_y": np.array([100.0, 200.0]),
+                                    "timestamps": test_times.to_numpy()}},
+                    {"sequence_feature_names": ["hour", "temperature"], "target_scaler": scaler})
+
+        def new_model(name, input_shape):
+            model = Mock()
+            model.predict.side_effect = lambda X, **kwargs: np.zeros((len(X), 1))
+            model.save.side_effect = lambda path: Path(path).write_bytes(b"test model")
+            models.append(model)
+            return model
+
+        development = pd.DataFrame({"date_time": pd.date_range("2025-01-01", periods=6, freq="h")})
+        final_test = pd.DataFrame({"date_time": test_times})
         fake_modules = {
             "tensorflow": SimpleNamespace(keras=SimpleNamespace(backend=SimpleNamespace(clear_session=Mock()))),
-            "src.models.recurrent": SimpleNamespace(build_recurrent_model=Mock(return_value=model)),
+            "src.models.recurrent": SimpleNamespace(build_recurrent_model=new_model),
             "src.neural_utils": SimpleNamespace(configure_reproducibility=Mock(),
                 inverse_scale_predictions=lambda values, target: target.inverse_transform(values).reshape(-1)),
         }
         with tempfile.TemporaryDirectory() as directory, patch.dict(sys.modules, fake_modules):
             for name in ("LSTM", "GRU"):
-                with self.subTest(model=name), patch.object(cv, "_build_neural_fold_datasets", return_value=(datasets, preprocessors)), \
+                models, events = [], []
+                with self.subTest(model=name), patch.object(cv, "_build_neural_fold_datasets", side_effect=build), \
+                        patch.object(cv, "epoch_callbacks", return_value=[]), reporting(events.append), \
                         patch.object(cv, "explain_saved_model", return_value={"status": "completed"}) as explain:
+                    preprocessor_path = str(Path(directory) / f"{name}_preprocessor.pkl")
                     result = cv._train_final_neural_model(
-                        name, None, pd.DataFrame({"date_time": [1]}), pd.DataFrame({"date_time": [2]}),
-                        3, 1, 2, 42, str(Path(directory) / f"{name}.keras"),
-                        str(Path(directory) / f"{name}_preprocessor.pkl"),
-                        str(Path(directory) / f"{name}_predictions.csv"), 0,
-                    )
-                    self.assertEqual(result["shap_report"]["status"], "completed")
-                    self.assertIs(explain.call_args.args[1], X_train)
+                        name, None, development, final_test, 3, 1, 2, 42, str(Path(directory) / f"{name}.keras"),
+                        preprocessor_path, str(Path(directory) / f"{name}_predictions.csv"), 0)
+                    scored, served = models
+                    # The scored model never saw the test hours; its scaler predicts 150 for them.
+                    self.assertEqual(len(scored.fit.call_args.args[0]), 6)
+                    self.assertEqual(result["metrics"]["MAE"], 50.0)
+                    scored.save.assert_not_called()
+                    # The served model learnt all 8 hours, and its own scaler and expected values are saved.
+                    self.assertEqual(len(served.fit.call_args.args[0]), 8)
+                    self.assertEqual(served.fit.call_args.kwargs["epochs"], scored.fit.call_args.kwargs["epochs"])
+                    served.save.assert_called_once()
+                    self.assertEqual(joblib.load(preprocessor_path)["target_scaler"].mean_[0], 200.0)
+                    with np.load(result["compatibility_file"]) as saved:
+                        self.assertEqual(saved["raw_expected"].tolist(), [200.0, 200.0])
+                    self.assertEqual(result["final_fit"],
+                                     {"window": "development_and_test", "rows": 8, "development_rows": 6})
+                    # SHAP explains the served model with development samples only.
+                    self.assertIs(explain.call_args.args[0], served)
+                    np.testing.assert_array_equal(explain.call_args.args[1], np.full((6, 3, 2), 8.0))
+                    self.assertLess(explain.call_args.kwargs["timestamps"].max(), test_times[0].to_datetime64())
                     self.assertEqual(explain.call_args.kwargs["feature_names"], ["hour", "temperature"])
-                    self.assertEqual(explain.call_args.kwargs["target_scale"], 50.0)
+                    self.assertEqual(explain.call_args.kwargs["target_scale"], 100.0)
                     self.assertTrue(explain.call_args.kwargs["sequence"])
                     self.assertIn("preprocessor_sha256", explain.call_args.kwargs["context"])
+                    self.assertEqual([event["fit_purpose"] for event in events if event["stage"] == "fit_started"],
+                                     ["final", "final"])
 
     def test_training_request_can_disable_shap_and_reject_excessive_work(self):
         request = TrainingRunCreate(train_start_date="2025-01-01", train_end_date="2025-02-01",

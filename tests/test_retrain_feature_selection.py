@@ -191,9 +191,10 @@ class SelectionTests(unittest.TestCase):
         self.tiny_pipeline(fail_rank=True)
 
     def test_tree_retrain_keeps_all_inputs_without_extra_fits(self):
-        # X3: 2 CV fits + 1 final fit, all with every input, and no ranking.
+        # X3: 2 CV fits + the scored fit + the whole-window fit that serves (E9), all with
+        # every input, and no ranking.
         calls = self.tiny_pipeline(reduction=False)
-        self.assertEqual(len(calls), 3)
+        self.assertEqual(len(calls), 4)
         self.assertTrue(all(columns == ["temperature", "humidity"] for columns, _ in calls))
         self.assertFalse(pipeline.TREE_INPUT_REDUCTION)
 

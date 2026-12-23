@@ -133,6 +133,7 @@ def _candidate_from_report(
         "mlflow_run_id": report.get("mlflow_run_id"),
         "mlflow_model_uri": report.get("mlflow_model_uri"),
         "preprocessor_file": report.get("preprocessor_path"),
+        **({"final_fit": report["final_fit"]} if report.get("final_fit") else {}),
         **({"compatibility_file": report["compatibility_file"]} if report.get("compatibility_file") else {}),
         "artifact_paths": report["artifact_paths"],
         "source_report": report["report_path"],

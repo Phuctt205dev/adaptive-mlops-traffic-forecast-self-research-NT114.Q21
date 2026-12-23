@@ -1,6 +1,6 @@
 # E9 — Tái huấn luyện theo ba mức có tốt hơn cách đang chạy không?
 
-> **Cập nhật:** 24/12/2026 · **Trạng thái:** thiết kế (mục 1–3) đã được người dùng duyệt 24/12, **trước khi chạy**; chưa có kết quả.
+> **Cập nhật:** 24/12/2026 · **Trạng thái:** thiết kế (mục 1–3) đã được người dùng duyệt 24/12, **trước khi chạy** (commit `0a7667c`); đã chạy bước 1, 2; bước 3–5 chưa chạy.
 > **Kết luận ngắn:** *(viết sau khi chạy)*
 
 Mục 1–3 được chốt **trước khi chạy**. Sau khi chạy, nếu phải đổi điều gì ở đây thì ghi thêm ở mục 3.9, không sửa âm thầm.
@@ -191,6 +191,43 @@ Số lần retrain chỉ ghi lại, không dùng để chấm đạt hay trượ
 - Drift mô phỏng chỉ là nhân số xe với một hệ số, đơn giản hơn thay đổi thật.
 
 ## 4. Kết quả
+
+### 4.1 Bước 1 — mốc ở 126 giờ
+
+**Đối chiếu với hệ thống:** 10/10 ngày kiểm khớp hàm `_check_region` thật, PSI trùng đủ 6 chữ số. Trong đó có 2 ngày thiếu giờ, cả hai bên đều bỏ qua ([step1_check_system.csv](outputs/e9/step1_check_system.csv)).
+
+**Chạy lại E3:** kết luận của E3 không đổi (bảng đầy đủ ở [E3 mục 4.6](E3-drift-retrain.md)). Cách đang chạy (lịch 28 ngày + PSI > 1,0):
+
+| Tình huống | WAPE ở 151 giờ (số lần retrain) | WAPE ở 126 giờ (số lần retrain) |
+| --- | --- | --- |
+| Glasgow COVID | 26,5% (17) | 26,3% (19) |
+| Glasgow ổn định | 17,1% (13) | 17,6% (14) |
+| I‑94 07/2016 | 8,8% (13) | 8,8% (13) |
+| I‑94 01/2017 | 8,0% (13) | 8,0% (13) |
+| I‑94 07/2017 | 8,4% (13) | 8,4% (13) |
+
+Glasgow ổn định kém đi 0,5 điểm vì một lần retrain thừa: tuần nghỉ Tết 2023 khác tuần thường nên PSI lên 1,53. Dự đoán 1 (chênh ≤ 0,5 điểm) đúng, nhưng sát mép.
+
+### 4.2 Bước 2 — học 85% hay 100%?
+
+![Học 100% so với 85%](figures/E9-2-final-fit.png)
+
+So trên 237 thời điểm retrain. Mỗi thời điểm huấn luyện hai bản, rồi đo MAE của 28 ngày sau đó.
+
+| Tình huống | MAE khi học 85% (đang chạy) | MAE khi học 100% | Thay đổi | Số lần "đáng retrain": 85% → 100% |
+| --- | --- | --- | --- | --- |
+| Glasgow COVID | 75,4 | 60,7 | **−19,5%** | 9 → 34 trên 48 |
+| Glasgow ổn định | 45,9 | 43,3 | −5,7% | 13 → 9 trên 47 |
+| I‑94 07/2016 | 290,8 | 275,4 | −5,3% | 3 → 5 trên 47 |
+| I‑94 01/2017 | 281,8 | 264,0 | −6,3% | 0 → 0 trên 48 |
+| I‑94 07/2017 | 299,7 | 281,1 | −6,2% | 0 → 0 trên 47 |
+
+- **Chọn 100%**, theo luật đã chốt: tốt hơn ở 5/5 tình huống (cần ≥ 4), không tình huống nào tệ hơn. Dự đoán 2 đúng.
+- **Lợi ích retrain ghi trong E3 cao hơn hệ thống thật.** E3 huấn luyện trên 100%, còn hệ thống chỉ học 85%. Trong năm COVID, số thời điểm đáng retrain chỉ còn 9/48 thay vì 34/48: model mới bỏ đúng phần dữ liệu sau khi giao thông thay đổi.
+- "Đáng retrain" so model mới với model cũ **cùng kiểu huấn luyện**, nên cột cuối có thể giảm khi học 100% (Glasgow ổn định) dù sai số vẫn thấp hơn: model cũ cũng đã tốt lên.
+- Các bước 3, 4 huấn luyện trên 100% cửa sổ.
+
+### 4.3 Bước 3, 4
 
 *(chưa chạy)*
 

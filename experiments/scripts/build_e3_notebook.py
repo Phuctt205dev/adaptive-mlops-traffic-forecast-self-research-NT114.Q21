@@ -3,6 +3,7 @@
 Usage: python -X utf8 experiments/scripts/build_e3_notebook.py experiments/notebooks/E3-drift-retrain.ipynb
 """
 import sys
+import time
 from pathlib import Path
 
 import nbformat
@@ -650,7 +651,7 @@ md("""---
 | Định kỳ 4 / 2 / 1 tuần | đủ 28 / 14 / 7 ngày kể từ lần trước |
 | Định kỳ 4 tuần + B > 1,0 | đủ 28 ngày **hoặc** PSI số xe > 1,0 |
 
-Mọi chính sách đều theo luật của hệ thống: nghỉ ít nhất **72 giờ** giữa hai lần, retrain trên **24 tháng gần nhất**, tín hiệu chỉ tính khi kỳ hiện tại đủ **168 giờ** sau mốc train. Giả định model mới **được dùng ngay** (thực tế hệ thống tạo *candidate*, cần Activate).
+Mọi chính sách đều theo luật của hệ thống: nghỉ ít nhất **72 giờ** giữa hai lần, retrain trên **24 tháng gần nhất**, tín hiệu chỉ tính khi mỗi kỳ có đủ **số giờ tối thiểu** trong cấu hình (`drift_min_window_rows`). Giả định model mới **được dùng ngay** (thực tế hệ thống tạo *candidate*, cần Activate).
 
 > **Đoán trước:**
 > 1. Chính sách nào cho sai số cả năm thấp nhất?
@@ -736,9 +737,9 @@ covid = policies[policies["Tình huống"] == "Glasgow COVID"].set_index("Chính
 fig, axes = plt.subplots(1, 2, figsize=(11, 4.6), sharex=True)
 # Vị trí nhãn (dx, dy, căn lề) đặt riêng cho từng điểm để không chồng nhau.
 OFFSETS = [{"B > 1,0": (8, -14, "left"), "B > 0,5": (8, 2, "left"), "Định kỳ 4 tuần": (8, -12, "left"),
-            "A. Cách hiện tại": (-8, -14, "right"), "Định kỳ 1 tuần": (-8, 8, "right")},
-           {"B > 1,0": (-8, 6, "right"), "B > 0,5": (8, -14, "left"), "Định kỳ 4 tuần": (8, 4, "left"),
-            "A. Cách hiện tại": (-8, -14, "right"), "Định kỳ 1 tuần": (-8, 8, "right")}]
+            "A. Cách hiện tại": (4, -28, "right"), "Định kỳ 1 tuần": (-8, 8, "right")},
+           {"B > 1,0": (-8, 6, "right"), "B > 0,5": (8, -14, "left"), "Định kỳ 4 tuần": (-8, -14, "right"),
+            "A. Cách hiện tại": (4, -28, "right"), "Định kỳ 1 tuần": (-8, 8, "right")}]
 for ax, offsets, (x, y, title) in zip(axes, OFFSETS, [(summary.retrains, summary.gain, "Trung bình 5 tình huống"),
                                      (covid["Số lần retrain"], covid["Giảm so với không retrain (%)"], "Glasgow năm COVID")]):
     ax.plot(x, y, "o", color=BLUE, ms=8)
@@ -746,7 +747,7 @@ for ax, offsets, (x, y, title) in zip(axes, OFFSETS, [(summary.retrains, summary
         dx, dy, ha = offsets.get(label, (8, 4, "left"))
         ax.annotate(label, (x[label], y[label]), xytext=(dx, dy), textcoords="offset points", fontsize=8.5,
                     color=INK, ha=ha)
-    ax.set_xlim(-3, 58)
+    ax.set_xlim(-3, 66)
     ax.set_title(title, loc="left", fontsize=10, color=INK)
     ax.set_xlabel("Số lần retrain trong năm (chi phí)", color=INK)
     ax.spines[["top", "right"]].set_visible(False); ax.grid(color="#eeeeee", lw=0.6); ax.tick_params(colors=MUTED)
@@ -780,6 +781,15 @@ nb = nbformat.v4.new_notebook(cells=cells, metadata={
     "language_info": {"name": "python"},
 })
 OUT.parent.mkdir(parents=True, exist_ok=True)
-NotebookClient(nb, timeout=1800, kernel_name="python3", resources={"metadata": {"path": str(OUT.parent)}}).execute()
+started = time.time()
+
+
+def progress(cell, cell_index, **_):
+    if cell.cell_type == "code":
+        print(f"[{time.time() - started:4.0f}s] cell {cell_index + 1}/{len(cells)}: {cell.source.splitlines()[0][:70]}", flush=True)
+
+
+NotebookClient(nb, timeout=1800, kernel_name="python3", on_cell_executed=progress,
+               resources={"metadata": {"path": str(OUT.parent)}}).execute()
 nbformat.write(nb, OUT)
 print("written", OUT)

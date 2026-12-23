@@ -183,6 +183,7 @@ Số lần retrain chỉ ghi lại, không dùng để chấm đạt hay trượ
 
 - Bước 4 thêm một dòng tham khảo "hệ thống trước khi cải tiến": luật đang chạy và model cuối học 85%. Dòng này cho biết hai cải tiến cộng lại được bao nhiêu; không dùng để chấm đạt hay trượt.
 - Ngưỡng cảnh báo được chọn là 1,0, nên "cập nhật ngay" ở bước 4 trùng với chính sách "B > 1,0" của E3.
+- **Bước 6 (thêm ngày 24/12, ghi trước khi chạy): học 85% hay 100% với LSTM, GRU.** Tám thời điểm retrain cố định, trải trên 4 tình huống. Mỗi thời điểm huấn luyện hai bản với cấu hình mặc định của hệ thống (chuỗi 72 giờ, 3 epoch, batch 32), rồi so MAE 28 ngày sau. **Áp dụng 100% cho một loại model** nếu bản 100% tốt hơn ở ≥ 6/8 thời điểm và MAE trung bình không tệ hơn; không đạt thì loại đó giữ 85%.
 
 ### 3.10 Giới hạn biết trước
 

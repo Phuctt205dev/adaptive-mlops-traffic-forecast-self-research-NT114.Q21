@@ -1,7 +1,7 @@
 # E9 — Tái huấn luyện theo ba mức có tốt hơn cách đang chạy không?
 
-> **Cập nhật:** 24/12/2026 · **Trạng thái:** thiết kế (mục 1–3) đã được người dùng duyệt 24/12, **trước khi chạy** (commit `0a7667c`); bốn con số được người dùng duyệt trước khi chấm; đã chạy bước 1–3.
-> **Kết luận ngắn:** *(viết sau khi chạy)*
+> **Cập nhật:** 24/12/2026 · **Trạng thái:** thiết kế (mục 1–3) đã được người dùng duyệt 24/12, **trước khi chạy** (commit `0a7667c`); bốn con số được người dùng duyệt trước khi chấm (`4872df8`); đã chạy, đã kiểm; chờ người dùng xác nhận. Mới thử trên máy, chưa lên hệ thống.
+> **Kết luận ngắn:** Cơ chế ba mức (Bình thường → Cảnh báo → Retrain) dùng đủ ba tiêu chí của đề cương và cho sai số **ngang** cách đang chạy, đạt 3/4 tiêu chí đặt ra. Nó trượt tiêu chí bắt kịp khi số xe giảm 30%: 14/17 model, cần 16. Cải thiện lớn nhất lại đến từ chỗ khác: hệ thống đang bỏ 15% dữ liệu mới nhất khi huấn luyện bản cuối. Cho học hết thì sai số giảm ở cả 5 tình huống, năm COVID giảm 19,5% MAE.
 
 Mục 1–3 được chốt **trước khi chạy**. Sau khi chạy, nếu phải đổi điều gì ở đây thì ghi thêm ở mục 3.9, không sửa âm thầm.
 
@@ -280,21 +280,114 @@ Mỗi chấm là một bộ bốn con số. Góc trên bên trái là tốt nh�
 
 **Dự đoán trước khi chấm (viết trước bước 4):** tiêu chí thành công số 3 nhiều khả năng **trượt** ở GD0801 khi giảm 30%. E7 đã cho thấy 2/17 model ở đó có PSI cao nhất chỉ 0,35 và 0,40, dưới ngưỡng cảnh báo 1,0, nên ba mức cũng không thấy. Không sửa ngưỡng theo điều này, vì GD0801 thuộc nhóm chấm. Dự đoán 3 ở mục 3.9 ("sai số tăng" bắt được ca mùa vắng) vì vậy nhiều khả năng sai: tiêu chí này chỉ được xét khi đã ở mức Cảnh báo.
 
-### 4.4 Bước 4
+### 4.4 Bước 4 — chấm một lần trên nhóm chấm
 
-*(chưa chạy)*
+**Bảng đạt/trượt** (tiêu chí chốt ở mục 3.8):
+
+| # | Tiêu chí | Ba mức | Cách đang chạy | Kết quả |
+| --- | --- | --- | --- | --- |
+| 1 | Báo nhầm lúc bình thường ≤ 5% | 0% | 0% | ✅ |
+| 2 | Báo nhầm khi tăng 10% / giảm 10%: ≤ 10% | 0,1% / 1,0% | 0,1% / 1,1% | ✅ |
+| 3 | Bắt kịp giảm 30% trong 7 ngày ≥ 90% | **82% (14/17)** | 88% (15/17) | ❌ |
+| 3 | Bắt kịp giảm 50% trong 7 ngày ≥ 90% | 100% | 100% | ✅ |
+| 4 | WAPE cả năm không cao hơn quá 0,1 điểm | −0,01 / 0,00 / 0,00 điểm | mốc | ✅ |
+
+**Ba mức trượt tiêu chí 3, và kém cách đang chạy 1 model.** Trong 3 model bị sót khi giảm 30%:
+
+- 2 model rơi vào mùa vắng: PSI cao nhất trong 7 ngày đầu chỉ 0,35 và 0,40. Cách đang chạy cũng sót hai model này.
+- 1 model (mốc train 10/01/2023) là cái giá của ba mức: ngày thứ 7 PSI đạt 1,37. Cách đang chạy retrain ngay; ba mức vào Cảnh báo, chờ đủ 3 lần kiểm và retrain ở ngày thứ 9.
+
+**Sai số cả năm, WAPE (số lần retrain):**
+
+| Cách xử lý | Glasgow COVID | Glasgow ổn định | I‑94 07/2016 | I‑94 01/2017 | I‑94 07/2017 |
+| --- | --- | --- | --- | --- | --- |
+| Không cập nhật | 34,4% (0) | 18,9% (0) | 9,3% (0) | 8,3% (0) | 8,6% (0) |
+| Theo lịch 28 ngày | 27,2% (13) | 17,2% (13) | 8,9% (13) | 8,0% (13) | 8,4% (13) |
+| Cập nhật ngay | 27,1% (14) | 18,9% (0) | 9,3% (0) | 8,3% (0) | 8,6% (0) |
+| Đang chạy (lịch + PSI > 1,0) | 26,3% (19) | 17,6% (14) | 8,8% (13) | 8,0% (13) | 8,4% (13) |
+| **Ba mức** | **26,3% (18)** | **17,6% (14)** | **8,8% (13)** | **8,0% (13)** | **8,4% (13)** |
+| *Đối chứng: lịch cùng số lần* | *26,2% (18)* | *17,1% (14)* | *8,8% (13)* | *8,0% (13)* | *8,3% (13)* |
+| *Trước cải tiến (luật đang chạy, học 85%)* | *34,0% (19)* | *18,4% (14)* | *9,3% (13)* | *8,5% (13)* | *8,9% (13)* |
+
+I‑94 07/2016 và 01/2017 thuộc nhóm dò, để đủ bảng 5 tình huống. Các hàng trừ hàng cuối đều học 100% cửa sổ.
+
+![Sai số theo thời gian](figures/E9-4-error-over-time.png)
+
+**Đọc thế nào:**
+
+- **Ba mức ngang cách đang chạy** về sai số ở cả 5 tình huống; năm COVID ít hơn 1 lần retrain.
+- **Xét cả năm, ba mức không hơn lịch cùng số lần.** Retrain đều đặn với cùng số lần cho sai số bằng hoặc thấp hơn một chút ở mọi tình huống. Lưu ý mốc này biết trước cả năm sẽ có bao nhiêu lần retrain, điều hệ thống thật không biết.
+- **Phát hiện drift có ích ở đúng những tuần sau biến cố.** Bảng dưới là phân tích thêm **sau khi** xem kết quả, nên chỉ để giải thích, không dùng để chấm:
+
+| WAPE, Glasgow COVID | 22/03–06/06/2020 | Phần còn lại của năm |
+| --- | --- | --- |
+| Không cập nhật | 54,5% | 31,2% |
+| Theo lịch 28 ngày | 42,1% | 24,6% |
+| Lịch cùng số lần | 40,6% | 23,6% |
+| Đang chạy | 36,3% | 24,7% |
+| **Ba mức** | **35,6%** | 24,8% |
+
+- **Tài nguyên:** một lần huấn luyện LightGBM mất khoảng 0,2 giây trên máy thử (5 lần đo mỗi dataset, [step5_fit_seconds.json](outputs/e9/step5_fit_seconds.json)), nên chi phí tỉ lệ thẳng với số lần retrain. Trên hệ thống, mỗi lần retrain là một lượt Kaggle huấn luyện đủ 5 loại model, tốn hơn nhiều.
+
+**Ví dụ ba mức hoạt động** (một model của GD0801, số xe giảm dần):
+
+![Ví dụ ba mức](figures/E9-5-three-levels-example.png)
+
+PSI nhảy từ 0,46 lên 1,46 trong một ngày. Lý do: số giờ thuộc nhóm đông xe nhất giảm từ 1 xuống 0, mà một nhóm trống tự nó đã đẩy PSI lên khoảng 1 (cơ chế đã gặp ở E7). Vì vậy vùng Cảnh báo thường chỉ kéo dài vài ngày.
+
+### 4.5 Hai cải tiến cộng lại
+
+![Trước và sau](figures/E9-6-before-after.png)
+
+So với hệ thống trước cải tiến, WAPE giảm ở cả 5 tình huống: năm COVID 34,0% → 26,3%, các tình huống khác giảm 0,4–0,8 điểm. **Gần như toàn bộ phần này đến từ việc học 100% dữ liệu**, không phải từ ba mức. Trước cải tiến, năm COVID retrain 19 lần mà sai số vẫn gần bằng không cập nhật (34,0% so với 34,4%), vì model mới không được học đoạn sau phong tỏa.
 
 ## 5. Kết luận và đề xuất
 
-*(chưa chạy)*
+**Trả lời câu hỏi ở tiêu đề: ba mức ngang cách đang chạy, không tốt hơn rõ rệt.** Cải tiến có tác dụng thật là cho model học hết dữ liệu mới nhất.
+
+| | Câu trả lời |
+| --- | --- |
+| Q1 | Ở 126 giờ, kết luận của E3 giữ nguyên |
+| Q2 | Học 100% cửa sổ tốt hơn 85% ở 5/5 tình huống; năm COVID giảm 19,5% MAE |
+| Q3 | "Kéo dài" và "sai số tăng" không bắt thêm lần nào. Chúng giúp bớt báo nhầm ở nhóm dò (5,9% → 5,1%), đổi lại phản ứng chậm hơn khoảng 2 ngày khi PSI ở vùng 1,0–1,5 |
+| Q4 | Sai số cả năm bằng cách đang chạy. Tốt hơn không cập nhật ở mọi nơi; tốt hơn lịch 28 ngày chủ yếu trong những tuần ngay sau biến cố |
+
+**Đề xuất cho hệ thống**, theo kết luận viết sẵn ở mục 3.8 (trượt tiêu chí 3, đạt 1, 2, 4):
+
+| # | Đề xuất | Lý do |
+| --- | --- | --- |
+| 1 | **Huấn luyện bản cuối trên 100% cửa sổ**, sau khi đã chấm điểm trên 15% cuối | Cải thiện lớn nhất và đều nhất |
+| 2 | **Đưa ba mức lên với 1,0 / 1,5 / 3 lần kiểm / 50%** | Đủ ba tiêu chí của đề cương, có bước chỉ cảnh báo, sai số không tệ hơn. Ghi rõ hạn chế: bắt giảm 30% trong 7 ngày là 82%, cách cũ 88% |
+| 3 | **Giữ lịch 28 ngày** | Ở nơi ổn định, phần lớn lợi ích đến từ việc retrain đều đặn |
+
+**So với dự đoán ở mục 3.9:** dự đoán 1, 2, 4 đúng. Dự đoán 3 **sai**: "sai số tăng" không bắt được ca mùa vắng, vì nó chỉ được xét khi PSI đã vượt ngưỡng cảnh báo.
 
 ## 6. Giới hạn
 
-*(bổ sung sau khi chạy; các giới hạn biết trước ở mục 3.10)*
+Ngoài các giới hạn biết trước ở mục 3.10:
+
+- Nhóm chấm mô phỏng chỉ có 17 model của một cảm biến; một model là 6 điểm %. Chênh lệch 82% và 88% là đúng một model.
+- Chưa đo việc học 100% với LSTM và GRU.
+- Khi học 100%, điểm test lưu cùng model là của bản học 85%, không phải của bản đem dùng.
+- "Đáng retrain" tính ở ngày thứ 14 sau thay đổi, khi cửa sổ 24 tháng mới có 2 tuần dữ liệu mới. Chưa thử cho dữ liệu mới trọng số cao hơn.
 
 ## 7. Cách chạy lại
 
-*(bổ sung khi có script `experiments/scripts/e9_*.py`; môi trường dự kiến: `.venv` Python 3.11.9, pandas 3.0.2, numpy 2.4.4, LightGBM 4.7.0, seed 42)*
+Từ gốc repo, `.venv` (Python 3.11.9, pandas 3.0.2, numpy 2.4.4, LightGBM 4.7.0), seed 42, máy i7‑10750H:
+
+```powershell
+$py = '.\.venv\Scripts\python.exe'
+& $py -B -X utf8 experiments/scripts/build_e3_notebook.py experiments/notebooks/E3-drift-retrain.ipynb   # bước 1, ≈ 8 phút
+& $py -B -X utf8 experiments/scripts/e9_step1_check_system.py    # vài giây
+& $py -B -X utf8 experiments/scripts/e9_step2_final_fit.py       # ≈ 2 phút
+& $py -B -X utf8 experiments/scripts/e9_step2_figure.py
+& $py -B -X utf8 experiments/scripts/e9_step3_tune.py            # ≈ 2 phút, 6 tiến trình; --reuse để chấm lại từ số đã lưu
+& $py -B -X utf8 experiments/scripts/e9_step3_figure.py
+& $py -B -X utf8 experiments/scripts/e9_step4_score.py           # ≈ 2 phút; --dry chỉ thử script trên nhóm dò
+& $py -B -X utf8 experiments/scripts/e9_step5_report.py          # bảng và hình từ số đã lưu
+```
+
+Thứ tự chốt nằm trong Git: thiết kế `0a7667c` → bước 1, 2 `15f1c31` → bốn con số `4872df8` → script chấm `2b3f5a7` → kết quả chấm.
 
 ## 8. Nguồn tham khảo
 

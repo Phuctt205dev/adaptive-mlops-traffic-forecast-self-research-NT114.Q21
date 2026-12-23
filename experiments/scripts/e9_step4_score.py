@@ -42,7 +42,7 @@ def one_scenario(task):
     week = ((sim.times - np.datetime64(sim.m0_end)) / np.timedelta64(7, "D")).astype(int)
     for policy, r in runs.items():
         policies.append({"scenario": name, "policy": policy, "wape": r["wape"], "mae": r["mae"], "retrains": len(r["retrains"]),
-                         "from_schedule": sum(why == "schedule" for _, why in r["retrains"]), "fit_seconds": r["fit_seconds"],
+                         "from_schedule": sum(why == "schedule" for _, why in r["retrains"]),
                          "warning_checks": sum(level == "warning" for _, level, _ in r["log"])})
         for w in np.unique(week):
             pick = week == w

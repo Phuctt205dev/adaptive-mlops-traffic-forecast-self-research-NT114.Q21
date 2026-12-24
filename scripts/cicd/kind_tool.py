@@ -23,6 +23,8 @@ def install(path,*,opener=None,sleep=time.sleep):
     for attempt in range(3):
         try:
             headers={'Accept':'application/octet-stream','Cache-Control':'no-cache'}
+            # Hosted runners share addresses, so anonymous API calls run into the shared rate limit.
+            if os.environ.get('GH_TOKEN'):headers['Authorization']='Bearer '+os.environ['GH_TOKEN']
             request=Request(ASSET,headers=headers)
             with opener.open(request,timeout=60) as response:data=response.read(LIMIT+1)
             if len(data)>LIMIT or hashlib.sha256(data).hexdigest()!=SHA256:
@@ -33,7 +35,10 @@ def install(path,*,opener=None,sleep=time.sleep):
             return
         except ValueError:raise
         except Exception as error:
-            if attempt==2:raise RuntimeError('Pinned kind download failed; '+type(error).__name__+'; details omitted') from None
+            if attempt==2:
+                status=getattr(error,'code',None)
+                raise RuntimeError('Pinned kind download failed; '+type(error).__name__+
+                                   (' (HTTP '+str(status)+')' if type(status) is int else '')+'; details omitted') from None
             sleep(5*(attempt+1))
 
 

@@ -234,5 +234,18 @@ class PinnedToolTests(unittest.TestCase):
         self.assertNotIn('signed-url',str(caught.exception));self.assertEqual(opener.open.call_count,3)
         self.assertEqual(wait.call_count,2)
 
+    def test_download_is_authenticated_when_a_token_exists_and_reports_the_http_status(self):
+        for token in ('job-token',None):
+            opener=Mock();opener.open.side_effect=HTTPError(kind_tool.ASSET,403,'rate limit',{},None)
+            with self.subTest(token=token),patch.dict(kind_tool.os.environ,{'GH_TOKEN':token} if token else {},clear=True), \
+                 self.assertRaisesRegex(RuntimeError,r'HTTPError \(HTTP 403\)') as caught:
+                kind_tool.install('unused',opener=opener,sleep=Mock())
+            self.assertEqual(opener.open.call_args.args[0].get_header('Authorization'),'Bearer job-token' if token else None)
+            self.assertNotIn('job-token',str(caught.exception))
+        source=(Path(__file__).resolve().parents[1]/'.github/workflows/backend-ci.yml').read_text(encoding='utf-8')
+        steps=[s for s in source.split('\n      - ') if 'kind_tool.py' in s]
+        self.assertEqual(len(steps),2)
+        for step in steps:self.assertIn('GH_TOKEN: ${{ github.token }}',step)
+
 
 if __name__=='__main__':unittest.main()

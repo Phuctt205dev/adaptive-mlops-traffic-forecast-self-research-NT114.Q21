@@ -3,7 +3,7 @@
 ``BIKE_RENTALS`` is a registered profile and its dataset is the real UCI Bike Sharing
 file converted by ``data/real/build_bike_dataset.py``. The file goes through every step a
 traffic dataset takes: dataset check -> prepared hours -> features -> tree CV, LSTM CV and
-the weather + calendar trees -> forecasts -> Model Quality -> drift -> feature labels.
+both kinds of website trees -> forecasts -> Model Quality -> drift -> feature labels.
 It is also the first profile with a single text input, so that path is covered here.
 Traffic uploads must still be recognised as traffic next to it.
 """
@@ -20,6 +20,8 @@ import joblib
 import pandas as pd
 
 from src import problem_profiles
+from src.day_ahead_features import DayAheadHistory, input_columns
+from src.model_variants import DAY_AHEAD_TREES, WEATHER_CALENDAR_TREES
 from src.problem_profiles import BIKE_RENTALS, TRAFFIC
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -145,19 +147,33 @@ class BikeRentalsEndToEndTests(unittest.TestCase):
         self.assertIn("rentals_history_value", preprocessors["numeric_feature_names"])
 
     # ----- forecasts, Model Quality and labels -----------------------------------------
-    def test_weather_calendar_trees_train_forecast_and_replay(self):
-        from backend.app.services import model_quality, predictions
+    def trained_tree(self, model_family):
         from src import pipeline
+        with tempfile.TemporaryDirectory() as directory, ExitStack() as stack:
+            stack.enter_context(patch.object(pipeline, "mlflow", pipeline._NullMLflow()))
+            stack.enter_context(patch.object(pipeline, "explain_saved_model", return_value={"status": "disabled"}))
+            info = pipeline.run_pipeline(TRAIN_START, TRAIN_END, data_path=str(BIKE_CSV), data_audit_path="",
+                                         artifact_root=directory, cv_splits=2,
+                                         selected_models=["random_forest_lag"], problem_profile=BIKE_RENTALS,
+                                         model_family=model_family)
+            return info, joblib.load(info["model_file"])
+
+    def replayed(self, model, model_family, rows):
+        """The points Model Quality scores, and the words it shows, for a run of this problem."""
+        from backend.app.services import model_quality, predictions
+        training = SimpleNamespace(configuration_json={"model_family": model_family,
+                                                       problem_profiles.CONFIGURATION_KEY: BIKE_RENTALS.to_dict()})
+        dataset = SimpleNamespace(contract_version=BIKE_RENTALS.contract_version)
+        with patch.object(predictions, "_load_model", return_value=model), \
+                patch.object(predictions, "day_ahead_history",
+                             side_effect=lambda *_args: DayAheadHistory.from_rows(self.raw, BIKE_RENTALS)):
+            points = model_quality._predict_points(SimpleNamespace(), training, dataset, rows)
+        return points, predictions.problem_display(predictions.run_problem(training, dataset))
+
+    def test_weather_calendar_trees_train_forecast_and_replay(self):
         from src.inference import prepare_frame
 
-        with tempfile.TemporaryDirectory() as directory:
-            with ExitStack() as stack:
-                stack.enter_context(patch.object(pipeline, "mlflow", pipeline._NullMLflow()))
-                stack.enter_context(patch.object(pipeline, "explain_saved_model", return_value={"status": "disabled"}))
-                info = pipeline.run_pipeline(TRAIN_START, TRAIN_END, data_path=str(BIKE_CSV), data_audit_path="",
-                                             artifact_root=directory, cv_splits=2,
-                                             selected_models=["random_forest_lag"], problem_profile=BIKE_RENTALS)
-            model = joblib.load(info["model_file"])
+        info, model = self.trained_tree(WEATHER_CALENDAR_TREES)
         self.assertTrue(math.isfinite(info["test_MAE"]))
         names = list(model.feature_names_in_)
         # One-hot keeps every situation but the first ("Clear", the reference), as for traffic.
@@ -169,14 +185,24 @@ class BikeRentalsEndToEndTests(unittest.TestCase):
         self.assertEqual(list(frame.columns), names)
         self.assertEqual(len(model.predict(frame)), 48)
 
-        training = SimpleNamespace(configuration_json={"model_family": "legacy_sklearn",
-                                                       problem_profiles.CONFIGURATION_KEY: BIKE_RENTALS.to_dict()})
-        dataset = SimpleNamespace(contract_version=BIKE_RENTALS.contract_version)
-        with patch.object(predictions, "_load_model", return_value=model):
-            points = model_quality._predict_points(SimpleNamespace(), training, dataset, rows)
+        points, display = self.replayed(model, WEATHER_CALENDAR_TREES, rows)
         self.assertEqual(len(points), 48)
-        display = predictions.problem_display(predictions.run_problem(training, dataset))
         self.assertEqual(display["unit"], "rentals/hour")
+
+    def test_day_ahead_trees_train_forecast_and_replay(self):
+        info, model = self.trained_tree(DAY_AHEAD_TREES)
+        # The window starts with the file, so the first 14 days only serve as history.
+        self.assertEqual(info["model_family"], "tree_day_ahead")
+        self.assertEqual(list(model.feature_names_in_), input_columns(BIKE_RENTALS))
+        self.assertIn("rentals_lag_168h", model.feature_names_in_)
+
+        rows = self.hourly[(self.hourly.date_time >= "2011-05-02") & (self.hourly.date_time < "2011-05-16")]
+        points, display = self.replayed(model, DAY_AHEAD_TREES, rows)
+        self.assertEqual(sorted(points), [when.to_pydatetime() for when in rows["date_time"]])
+        self.assertEqual(display["unit"], "rentals/hour")
+        # The forecasts follow the day: quiet nights, busy afternoons (experiment E10 measures the errors).
+        by_hour = pd.Series(points).groupby(lambda when: when.hour).mean()
+        self.assertGreater(by_hour[17], 5 * by_hour[4])
 
     def test_next_hour_rows_and_feature_labels_follow_the_profile(self):
         from backend.app.services.feature_importance import grouped_features, raw_feature_is_used

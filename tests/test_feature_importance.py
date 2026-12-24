@@ -20,6 +20,9 @@ from backend.app.db.models import Dataset, ModelVersion, Region, TrainingRun, Us
 from backend.app.db.session import get_db
 from backend.app.services import feature_importance as service
 from backend.app.schemas.feature_importance import FeatureImportanceReport
+from src.day_ahead_features import input_columns
+from src.model_variants import DAY_AHEAD_TREES
+from src.problem_profiles import BIKE_RENTALS, TRAFFIC
 
 
 class FeatureImportanceTests(unittest.TestCase):
@@ -120,6 +123,32 @@ class FeatureImportanceTests(unittest.TestCase):
         self.assertEqual(len(rows), 3)
         self.assertEqual({row["label"]: row["share_percent"] for row in rows},
                          {"Day of week": 40, "Month": 40, "Past traffic volume": 20})
+
+    def test_inputs_of_the_day_ahead_trees_are_shown_as_calendar_and_past_target(self):
+        for problem, past in ((TRAFFIC, "Past traffic volume"), (BIKE_RENTALS, "Past bike rentals")):
+            with self.subTest(problem.key):
+                inputs = input_columns(problem)
+                groups = {row["label"]: row["features"] for row in service.grouped_features(
+                    [{"feature": name, "mean_abs_shap": 1} for name in inputs], problem, DAY_AHEAD_TREES)}
+                self.assertEqual(sum(map(len, groups.values())), len(inputs))
+                self.assertEqual(len(groups[past]), 11)
+                self.assertTrue(all(name.startswith(problem.target_column + "_") for name in groups[past]))
+                self.assertEqual(groups["Day of week"], ["day", "is_weekend"])
+                self.assertEqual(len(groups), 5)   # hour, day of week, month, holiday, past values
+                # The Drift page lists raw columns and says which ones the active model reads.
+                self.assertTrue(service.raw_feature_is_used("is_holiday", inputs, problem))
+                self.assertFalse(service.raw_feature_is_used("temperature", inputs, problem))
+
+    def test_the_report_says_whether_past_values_are_one_group(self):
+        self.report["importance"] = [{"feature": f"traffic_volume_lag_{hours}h", "mean_abs_shap": score}
+                                     for hours, score in ((24, 30), (168, 10))]
+        for family, labels in ((DAY_AHEAD_TREES, ["Past traffic volume"]),
+                               ("tree_autoregressive", ["Traffic volume lag 24h", "Traffic volume lag 168h"]),
+                               (None, ["Traffic volume lag 24h", "Traffic volume lag 168h"])):
+            with self.subTest(family):
+                self.report["context"]["model_family"] = family
+                self.save_report()
+                self.assertEqual([row["label"] for row in self.read()["features"]], labels)
 
     def test_unknown_model_is_explicitly_unsupported(self):
         self.model.variant = "Unknown"

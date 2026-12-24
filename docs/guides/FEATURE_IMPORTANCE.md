@@ -71,7 +71,10 @@ Bảng **Feature Scores** có cột **Active model**:
 
 Membership dựa trên `model_input_features` của model active; model cũ dùng
 tên input trong report SHAP đã xác minh nếu có. `weather_type_*` được quy
-về weather_type, is_holiday_binary về is_holiday. Điểm SHAP bằng0 vẫn có
+về weather_type, is_holiday_binary về is_holiday. Cây dự báo cả ngày
+([DAY_AHEAD_TREES](DAY_AHEAD_TREES.md)) không đọc thời tiết nên các cột đó
+hiện **Not used**; mọi cột số xe đã qua của nó gộp thành một nhóm
+**Past traffic volume** trên trang Feature Importance. Điểm SHAP bằng0 vẫn có
 thể là input **Used**. Bảng hiển thị tất cả score, bỏ giới hạn12 hàng cũ.
 
 Dấu này luôn nói về **model đang active**, kể cả khi xem check lịch sử.

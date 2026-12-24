@@ -15,7 +15,9 @@ import pandas as pd
 from backend.app.core.errors import ApplicationError
 from backend.app.db.models import ModelVersion, Region
 from backend.app.services import predictions
+from src.day_ahead_features import NotEnoughHistoryError
 from src.inference import MissingFeatureError
+from src.model_variants import DAY_AHEAD_TREES
 from src.time_series_inference import InsufficientHistoryError
 
 
@@ -26,6 +28,8 @@ CACHE_SECONDS = 60
 # (traffic: vehicles); its percent error looks large even when the absolute error is small.
 LOW_TRAFFIC_SHARE = 0.25
 BASELINE_LAG_HOURS = 168  # Naive comparison: the same wall-clock hour one week earlier.
+ONE_STEP_REPLAY = "post_training_one_step_replay_with_dataset_inputs"
+DAY_AHEAD_REPLAY = "post_training_day_ahead_replay"  # every day from its own 00:00 (E10)
 _reports = OrderedDict()
 _evaluation_lock = threading.Lock()
 
@@ -102,9 +106,17 @@ def _predict_points(model_version, training_run, dataset, rows, problem=None):
             model_version, training_run, dataset, snapshots,
         )
 
-    if family not in {None, "legacy_sklearn", "tree_autoregressive"}:
+    if family not in {None, "legacy_sklearn", "tree_autoregressive", DAY_AHEAD_TREES}:
         raise ApplicationError("quality_model_unsupported", "This model family does not support replay.", 409)
     model = predictions._load_model(model_version)
+    if family == DAY_AHEAD_TREES:
+        # Each day as it would have been forecast at its own 00:00.
+        times = pd.DatetimeIndex(rows["date_time"])
+        try:
+            values = predictions.day_ahead_history(dataset, problem).replay(model, times)["forecast"]
+        except NotEnoughHistoryError as error:
+            raise ApplicationError("prediction_history_insufficient", str(error), 409) from None
+        return {when.to_pydatetime(): float(values[when.floor("h")]) for when in times}
     if family == "tree_autoregressive":
         # Walk history once. A target enters history only AFTER its prediction.
         hourly, audit = predictions._hourly_context(dataset)
@@ -141,6 +153,16 @@ def _predict_points(model_version, training_run, dataset, rows, problem=None):
         raise ApplicationError("quality_prediction_mismatch", "Model returned an unexpected number of predictions.", 409)
     return {pd.Timestamp(when).to_pydatetime(): problem.bound_target(value)
             for when, value in zip(rows["date_time"], values)}
+
+
+def _replay_basis(training_run):
+    """What a replayed forecast is made from. Errors of two models compare fairly when it is the same."""
+    family = (training_run.configuration_json or {}).get("model_family")
+    if family == DAY_AHEAD_TREES:
+        return "forecasts a whole day at 00:00"
+    if family in {"neural_sequence", "tree_autoregressive"}:
+        return "forecasts one hour ahead, knowing every hour before it"
+    return "reads the recorded weather of the hour it forecasts"
 
 
 def _mean(values):
@@ -263,6 +285,9 @@ def _build_report(region, model, training, dataset, frame, mode, start_at, hours
     errors = [point["absolute_error"] for point in points if point["absolute_error"] is not None]
     error_share = _error_share(points, frame, timeline, target)
     warnings =["Predictions are recalculated with the active model and historical dataset inputs."]
+    day_ahead = (training.configuration_json or {}).get("model_family") == DAY_AHEAD_TREES
+    if day_ahead:
+        warnings.append("Each day is forecast from 00:00 of that day, with the data recorded before it.")
     if mode == "reference":
         warnings.append(f"MAE/RMSE compare predictions with {target} in the dataset at the same hour.")
     if mode == "observed" and counts["unknown"]:
@@ -294,7 +319,7 @@ def _build_report(region, model, training, dataset, frame, mode, start_at, hours
         # Stored value kept for every problem: it means "the dataset's own target column".
         "reference_source": "dataset_traffic_volume" if mode == "reference" else "declared_observations",
         "problem": predictions.problem_display(problem),
-        "evaluation_policy": "post_training_one_step_replay_with_dataset_inputs",
+        "evaluation_policy": DAY_AHEAD_REPLAY if day_ahead else ONE_STEP_REPLAY,
         "generated_at": pd.Timestamp(now).isoformat(),
         "server_time": pd.Timestamp(now).isoformat(),
         "next_refresh_at": as_iso(_local_time(now, timezone).floor("h") + pd.Timedelta(hours=1)),
@@ -422,7 +447,7 @@ def _comparison(status, message, candidate, active=None, **values):
               "active_version": active.version if active else None,
               "start_at": None, "end_at": None, "paired_points": 0, "candidate_mae": None,
               "active_mae": None, "change_percent": None, "verdict": None,
-              "candidate_vs_last_week_percent": None}
+              "candidate_vs_last_week_percent": None, "note": None}
     result.update(values)
     return result
 
@@ -503,6 +528,10 @@ def compare_with_active(db, model_version_id, *, serving_runtime=None):
     if verdict == "worse":
         message += " The new model is worse on these hours."
     baseline = (reports["candidate"]["metrics"].get("baseline") or {}).get("relative_change_percent")
+    new_basis, old_basis = _replay_basis(candidate_training), _replay_basis(active_training)
+    note = None if new_basis == old_basis else (
+        f"The two errors do not measure the same task: {candidate.version} {new_basis}, "
+        f"{active.version} {old_basis}.")
     return _comparison("compared", message, candidate, active, **window, paired_points=len(pairs),
                        candidate_mae=new_mae, active_mae=old_mae, change_percent=change, verdict=verdict,
-                       candidate_vs_last_week_percent=baseline)
+                       candidate_vs_last_week_percent=baseline, note=note)

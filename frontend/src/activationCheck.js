@@ -36,13 +36,16 @@ export function activationDecision(check, error = null, words = problemWords()) 
   if (check.verdict === "worse") {
     return {
       ask: true, title: `${check.candidate_version} is worse than the serving model`,
-      lines: [summary, `Its average error is ${percentText(check.change_percent)} larger.`, lastWeek].filter(Boolean),
+      lines: [summary, `Its average error is ${percentText(check.change_percent)} larger.`, check.note, lastWeek].filter(Boolean),
     };
   }
   if (lastWeek) {
-    return { ask: true, title: `${check.candidate_version} is weaker than a simple guess`, lines: [summary, lastWeek] };
+    return {
+      ask: true, title: `${check.candidate_version} is weaker than a simple guess`,
+      lines: [summary, check.note, lastWeek].filter(Boolean),
+    };
   }
-  return { ask: false, note: `${check.candidate_version} activated. ${summary}` };
+  return { ask: false, note: [`${check.candidate_version} activated.`, summary, check.note].filter(Boolean).join(" ") };
 }
 
 // Saved at registration (E1 proposal 3): the model's test error against

@@ -15,6 +15,7 @@ from sklearn.ensemble import RandomForestRegressor
 
 from backend.app.services.retrain_selection import quality_decision, prepare_retrain_selection
 from src import feature_selection as fs, pipeline, time_series_cross_validation as cv
+from src.model_variants import WEATHER_CALENDAR_TREES
 from src.lstm_sequences import (SEQUENCE_NUMERIC_COLUMNS, fit_sequence_preprocessors, transform_sequence_source)
 
 
@@ -100,7 +101,8 @@ class SelectionTests(unittest.TestCase):
                 patch.object(pipeline, "TREE_INPUT_REDUCTION", True):
             result = pipeline.run_pipeline("2025-01-01", "2025-02-01", artifact_root=tmp,
                 selected_models=["random_forest_lag"], cv_splits=2,
-                feature_selection={"enabled": True}, shap_config={"max_samples": 3})
+                feature_selection={"enabled": True}, shap_config={"max_samples": 3},
+                model_family=WEATHER_CALENDAR_TREES)
         self.assertEqual(len(captured), 2)
         self.assertTrue(all(any(dtype == bool for dtype in dtypes.values()) for dtypes in captured))
         self.assertEqual(result["shap_report"]["status"], "completed")
@@ -159,7 +161,7 @@ class SelectionTests(unittest.TestCase):
             info = pipeline.run_pipeline("2025-01-01", "2025-02-01", artifact_root=tmp,
                        selected_models=["random_forest_lag"], cv_splits=2,
                        feature_selection=(selection or {"enabled": True}) if selecting else None,
-                       shap_config={"max_samples": 2})
+                       shap_config={"max_samples": 2}, model_family=WEATHER_CALENDAR_TREES)
             restored = joblib.load(info["versioned_model_file"])
             self.assertEqual(info["shap_report"]["status"], "completed")
             if selecting and not reduction:

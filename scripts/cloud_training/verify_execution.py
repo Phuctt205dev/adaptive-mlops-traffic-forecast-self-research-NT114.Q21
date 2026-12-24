@@ -33,7 +33,7 @@ def verify(items):
                 inverse = preprocessor["target_scaler"].inverse_transform(np.asarray(actual).reshape(-1, 1))
                 np.testing.assert_allclose(inverse.reshape(-1), data["raw_expected"].reshape(-1), rtol=1e-4, atol=1e-3)
                 tf.keras.backend.clear_session()
-            elif item["model_family"] == "legacy_sklearn":
+            elif item["model_family"] in {"tree_day_ahead", "legacy_sklearn"}:
                 columns = data["columns"]
                 if columns.ndim != 1 or len(columns) != features.shape[1] or len(columns) > 256:
                     raise ValueError("Invalid tree compatibility columns.")

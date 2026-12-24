@@ -92,7 +92,6 @@ def execute_tree_training_branch(
         )
         model_info.update(
             {
-                "model_family": "legacy_sklearn",
                 "benchmark_only": False,
                 "inference_supported": True,
                 "selection_metric": "cross_validation_mean_MAE",

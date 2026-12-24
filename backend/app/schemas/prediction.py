@@ -67,6 +67,8 @@ class PredictionWindowResponse(BaseModel):
     dataset_filename: str
     production_start_at: datetime
     production_end_at: datetime
+    # The last hour the active model can be asked for now; older clients use production_end_at.
+    forecast_end_at: datetime | None = None
     available_points: int
     problem: ProblemDisplay | None = None
 

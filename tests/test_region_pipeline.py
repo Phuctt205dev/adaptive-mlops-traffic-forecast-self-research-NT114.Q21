@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 
 from scripts.training.run_region_pipeline import parse_s3_uri
+from src.model_variants import WEATHER_CALENDAR_TREES
 from src.pipeline import run_pipeline
 
 
@@ -47,6 +48,11 @@ def train_constant(_features, _target, _random_state):
 
 
 class RegionPipelineTests(unittest.TestCase):
+    """The steps of run_pipeline on a few hours of rows, with the older weather + calendar trees.
+
+    tests/test_day_ahead_pipeline.py covers the trees the website trains.
+    """
+
     def test_s3_uri_parser(self):
         bucket, key = parse_s3_uri("s3://traffic-datasets/a/b/file.csv")
 
@@ -86,11 +92,13 @@ class RegionPipelineTests(unittest.TestCase):
                     region_id="region-a",
                     dataset_id="dataset-a",
                     artifact_root=artifact_root,
+                    model_family=WEATHER_CALENDAR_TREES,
                 )
 
             region_root = os.path.join(artifact_root, "regions", "region-a")
             self.assertEqual(model_info["region_id"], "region-a")
             self.assertEqual(model_info["dataset_id"], "dataset-a")
+            self.assertEqual(model_info["model_family"], "legacy_sklearn")
             self.assertEqual(model_info["shap_report"]["status"], "completed")
             explain.assert_called_once()
             # Shared rounding reserves 7 of 48 rows for the default 15% test.
@@ -136,7 +144,7 @@ class RegionPipelineTests(unittest.TestCase):
             events = []
             stack.enter_context(reporting(events.append))
             info = run_pipeline("2025-01-01", "2025-01-06", data_path=data_path, data_audit_path="",
-                                artifact_root=directory, cv_splits=2)
+                                artifact_root=directory, cv_splits=2, model_family=WEATHER_CALENDAR_TREES)
             with np.load(info["compatibility_file"]) as compatibility:
                 expected = compatibility["expected"].tolist()
         self.assertEqual(info["test_MAE"], 200)   # 300 actual - 100 learnt from the first 85%
@@ -164,7 +172,8 @@ class RegionPipelineTests(unittest.TestCase):
                 stack.enter_context(patch.object(pipeline, name, side_effect=train))
             explain = stack.enter_context(patch.object(pipeline, "explain_saved_model", return_value={"status": "disabled"}))
             info = run_pipeline("2025-01-01", "2025-01-04", data_path=data_path, data_audit_path="",
-                                artifact_root=directory, cv_splits=4, random_state=17, final_test_ratio=0.25)
+                                artifact_root=directory, cv_splits=4, random_state=17, final_test_ratio=0.25,
+                                model_family=WEATHER_CALENDAR_TREES)
             self.assertEqual(info["final_test_ratio"], 0.25)
             self.assertEqual(info["split_policy"]["final_test_start"], "2025-01-03T06:00:00")
             self.assertEqual(len(explain.call_args.args[1]), 54)

@@ -39,7 +39,7 @@ Cách đếm:
 
 Mức lưu trong JSON của `drift_checks`: `summary.drift_level`, `summary.drift_level_reason` (`large_change`, `repeated_warning`, `error_growth`), `summary.warning_checks`, `summary.error_growth`. Không đổi schema: Cảnh báo dùng trạng thái `drift_detected` có sẵn. Lần kiểm lưu trước bản này không có mức và hiện như cũ. Luật nằm ở `backend/app/services/drift_levels.py`.
 
-Số đo ở [E9](../../experiments/E9-tai-huan-luyen-ba-muc.md): sai số cả năm ngang cách cũ (retrain ngay khi PSI > 1,0), báo nhầm ít hơn ở nhóm dò; đổi lại, thay đổi có PSI trong khoảng 1,0–1,5 được retrain chậm hơn khoảng 2 ngày.
+Số đo ở [E9](../../experiments/E9-tai-huan-luyen-ba-muc.md): sai số cả năm ngang cách cũ (retrain ngay khi PSI > 1,0), báo nhầm ít hơn ở nhóm dò; đổi lại, thay đổi có PSI trong khoảng 1,0–1,5 được retrain chậm hơn khoảng 2 ngày. Kiểm lại với đầu vào mới của nhóm cây ([E10](../../experiments/E10-dau-vao-nhom-cay.md), mục 4.6): kết luận và bốn ngưỡng không đổi.
 
 ## Khi nào hệ thống tự retrain (theo thực nghiệm E3)
 

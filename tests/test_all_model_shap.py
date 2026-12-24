@@ -31,7 +31,7 @@ class AllModelShapTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary, ExitStack() as stack:
             root = Path(temporary)
             path = root / "synthetic.csv"
-            make_raw_training_csv(path)
+            make_raw_training_csv(path, rows=24 * 24)
             frame = pd.read_csv(path)
             frame["temperature"] = np.arange(len(frame), dtype=float)
             frame["traffic_volume"] = 100 + frame["temperature"] * 10
@@ -39,7 +39,7 @@ class AllModelShapTests(unittest.TestCase):
             stack.enter_context(patch.object(pipeline, "mlflow", pipeline._NullMLflow()))
             for name, cls in (("train_random_forest", RandomForestRegressor), ("train_xgboost", XGBRegressor), ("train_lightgbm", LGBMRegressor)):
                 stack.enter_context(patch.object(pipeline, name, side_effect=trainer(cls)))
-            info = pipeline.run_pipeline("2025-01-01", "2025-01-03", data_path=str(path), data_audit_path="",
+            info = pipeline.run_pipeline("2025-01-15", "2025-01-25", data_path=str(path), data_audit_path="",
                 artifact_root=str(root), region_id="synthetic-region", dataset_id="synthetic-dataset",
                 training_run_id="synthetic-run", cv_splits=2, explain_all_models=True, shap_config={"max_samples": 2})
             self.assertEqual(set(info["shap_reports"]), {"RandomForest", "XGBoost", "LightGBM"})
@@ -63,21 +63,22 @@ class AllModelShapTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary, ExitStack() as stack:
             root = Path(temporary)
             data = root / "synthetic.csv"
-            make_raw_training_csv(data)
+            make_raw_training_csv(data, rows=24 * 24)
             for name in ("train_random_forest", "train_xgboost", "train_lightgbm"):
                 stack.enter_context(patch.object(pipeline, name, side_effect=train_constant))
             stack.enter_context(patch.object(pipeline, "mlflow", pipeline._NullMLflow()))
             stack.enter_context(patch.object(pipeline, "explain_saved_model", side_effect=explain))
-            info = pipeline.run_pipeline("2025-01-01", "2025-01-03", data_path=str(data), data_audit_path="",
+            info = pipeline.run_pipeline("2025-01-15", "2025-01-25", data_path=str(data), data_audit_path="",
                 artifact_root=str(root), region_id=region_id, dataset_id=dataset_id, training_run_id=run_id,
                 selected_models=["random_forest_lag", "xgboost_lag", "lightgbm_lag"],
                 cv_splits=2, explain_all_models=True)
             self.assertEqual(set(info["shap_reports"]), {"RandomForest", "XGBoost", "LightGBM"})
-            # Shared 15% rounding reserves 7 of 48 rows for Final Test.
-            self.assertEqual({call[1] for call in calls}, {41})
+            # The last 36 of 240 hours are the final test. It starts at 12:00 on 23/01, so the
+            # models stop at 00:00 of that day: 192 hours.
+            self.assertEqual({call[1] for call in calls}, {192})
             self.assertEqual(len(calls), 3)
             for name, _, end, model_path in calls:
-                self.assertLess(str(end), "2025-01-02 17:00:00")
+                self.assertEqual(end, pd.Timestamp("2025-01-22 23:00"))
                 metadata = info["shap_reports"][name]
                 report = json.loads(Path(metadata["source_report"]).read_bytes())
                 self.assertEqual(report["context"]["training_run_id"], run_id)

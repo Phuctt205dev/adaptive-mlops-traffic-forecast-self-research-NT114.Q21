@@ -18,6 +18,7 @@ from backend.app.api.routes.model_quality import router
 from backend.app.core.errors import ApplicationError, register_exception_handlers
 from backend.app.db.models import ModelVersion, Region, UserRole
 from backend.app.db.session import get_db
+from backend.app.schemas.model_quality import ModelActivationCheck
 from backend.app.services import model_quality as quality
 
 
@@ -41,7 +42,7 @@ class ActivationCheckTests(unittest.TestCase):
         self.data = frame()
 
     def model(self, version, train_end, dataset=None):
-        training = SimpleNamespace(configuration_json={"train_end_date": train_end},
+        training = SimpleNamespace(configuration_json={"train_end_date": train_end, "model_family": "tree_day_ahead"},
                                    dataset=dataset or None)
         return SimpleNamespace(id=uuid.uuid4(), version=version, variant="RandomForest", artifact_uri=f"{version}.pkl",
                                region_id=None, training=training)
@@ -84,6 +85,18 @@ class ActivationCheckTests(unittest.TestCase):
     def test_tiny_difference_counts_as_same(self):
         self.errors = {self.active.id: 100.0, self.candidate.id: 100.4}
         self.assertEqual(self.run_check()["verdict"], "same")
+
+    def test_errors_of_forecasts_made_at_different_moments_are_pointed_out(self):
+        self.assertIsNone(self.run_check()["note"])   # both forecast a whole day at its 00:00
+        for family, words in (("neural_sequence", "one hour ahead"), ("legacy_sklearn", "recorded weather"),
+                              (None, "recorded weather")):
+            with self.subTest(family):
+                self.active.training.configuration_json["model_family"] = family
+                result = self.run_check()
+                self.assertEqual(result["verdict"], "better")   # the measured numbers do not change
+                self.assertIn("model_v2 forecasts a whole day at 00:00", result["note"])
+                self.assertIn(words, result["note"])
+                self.assertIn("note", ModelActivationCheck.model_validate(result).model_dump())
 
     def test_candidate_trained_to_the_end_cannot_be_compared(self):
         self.candidate.training.configuration_json["train_end_date"] = "2026-06-20"

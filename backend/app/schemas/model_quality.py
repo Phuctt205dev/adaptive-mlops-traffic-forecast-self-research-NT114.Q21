@@ -91,3 +91,5 @@ class ModelActivationCheck(BaseModel):
     verdict: Literal["better", "worse", "same"] | None
     # Negative means the new model beats "same hour last week" on the shared week.
     candidate_vs_last_week_percent: float | None
+    # Set when the two models forecast from different moments (added 24/12/2026).
+    note: str | None = None

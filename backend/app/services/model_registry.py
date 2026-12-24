@@ -21,6 +21,7 @@ from backend.app.db.models import (
     TrainingRunStatus,
 )
 from src import problem_profiles
+from src.model_variants import DAY_AHEAD_TREES
 
 
 SPLIT_POLICY = "expanding_window_cv_with_final_holdout"
@@ -114,6 +115,7 @@ def activate_model_version(db: Session, model_version_id: uuid.UUID) -> ModelVer
         None,
         "legacy_sklearn",
         "tree_autoregressive",
+        DAY_AHEAD_TREES,
         "neural_sequence",
     }:
         raise ApplicationError(

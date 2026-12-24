@@ -1,0 +1,13 @@
+dataset,family,algorithm,cv_mae,test_mae,selected,last_week_test_mae,test_start,test_hours,seconds_all_trees,cpu_seconds_all_trees,model_mb
+HCM (tự tạo),legacy_sklearn,RandomForest,341.5757,306.9402,True,389.7933,2025-09-13 08:00:00,2632,112.8013,205.368,151.4982
+HCM (tự tạo),legacy_sklearn,XGBoost,349.5603,,False,389.7933,2025-09-13 08:00:00,2632,112.8013,205.368,
+HCM (tự tạo),legacy_sklearn,LightGBM,346.1207,,False,389.7933,2025-09-13 08:00:00,2632,112.8013,205.368,
+HCM (tự tạo),tree_day_ahead,RandomForest,361.6066,338.8282,True,389.7933,2025-09-13 08:00:00,2632,254.1921,338.0669,151.3598
+HCM (tự tạo),tree_day_ahead,XGBoost,371.1041,,False,389.7933,2025-09-13 08:00:00,2632,254.1921,338.0669,
+HCM (tự tạo),tree_day_ahead,LightGBM,372.9189,,False,389.7933,2025-09-13 08:00:00,2632,254.1921,338.0669,
+Hà Nội (tự tạo),legacy_sklearn,RandomForest,366.8817,358.8995,True,502.7454,2027-09-13 12:00:00,2628,144.4086,210.266,151.3184
+Hà Nội (tự tạo),legacy_sklearn,XGBoost,374.4179,,False,502.7454,2027-09-13 12:00:00,2628,144.4086,210.266,
+Hà Nội (tự tạo),legacy_sklearn,LightGBM,372.3771,,False,502.7454,2027-09-13 12:00:00,2628,144.4086,210.266,
+Hà Nội (tự tạo),tree_day_ahead,RandomForest,405.4188,397.515,True,501.3573,2027-09-15 14:00:00,2578,128.9837,167.6393,148.2718
+Hà Nội (tự tạo),tree_day_ahead,XGBoost,419.0476,,False,501.3573,2027-09-15 14:00:00,2578,128.9837,167.6393,
+Hà Nội (tự tạo),tree_day_ahead,LightGBM,422.5702,,False,501.3573,2027-09-15 14:00:00,2578,128.9837,167.6393,

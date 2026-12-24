@@ -140,8 +140,18 @@ báo cáo; next_refresh_at là đầu giờ tiếp theo.
 
 Dự báo tính lại bằng model active trên input lịch sử; chưa phải nhật ký
 dự báo đã phát hành hôm trước. Không nạp target hiện tại làm đầu vào dự
-báo. Autoregressive cập nhật lịch sử sau prediction; neural giữ sequence
-kết thúc trước target. Không đổi helper serving.
+báo. Mỗi loại model được tính lại đúng cách nó dự báo trên web:
+
+| Loại model (`model_family`) | Mỗi giờ được dự báo từ | `evaluation_policy` |
+| --- | --- | --- |
+| Cây từ 24/12/2026 (`tree_day_ahead`) | 00:00 của chính ngày đó, chỉ dùng dữ liệu trước mốc này ([chi tiết](DAY_AHEAD_TREES.md)) | `post_training_day_ahead_replay` |
+| Cây cũ (`legacy_sklearn`) | Lịch và thời tiết thật của giờ đó | `post_training_one_step_replay_with_dataset_inputs` |
+| LSTM, GRU (`neural_sequence`) | Giờ ngay trước, sequence kết thúc trước target | như trên |
+| Cây lag 1 giờ (`tree_autoregressive`) | Giờ ngay trước, lịch sử cập nhật sau prediction | như trên |
+
+Dự báo từ mốc càng gần thì càng dễ đúng, nên MAE của hai loại khác nhau
+**không đo cùng một việc**. Khi so hai model trước lúc Activate, API thêm
+`note` nêu rõ điều này và trang Models hiện lại nguyên văn.
 
 API giữ `window=replay`, `hours=1..336`, `start_at` và hai mode phục vụ
 đối chiếu kỹ thuật. Observed chỉ dùng với replay riêng, không là mặc định

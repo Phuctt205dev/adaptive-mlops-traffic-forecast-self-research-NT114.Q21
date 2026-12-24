@@ -133,7 +133,7 @@ def run(job, dataset, output):
                     training_run_id=context["run_id"], explain_all_models=True,
                     problem_profile=problem_profiles.resolve(config),
                 )
-                info.update(model_family="legacy_sklearn", benchmark_only=False, inference_supported=True,
+                info.update(benchmark_only=False, inference_supported=True,
                             selection_metric="cross_validation_mean_MAE")
                 result = {"branch": "tree", "status": "completed", "production_candidate": info, "candidates": [info]}
         elif branch in {"lstm", "gru"}:

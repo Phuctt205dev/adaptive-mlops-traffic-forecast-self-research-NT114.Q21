@@ -11,6 +11,7 @@ import pandas as pd
 
 from src import pipeline
 from src import time_series_cross_validation as cv
+from src.day_ahead_features import input_columns
 from src.model_variants import TREE_LAG_VARIANTS
 from src.models import (
     AUTOREGRESSIVE_MODEL_NAMES,
@@ -67,7 +68,7 @@ class SeedTests(unittest.TestCase):
         order = []
         with tempfile.TemporaryDirectory() as directory, ExitStack() as stack:
             data_path = os.path.join(directory, "synthetic.csv")
-            make_raw_training_csv(data_path)
+            make_raw_training_csv(data_path, rows=24 * 24)
             stack.enter_context(patch.object(pipeline, "mlflow", pipeline._NullMLflow()))
             stack.enter_context(patch.object(pipeline, "seed_global_generators",
                                              side_effect=lambda seed: order.append(("seed", seed))))
@@ -75,7 +76,7 @@ class SeedTests(unittest.TestCase):
                 stack.enter_context(patch.object(pipeline, name, side_effect=lambda X, y, seed: (
                     order.append(("fit", seed)), train_constant(X, y, seed))[1]))
             stack.enter_context(patch.object(pipeline, "explain_saved_model", return_value={"status": "disabled"}))
-            pipeline.run_pipeline("2025-01-01", "2025-01-03", data_path=data_path, data_audit_path="",
+            pipeline.run_pipeline("2025-01-15", "2025-01-25", data_path=data_path, data_audit_path="",
                                   artifact_root=directory, cv_splits=2, random_state=23)
         self.assertEqual(order[0], ("seed", 23))
         self.assertTrue(all(seed == 23 for _kind, seed in order))
@@ -91,9 +92,9 @@ class SeedTests(unittest.TestCase):
 
 
 class TreeBranchModelIdTests(unittest.TestCase):
-    """The *_lag ids select the legacy weather + calendar trees (see run_pipeline)."""
+    """The *_lag ids select the trees that forecast a day from its 00:00 (see run_pipeline)."""
 
-    def test_lag_ids_train_only_the_selected_legacy_trees_without_traffic_history(self):
+    def test_lag_ids_train_only_the_selected_trees_on_the_day_ahead_inputs(self):
         fitted = []
 
         def trainer(name):
@@ -104,20 +105,19 @@ class TreeBranchModelIdTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory, ExitStack() as stack:
             data_path = os.path.join(directory, "synthetic.csv")
-            make_raw_training_csv(data_path)
+            make_raw_training_csv(data_path, rows=24 * 24)
             stack.enter_context(patch.object(pipeline, "mlflow", pipeline._NullMLflow()))
             for function, name in (("train_random_forest", "RandomForest"), ("train_xgboost", "XGBoost"),
                                    ("train_lightgbm", "LightGBM")):
                 stack.enter_context(patch.object(pipeline, function, side_effect=trainer(name)))
             stack.enter_context(patch.object(pipeline, "explain_saved_model", return_value={"status": "disabled"}))
-            info = pipeline.run_pipeline("2025-01-01", "2025-01-03", data_path=data_path, data_audit_path="",
+            info = pipeline.run_pipeline("2025-01-15", "2025-01-25", data_path=data_path, data_audit_path="",
                                          artifact_root=directory, cv_splits=2,
                                          selected_models=["xgboost_lag", "lstm"])
         self.assertEqual({name for name, _columns in fitted}, {"XGBoost"})
-        self.assertEqual([row["model_family"] for row in info["model_comparison"]], ["legacy_sklearn"])
+        self.assertEqual([row["model_family"] for row in info["model_comparison"]], ["tree_day_ahead"])
         for _name, columns in fitted:
-            self.assertFalse([column for column in columns if "lag" in column or "rolling" in column])
-            self.assertNotIn("traffic_volume", columns)
+            self.assertEqual(columns, input_columns())
         self.assertEqual(TREE_LAG_VARIANTS, {"random_forest_lag": "RandomForest", "xgboost_lag": "XGBoost",
                                              "lightgbm_lag": "LightGBM"})
 

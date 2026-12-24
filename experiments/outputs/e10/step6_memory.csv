@@ -1,0 +1,8 @@
+dataset,real,days,deviation_percent,correlation_with_day_before,correlation_with_week_before
+HCM (tự tạo),False,731,8.9678,-0.0183,-0.0622
+Hà Nội (tự tạo),False,716,9.2285,-0.027,-0.1172
+GD1351_R,True,714,10.1005,0.746,0.3554
+GD0801,True,714,14.1105,0.4796,0.3015
+GD1501_A,True,714,13.9517,0.758,0.2391
+I-94,True,730,9.7468,0.5201,0.067
+Thuê xe,True,717,34.8053,0.7774,0.5526

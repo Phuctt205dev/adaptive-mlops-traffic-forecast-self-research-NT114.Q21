@@ -2,6 +2,8 @@
 
 Production on RKE2 retrains through the API and Kaggle, which read the problem profile
 (src/problem_profiles.py); this older worker keeps the traffic column names on purpose.
+It also keeps the trees that read the calendar and the weather of the forecast hour, because
+it scores its champion and candidate on preprocess() rows.
 """
 import json
 import os
@@ -14,6 +16,7 @@ import pandas as pd
 from sklearn.metrics import mean_absolute_error
 
 from src.drift import detect_drift_by_mae, get_historical_mae_baseline
+from src.model_variants import WEATHER_CALENDAR_TREES
 from src.pipeline import run_pipeline, save_model_info
 from src.preprocess import load_observed_target_data, preprocess
 
@@ -381,6 +384,7 @@ def train_initial_model_if_missing():
         region_id=REGION_ID,
         dataset_id=DATASET_ID,
         artifact_root=ARTIFACT_ROOT,
+        model_family=WEATHER_CALENDAR_TREES,
     )
 
     state = load_state()
@@ -409,6 +413,7 @@ def train_candidate(train_start, train_end):
         region_id=REGION_ID,
         dataset_id=DATASET_ID,
         artifact_root=ARTIFACT_ROOT,
+        model_family=WEATHER_CALENDAR_TREES,
     )
 
 

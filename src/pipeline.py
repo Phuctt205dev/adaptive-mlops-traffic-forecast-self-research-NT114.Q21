@@ -13,6 +13,7 @@ from sklearn.metrics import (
 )
 from sklearn.model_selection import TimeSeriesSplit
 
+from src.day_ahead_features import DayAheadHistory
 from src.preprocess import (
     load_observed_target_data,
     preprocess,
@@ -24,13 +25,14 @@ from src.feature_selection import (MODEL_KEYS, validate_selection, reusable_grou
                                   columns_for_groups, selection_summary, wrap_tree_model, guard_quality_holdout)
 from src.training_progress import report as report_progress, set_fold, start_fit
 from src.training_configuration import seed_global_generators
-from src.model_variants import TREE_LAG_VARIANTS
+from src.model_variants import DAY_AHEAD_TREES, TREE_LAG_VARIANTS, WEATHER_CALENDAR_TREES
 from src.problem_profiles import DEFAULT_PROFILE
 
 # Trees keep all inputs on retrain. E6 (16/12/2026): the reduced trees barely changed
 # CV MAE on Glasgow and were refused on I-94 (9/9), while retraining took 2-3x longer.
 # SHAP still explains the saved tree; only the extra reduced fits are skipped.
 TREE_INPUT_REDUCTION = False
+
 
 class _NullMLflowData:
     @staticmethod
@@ -244,6 +246,30 @@ def _validate_training_data(df):
         raise ValueError("Training data is too small for train/validation/test split.")
 
 
+def _tree_table(raw_df, model_family, problem):
+    """The training rows of a model family: time, target and the inputs its models are served with."""
+    if model_family == DAY_AHEAD_TREES:
+        return DayAheadHistory.from_rows(raw_df, problem).training_rows()
+    if model_family == WEATHER_CALENDAR_TREES:
+        return preprocess(raw_df, profile=problem)
+    raise ValueError(f"run_pipeline does not train the model family {model_family!r}.")
+
+
+def _cv_folds(times, cv_splits, day_ahead):
+    """Expanding folds as (training rows, validation rows) positions.
+
+    A day-ahead model forecasts a whole day at its 00:00, so the earlier hours of the first
+    validation day are not known yet and are left out of that fold's training rows.
+    """
+    times = pd.Series(times).reset_index(drop=True)
+    folds = []
+    for train, validation in TimeSeriesSplit(n_splits=cv_splits).split(times):
+        if day_ahead:
+            train = train[(times[train] < times[validation[0]].normalize()).to_numpy()]
+        folds.append((train, validation))
+    return folds
+
+
 def run_pipeline(
     train_start_date,
     train_end_date,
@@ -266,11 +292,18 @@ def run_pipeline(
     explain_all_models=False,
     final_test_ratio=0.15,
     problem_profile=None,
+    model_family=DAY_AHEAD_TREES,
 ):
     """
     Train all supported models and save the best validation-MAE model.
 
     ``problem_profile`` names the columns (src/problem_profiles.py; default traffic).
+
+    ``model_family`` decides what the trees see and how the backend serves them. The default
+    forecasts a whole day from what is known at its 00:00 (src/day_ahead_features.py), and is
+    scored the same way: no model is fitted on hours of the day it is scored from. The older
+    WEATHER_CALENDAR_TREES stay available to the Docker Compose worker (retrain_job.py) and to
+    the experiments made before E10.
 
     Retraining workers should use model_role="candidate" and candidate output
     paths. Only the promotion step is allowed to replace the champion model.
@@ -322,7 +355,8 @@ def run_pipeline(
     production_after_training = raw_df[raw_timestamps >= pd.Timestamp(train_end_date)]
     problem = DEFAULT_PROFILE if problem_profile is None else problem_profile
     target_column = problem.target_column
-    df = preprocess(raw_df, profile=problem)
+    day_ahead = model_family == DAY_AHEAD_TREES
+    df = _tree_table(raw_df, model_family, problem)
     df = df[
         (df["date_time"] >= train_start_date)
         & (df["date_time"] < train_end_date)
@@ -346,6 +380,11 @@ def run_pipeline(
         [train_part, val_part],
         ignore_index=True,
     ).sort_values("date_time")
+    window_part = pd.concat([development_part, test_part])
+    if day_ahead:
+        # The first test day is forecast at its 00:00, when its earlier hours are not known yet.
+        first_test_day = test_part["date_time"].min().normalize()
+        development_part = development_part[development_part["date_time"] < first_test_day]
 
     print(f"\nTrain size: {len(train_part)}")
     print(f"Validation size: {len(val_part)}")
@@ -385,19 +424,17 @@ def run_pipeline(
     ]
     if selected_models is not None:
         # "random_forest_lag"/"xgboost_lag"/"lightgbm_lag" are the product ids of
-        # the tree branch (UI, API, Airflow, Kaggle), not a feature profile. This
-        # branch deliberately keeps the original weather + calendar trees
-        # (model_family "legacy_sklearn"): the backend serves them through
-        # preprocess() rows, with no traffic history. The lag/rolling trees exist
-        # in src.region_training_variants (model_family "tree_autoregressive") and
-        # are not wired into the website; switching is an open proposal (E1),
-        # since it changes the model family the backend serves.
+        # the tree branch (UI, API, Airflow, Kaggle); ``model_family`` names the inputs.
+        # The one-hour-ahead lag trees of src.region_training_variants (model_family
+        # "tree_autoregressive") are a third kind and are not wired into the website.
         requested = {TREE_LAG_VARIANTS[name] for name in selected_models if name in TREE_LAG_VARIANTS}
         trainers = [(name, trainer) for name, trainer in trainers if name in requested]
         if not trainers:
             raise ValueError("The tree branch has no selected tree models.")
     results = []
-    time_series_split = TimeSeriesSplit(n_splits=cv_splits)
+    splits = _cv_folds(development_part["date_time"], cv_splits, day_ahead)
+    if not all(len(train) for train, _validation in splits):
+        raise ValueError("The training window is too short for this many cross-validation folds.")
 
     for model_name, trainer in trainers:
         set_fold()
@@ -406,7 +443,6 @@ def run_pipeline(
             mlflow.log_input(mlflow_dataset, context="training")
             fold_metrics = []
             selection_folds = []
-            splits = list(time_series_split.split(X_development))
             cached_groups = (reusable_groups(selection_config, model_name, list(X_development.columns),
                              development_part.iloc[splits[0][0][-1]]["date_time"]) if reducing else None)
 
@@ -521,6 +557,7 @@ def run_pipeline(
                     "cv_splits": cv_splits,
                     "final_test_ratio": final_test_ratio,
                     "data_path": data_path,
+                    "model_family": model_family,
                 }
             )
             mlflow.log_metrics(
@@ -587,11 +624,11 @@ def run_pipeline(
     # including the latest hours the test held out (experiment E9: 100% beat 85% in
     # every scenario). Release the scored model first: two forests may not fit in memory.
     del best_model
-    X_window = pd.concat([X_development, X_test])
+    X_window = window_part.drop(feature_columns, axis=1)
     start_fit(best["name"], "final")
     best_model = best["trainer"](
         X_window[selected_columns],
-        pd.concat([y_development, y_test]),
+        window_part[target_column],
         random_state,
     )
     report_progress(best["name"], "fit_completed")
@@ -619,12 +656,13 @@ def run_pipeline(
         context={"region_id": str(region_id) if region_id is not None else None,
                  "dataset_id": str(dataset_id) if dataset_id is not None else None,
                  "train_start_date": str(train_start_date), "train_end_date": str(train_end_date),
-                 "model_version": model_version, "model_family": "legacy_sklearn",
+                 "model_version": model_version, "model_family": model_family,
                  "training_run_id": str(training_run_id) if training_run_id is not None else None},
     )
 
     model_info = {
         "best_model_name": best["name"],
+        "model_family": model_family,
         "model_version": model_version,
         "model_role": model_role,
         "region_id": str(region_id) if region_id is not None else None,
@@ -684,7 +722,7 @@ def run_pipeline(
             {
                 "model_name": result["name"],
                 "best_model_name": result["name"],
-                "model_family": "legacy_sklearn",
+                "model_family": model_family,
                 "validation_MAE": round(float(result["validation_mae"]), 4),
                 "validation_MAE_std": round(float(result["validation_mae_std"]), 4),
                 "validation_RMSE": round(float(result["validation_rmse"]), 4),
@@ -797,7 +835,7 @@ def run_pipeline(
                         context={"region_id": str(region_id) if region_id is not None else None,
                                  "dataset_id": str(dataset_id) if dataset_id is not None else None,
                                  "training_run_id": str(training_run_id) if training_run_id is not None else None,
-                                 "model_version": model_version, "model_family": "legacy_sklearn"})
+                                 "model_version": model_version, "model_family": model_family})
                     model_info["shap_reports"][name] = {**metadata, "input_features": list(columns)}
             finally:
                 del explained_model

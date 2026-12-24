@@ -648,6 +648,13 @@ class RolesDelivery:
             self.require_flush(self.execute(pod['metadata']['name'],'artifact-sync',flush,timeout=650),name)
         if scale:self.scale(name,0)
 
+    def retire_workers(self,plan):
+        """Stop both replaced idle workers at once; they share no state, so neither waits for the other."""
+        old=[plan['originals'][role] for role in ('tree','neural') if plan['originals'][role]!=plan['targets'][role]]
+        old=[name for name in old if self.cluster.deployment(name)['spec'].get('replicas',0)]
+        for name in old:self.scale(name,0)
+        for name in old:self.wait_retired(name)
+
     def wait_retired(self,name):
         selector=self.cluster.deployment(name)['spec']['selector']['matchLabels']
         deadline=time.monotonic()+950
@@ -829,14 +836,14 @@ class RolesDelivery:
             # Allow kube-proxy/ingress endpoint propagation before draining.
             time.sleep(15)
             self.save(phase='retire')
+            started=time.monotonic()
             if plan['active']!=plan['target']:
                 self.retire_api(plan['active'])
                 self.wait_retired(plan['active'])
+            api_seconds=round(time.monotonic()-started)
             # Retire the legacy idle watchers before allowing queued dispatch.
-            for role in ('tree','neural'):
-                old=plan['originals'][role]
-                if old!=plan['targets'][role] and self.cluster.deployment(old)['spec'].get('replicas',0):
-                    self.scale(old,0); self.wait_retired(old)
+            self.retire_workers(plan)
+            self.save(retire_seconds={'api':api_seconds,'workers':round(time.monotonic()-started)-api_seconds})
             self.business()
             self.monitor_stop()
             self.save(phase='release_admission')

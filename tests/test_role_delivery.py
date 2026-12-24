@@ -153,6 +153,27 @@ class DeliveryOrdering(unittest.TestCase):
             self.assertLess(events.index(('retired','api-next')),events.index(('pause',None)))
             self.assertTrue(op.state['rolled_back'])
 
+    def test_replaced_workers_stop_together_and_both_are_awaited(self):
+        with tempfile.TemporaryDirectory() as directory:
+            op=self.operator(directory);events=[];replicas={'tree':1,'neural':1,'neural-next':0}
+            op.cluster=Mock();op.cluster.deployment.side_effect=lambda name:{'spec':{'replicas':replicas[name]}}
+            op.scale=Mock(side_effect=lambda name,count:events.append(('scale',name,count)))
+            op.wait_retired=Mock(side_effect=lambda name:events.append(('retired',name)))
+            op.retire_workers({'originals':{'tree':'tree','neural':'neural'},'targets':{'tree':'tree-next','neural':'neural-next'}})
+            self.assertEqual(events,[('scale','tree',0),('scale','neural',0),('retired','tree'),('retired','neural')])
+            events.clear()  # A kept worker and an already stopped one are left alone.
+            op.retire_workers({'originals':{'tree':'tree','neural':'neural-next'},'targets':{'tree':'tree','neural':'neural'}})
+            self.assertEqual(events,[])
+
+    def test_a_worker_that_does_not_stop_fails_the_release(self):
+        with tempfile.TemporaryDirectory() as directory:
+            op=self.operator(directory);op.cluster=Mock();op.scale=Mock()
+            op.cluster.deployment.return_value={'spec':{'replicas':1}}
+            op.wait_retired=Mock(side_effect=[None,RuntimeError('Retired cohort has not finished graceful shutdown')])
+            with self.assertRaisesRegex(RuntimeError,'graceful shutdown'):
+                op.retire_workers({'originals':{'tree':'tree','neural':'neural'},'targets':{'tree':'tree-next','neural':'neural-next'}})
+            self.assertEqual(op.scale.call_count,2)
+
     def test_busy_training_defers_before_pause_or_cluster_mutation(self):
         with tempfile.TemporaryDirectory() as directory:
             op=self.operator(directory)

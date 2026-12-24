@@ -570,6 +570,7 @@ jobs:
       - name: Install verified kind and create the isolated Kubernetes 1.36 cluster
         env:
           KUBECONFIG: ${{ runner.temp }}/cd-e2e.kubeconfig
+          GH_TOKEN: ${{ github.token }}
         run: |
           python -B scripts/cicd/kind_tool.py
           "$RUNNER_TEMP/kind" create cluster --name cd-e2e --wait 180s \
@@ -637,6 +638,7 @@ jobs:
       - name: Install verified kind and create the isolated Kubernetes 1.36 cluster
         env:
           KUBECONFIG: ${{ runner.temp }}/cd-e2e.kubeconfig
+          GH_TOKEN: ${{ github.token }}
         run: |
           python -B scripts/cicd/kind_tool.py
           "$RUNNER_TEMP/kind" create cluster --name cd-e2e --wait 180s \

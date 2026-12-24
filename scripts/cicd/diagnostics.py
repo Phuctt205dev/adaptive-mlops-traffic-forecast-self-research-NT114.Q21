@@ -4,7 +4,11 @@ import json
 import os
 from pathlib import Path
 import re
+import sys
 import time
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.cicd.cd_state import closed_receipt
 
 IDENTIFIER = re.compile(r'[A-Za-z0-9_.-]{1,253}')
 
@@ -72,7 +76,47 @@ def collect(cluster, deployments, *, budget=12, clock=time.monotonic):
     return result
 
 
-def report(directory, commit, run_id, attempt, outcome):
+def plain(value, limit=300):
+    """One bounded line of the engine's own error text, without markup characters."""
+    return re.sub(r'[`|<>*\[\]]', '', ' '.join(str(value).split()))[:limit]
+
+
+def failure_reason(receipt):
+    """Why the engine stopped, in one sentence; '' when it left no reason."""
+    facts = receipt.get('cluster_failure')
+    if isinstance(facts, dict) and facts:
+        target = '/'.join(identifier(facts[k]) for k in ('resource', 'name') if facts.get(k))
+        return ('kubectl ' + identifier(facts.get('operation')) + (' on ' + target if target else '') +
+                ' failed: ' + identifier(facts.get('category')).replace('_', ' '))
+    return plain(receipt.get('failure_reason') or '')
+
+
+NEXT_STEPS = {
+    'unauthorized': 'The cluster access token was refused; it lives 30 days and has probably expired. On the Windows '
+                    'runner, rename results/cicd/private/kubeconfig.json and run scripts/cicd/setup.ps1 -Action CreateAccess.',
+    'forbidden': 'The delivery account lacks a permission. The cluster owner compares it with '
+                 'kubectl diff -f deployment/rke2/delivery-rbac.yaml.',
+    'unreachable': 'The Windows runner could not reach the cluster. Check Tailscale on that machine and that the nodes are up.',
+    'rollout': 'New pods did not become ready in time. Start from the pod table below, then read the logs of that pod.',
+    'capacity': 'A release runs old and new pods side by side for a while. Free resources on the named node first.',
+}
+
+
+def next_step(receipt):
+    facts = receipt.get('cluster_failure') if isinstance(receipt.get('cluster_failure'), dict) else {}
+    category, reason = facts.get('category'), str(receipt.get('failure_reason') or '')
+    if category in ('unauthorized', 'forbidden'):
+        return NEXT_STEPS[category]
+    if facts.get('operation') == 'rollout':
+        return NEXT_STEPS['rollout']
+    if category in {'timeout', 'process_timeout', 'connection', 'server_unavailable', 'exec_transport'}:
+        return NEXT_STEPS['unreachable']
+    if reason.startswith(('Insufficient free memory', 'Staging CPU requests', 'A serving node lacks')):
+        return NEXT_STEPS['capacity']
+    return ''
+
+
+def report(directory, commit, run_id, attempt, outcome, *, claimed=False):
     if not re.fullmatch('[0-9a-f]{40}', commit) or not run_id.isdigit() or not str(attempt).isdigit():
         raise ValueError('Invalid report identity.')
     root = Path(directory)
@@ -85,12 +129,28 @@ def report(directory, commit, run_id, attempt, outcome):
         recovery = 'SUCCEEDED: previous specification restored'
     elif success:
         recovery = 'NOT NEEDED'
+    elif not receipt and claimed:
+        recovery = 'OPERATOR CHECK REQUIRED'
     elif not receipt.get('started') and not receipt.get('patched'):
-        recovery = 'No recorded cluster mutation; inspect the failed step'
+        recovery = 'NOT NEEDED: no cluster change was recorded'
     else:
         recovery = 'OPERATOR CHECK REQUIRED'
     lines = ['## Backend deployment: ' + ('DEFERRED: waiting for idle training; not deployed' if receipt.get('deferred') else 'SUCCEEDED' if success else 'SKIPPED' if outcome == 'skipped' else 'FAILED'),
-             '', '- Commit: `' + commit + '`', '- Recovery: **' + recovery + '**',
+             '']
+    if receipt.get('deferred'):
+        lines.append('- Next: when training has finished, run **91 CD Retry**. A newer push also releases this commit.')
+    elif not success and outcome != 'skipped':
+        why, step = failure_reason(receipt), next_step(receipt)
+        lines.append('- Why: **' + (why or 'the deployment engine left no reason; open the first red step above') + '**')
+        if step:
+            lines.append('- Fix: ' + step)
+        # The same rule cd_state.finish uses to give the deployment lock back: without it a re-run is refused.
+        unlocked = closed_receipt(receipt, {'commit': commit}) if receipt else not claimed
+        lines.append('- Then: ' + (
+            '**90 CD Control** = Manual, then **Re-run all jobs** in this run (not "failed jobs"), approve it, '
+            'and switch **90 CD Control** back to Auto.' if unlocked else
+            'do not re-run yet. Check the recovery first (docs/guides/CD_MODES.md).'))
+    lines += ['- Commit: `' + commit + '`', '- Recovery: **' + recovery + '**',
              '- Evidence retention: 30 days (sanitized receipt/diagnostics artifact).']
     if receipt.get('failed_phase') or receipt.get('phase'):
         lines.append('- Phase: `'+identifier(receipt.get('failed_phase') or receipt.get('phase'))+'`')
@@ -181,12 +241,15 @@ def main():
     if outcome == 'skipped' and not (os.environ.get('CLAIM_BEGAN') == 'false' and os.environ.get('CLAIM_OUTCOME') == 'success'):
         outcome = 'failure'
     text = report(args.directory, os.environ['EXPECTED_COMMIT'], os.environ['GITHUB_RUN_ID'],
-                  os.environ['GITHUB_RUN_ATTEMPT'], outcome)
+                  os.environ['GITHUB_RUN_ATTEMPT'], outcome, claimed=os.environ.get('CLAIM_BEGAN') == 'true')
     warning = access_warning(os.environ.get('RKE2_KUBECONFIG'))
     if warning:
         print(f'::warning title=CD access expires soon::{warning}')
         text += f'\n> **Warning:** {warning}\n'
     print(text)
+    if '## Backend deployment: FAILED' in text:
+        facts = [line[2:].replace('**', '') for line in text.splitlines() if line.startswith(('- Why: ', '- Fix: '))]
+        print('::error title=Backend not deployed::' + ' '.join(facts).replace('%', '%25'))
     if os.environ.get('GITHUB_STEP_SUMMARY'):
         with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a', encoding='utf-8') as stream:
             stream.write(text)

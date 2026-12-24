@@ -57,6 +57,10 @@ def staging_disk(pod):
     return max(volumes,requests(pod)['ephemeral-storage'])+512*1024**2
 
 
+def gib(value):
+    return '%.1f GiB'%(Decimal(value)/1024**3)
+
+
 def verify(pods,assignments,hosts,*,minimum_disk_bytes=12*1024**3):
     current={n:{'cpu':Decimal(0),'memory':Decimal(0),'ephemeral-storage':Decimal(0)} for n in hosts}
     for pod in pods:
@@ -74,11 +78,14 @@ def verify(pods,assignments,hosts,*,minimum_disk_bytes=12*1024**3):
     for node,host in hosts.items():
         if not disk[node] and not any(extra[node].values()):continue
         if current[node]['cpu']+extra[node]['cpu']+Decimal('.25')>host['cpus']:
-            raise RuntimeError('Staging CPU requests exceed the serving-node budget')
+            raise RuntimeError('Staging CPU requests exceed the serving-node budget on %s: needs %.2f CPU in total, the node has %s'
+                               %(node,current[node]['cpu']+extra[node]['cpu']+Decimal('.25'),host['cpus']))
         if extra[node]['memory']+512*1024**2>host['memory_available']:
-            raise RuntimeError('Insufficient free memory for staged workloads')
+            raise RuntimeError('Insufficient free memory for staged workloads on %s: needs %s (0.5 GiB is reserve), %s is free'
+                               %(node,gib(extra[node]['memory']+512*1024**2),gib(host['memory_available'])))
         if host['disk_available']<disk[node]+minimum_disk_bytes:
-            raise RuntimeError('A serving node lacks staging disk headroom')
+            raise RuntimeError('A serving node lacks staging disk headroom: %s needs %s, %s is free'
+                               %(node,gib(disk[node]+minimum_disk_bytes),gib(host['disk_available'])))
         proof[node]={'additional_cpu_request':str(extra[node]['cpu']),
                      'additional_memory_request':int(extra[node]['memory']),
                      'memory_available':host['memory_available'],'disk_available':host['disk_available'],

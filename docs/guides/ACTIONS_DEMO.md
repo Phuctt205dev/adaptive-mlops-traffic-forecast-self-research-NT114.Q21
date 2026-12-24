@@ -21,7 +21,11 @@ Backend CI/Backend CD và được giữ làm bằng chứng lịch sử.
 
 Frontend-only có thể bỏ backend delivery. Backend lỗi/deferred thì frontend
 phụ thuộc phải chờ. PR/lịch tuần/Run workflow của01 không deploy production.
-Chọn **Re-run all jobs** khi cần kiểm lại một run; không ghép proof các attempt.
+Một job CI lỗi tạm thời **trước deploy** (test, build, đẩy image): chọn
+**Re-run failed jobs**, các job đã đạt được giữ nguyên. Khi **deploy** đã lỗi:
+làm theo dòng **Then** trong Summary; phải chọn **Re-run all jobs** vì mode và
+quyền triển khai cần được đọc lại từ đầu. Lượt kiểm full (current/migration)
+cũng cần **Re-run all jobs**.
 
 Để kiểm gói cải tạo trước merge: chọn **Run workflow**, chọn nhánh thử nghiệm.
 Full check gồm frontend build, image/package, current và migration. Nó có thể

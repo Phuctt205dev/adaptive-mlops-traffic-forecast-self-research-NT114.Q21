@@ -9,9 +9,14 @@ import { wallTimeText, wallValue } from "./lib/time.js";
 const HIDDEN = new Set(["model_features", "feature_source", "production_window", "forecast_origin", "days_ahead"]);
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const CALENDAR = { hour: "Hour", day: "Weekday", month: "Month", is_weekend: "Weekend", is_holiday: "Holiday" };
+// Dataset columns whose name does not read as words; the same words as on Feature Importance.
+const COLUMNS = {
+  air_pollution_index: "Air pollution", visibility_in_miles: "Visibility", rain_p_h: "Rainfall",
+  snow_p_h: "Snowfall", clouds_all: "Cloud cover", feels_like_temperature: "Feels-like temperature",
+};
+const WEATHER = /^(.+)_(last|mean_24h)_before_day$/;
 
-const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
-const plain = (name) => capital(name.replaceAll("_", " "));
+const plain = (name) => COLUMNS[name] || (name.charAt(0).toUpperCase() + name.slice(1)).replaceAll("_", " ");
 
 function daysText(hours) {
   const days = hours / 24;
@@ -22,7 +27,7 @@ function daysText(hours) {
 // "traffic_volume_lag_24h" -> "Traffic, same hour the day before" (before the day being forecast).
 export function inputLabel(name, words = problemWords()) {
   if (CALENDAR[name]) return CALENDAR[name];
-  const past = name.startsWith(`${words.column}_`) ? name.slice(words.column.length + 1) : "";
+  const past = isPast(name, words) ? name.slice(words.column.length + 1) : "";
   const lag = /^lag_(\d+)h$/.exec(past);
   if (lag && Number(lag[1]) % 24 === 0) return `${words.Noun}, ${daysText(Number(lag[1]))}`;
   if (past === "same_hour_mean_7d") return `${words.Noun}, same hour, 7-day average`;
@@ -30,28 +35,39 @@ export function inputLabel(name, words = problemWords()) {
   if (before) return `${words.Noun} at ${24 - Number(before[1])}:00 the day before`;
   if (past === "mean_24h_before_day") return `${words.Noun}, average of the day before`;
   if (past === "mean_168h_before_day") return `${words.Noun}, average of the 7 days before`;
-  const weather = /^(.+)_(last|mean_24h)_before_day$/.exec(name);
-  if (weather) return `${plain(weather[1])}, ${weather[2] === "last" ? "last value the day before" : "average of the day before"}`;
-  return name;
+  const weather = WEATHER.exec(name);
+  // Not "the day before": later days still use the last weather recorded before the forecast.
+  return weather ? `${plain(weather[1])}, last known day` : name;
 }
 
-function valueText(name, value, dayAhead) {
-  if (value === null || value === undefined) return "-";
-  if (!dayAhead || typeof value !== "number") return name === "date_time" && dayAhead ? wallTimeText(value) : String(value);
-  if (name === "day") return WEEKDAYS[value] || String(value);
+const isPast = (name, words) => name.startsWith(`${words.column}_`);
+const number = (value) => (typeof value === "number" ? value.toLocaleString("en", { maximumFractionDigits: 2 }) : String(value ?? "-"));
+
+function valueText(name, snapshot) {
+  const value = snapshot[name];
+  if (name === "date_time") return wallTimeText(value);
+  if (name === "day") return WEEKDAYS[value] || number(value);
   if (name === "is_weekend" || name === "is_holiday") return value ? "Yes" : "No";
-  return value.toLocaleString("en", { maximumFractionDigits: 2 });
+  return number(value);
 }
 
+// One row per input; the last value and the mean of a weather column share one.
 export function inputRows(snapshot, words = problemWords()) {
-  const dayAhead = Boolean(snapshot?.forecast_origin);
-  return Object.entries(snapshot || {})
-    .filter(([name]) => !HIDDEN.has(name))
-    .map(([name, value]) => ({
-      name,
-      label: dayAhead ? (name === "date_time" ? "Forecast hour" : inputLabel(name, words)) : name,
-      value: valueText(name, value, dayAhead),
-    }));
+  const names = Object.keys(snapshot || {}).filter((name) => !HIDDEN.has(name));
+  if (!snapshot?.forecast_origin) {
+    return names.map((name) => ({ name, label: name, value: String(snapshot[name] ?? "-") }));
+  }
+  return names.flatMap((name) => {
+    const weather = isPast(name, words) ? null : WEATHER.exec(name);
+    if (!weather) {
+      return [{ name, label: name === "date_time" ? "Forecast hour" : inputLabel(name, words), value: valueText(name, snapshot) }];
+    }
+    const mean = `${weather[1]}_mean_24h_before_day`;
+    if (weather[2] !== "last") return `${weather[1]}_last_before_day` in snapshot ? [] : [{ name, label: inputLabel(name, words), value: `average ${number(snapshot[name])}` }];
+    const text = `${number(snapshot[name])} at the end`;
+    return [{ name: mean in snapshot ? `${name}, ${mean}` : name, label: inputLabel(name, words),
+      value: mean in snapshot ? `${text}, ${number(snapshot[mean])} on average` : text }];
+  });
 }
 
 // Says from when the forecast looks at the data; null for models that do not work this way.

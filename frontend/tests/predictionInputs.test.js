@@ -14,7 +14,7 @@ const SNAPSHOT = {
   date_time: "2026-02-13T07:00:00", forecast_origin: "2026-02-10T00:00:00", days_ahead: 3,
   hour: 7, day: 4, month: 2, is_weekend: 0, is_holiday: 1,
   traffic_volume_lag_24h: 512.5, traffic_volume_same_hour_mean_7d: 498.123456,
-  temperature_last_before_day: 21.4,
+  temperature_last_before_day: 21.4, temperature_mean_24h_before_day: 25.555, rain_p_h_mean_24h_before_day: 0.5,
   feature_source: "day_ahead_dataset:1", production_window: { start: "a", end: "b" }, model_features: ["hour"],
 };
 
@@ -27,8 +27,8 @@ test("every input of a day-ahead model reads as a sentence", () => {
   assert.equal(inputLabel("traffic_volume_1h_before_day"), "Traffic at 23:00 the day before");
   assert.equal(inputLabel("traffic_volume_mean_24h_before_day"), "Traffic, average of the day before");
   assert.equal(inputLabel("traffic_volume_mean_168h_before_day"), "Traffic, average of the 7 days before");
-  assert.equal(inputLabel("visibility_in_miles_last_before_day"), "Visibility in miles, last value the day before");
-  assert.equal(inputLabel("temperature_mean_24h_before_day"), "Temperature, average of the day before");
+  assert.equal(inputLabel("visibility_in_miles_last_before_day"), "Visibility, last known day");
+  assert.equal(inputLabel("wind_direction_mean_24h_before_day"), "Wind direction, last known day");
   assert.equal(inputLabel("day"), "Weekday");
 });
 
@@ -46,8 +46,12 @@ test("the inputs of a day-ahead forecast are shown with readable names and value
     Hour: "7", Weekday: "Friday", Month: "2", Weekend: "No", Holiday: "Yes",
     "Traffic, same hour the day before": "512.5",
     "Traffic, same hour, 7-day average": "498.12",
-    "Temperature, last value the day before": "21.4",
+    "Temperature, last known day": "21.4 at the end, 25.56 on average",
+    "Rainfall, last known day": "average 0.5",
   });
+  // Every input stays findable by its real name (the tooltip of its label).
+  const names = inputRows(SNAPSHOT).map((row) => row.name).join(", ");
+  for (const name of Object.keys(SNAPSHOT).filter((key) => /_before_day$|_lag_|_mean_7d$/.test(key))) assert.ok(names.includes(name), name);
 });
 
 test("older models keep the names and values they always showed", () => {

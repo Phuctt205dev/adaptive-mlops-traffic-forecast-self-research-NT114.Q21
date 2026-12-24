@@ -62,7 +62,8 @@ def save(api, value, *, completed_number=None):
                 raise
 
 
-def retry(api):
+def retry(api, *, requested=False):
+    """`requested`: a person pressed the button, so the unattended retry budget does not apply."""
     state,_=Store(api).load()
     pending,_=load(api)
     if not pending or state['mode']!='auto' or state['blocked'] or state['active']:
@@ -70,7 +71,7 @@ def retry(api):
     if state.get('last_success') and state['last_success']['ci_number']>=pending['ci_number']:
         save(api,None,completed_number=state['last_success']['ci_number'])
         return {'retry_dispatched':False,'reason':'A newer release already completed'}
-    if pending.get('retry_count',0)>=MAX_RETRIES or pending.get('expires_at',time.time()+RETRY_WINDOW_SECONDS)<=time.time():
+    if not requested and (pending.get('retry_count',0)>=MAX_RETRIES or pending.get('expires_at',time.time()+RETRY_WINDOW_SECONDS)<=time.time()):
         return {'retry_dispatched':False,'reason':'Deferred retry budget exhausted; inspect before requesting a manual release'}
     enabled=api.request('GET','actions/variables/RKE2_CD_ENABLED')
     if enabled.get('value')!='true':
@@ -95,7 +96,12 @@ def retry(api):
 
 if __name__=='__main__':
     try:
-        print(json.dumps(retry(GitHub(os.environ['GITHUB_REPOSITORY']))))
+        result=retry(GitHub(os.environ['GITHUB_REPOSITORY']),requested=os.environ.get('GITHUB_EVENT_NAME')=='workflow_dispatch')
+        print(json.dumps(result))
+        if os.environ.get('GITHUB_STEP_SUMMARY'):
+            with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a',encoding='utf-8') as stream:
+                stream.write('## Deferred release\n\n'+('Started again. Follow it in **02 Backend Delivery**.' if result['retry_dispatched']
+                             else 'Nothing was started: '+result['reason']+'.')+'\n')
     except Exception as error:
         print(json.dumps({'deferred_retry_failed':True,'error_type':type(error).__name__}))
         raise SystemExit(1)

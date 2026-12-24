@@ -54,8 +54,7 @@ Không train/Activate thật để chứng minh màn hình CI/CD.
 | 02 Backend Delivery / backend-deploy.yml | Được01 gọi trong cùng run; Run workflow chỉ cho retry/release có nguồn CI đã kiểm, hoặc migration riêng đã review |
 | 04 Publish Checked Frontend / deploy-frontend-pages.yml | Được01 gọi; retry thủ công nhập exact source_sha và artifact_run_id của build đã kiểm, không build lại |
 | 90 CD Control / cd-control.yml | Lưu Manual/Auto, xem mode/blocked/owner; không phải chỉ báo live bằng ô checkbox |
-| 91 CD Retry / backend-deferred.yml | Thử lại Auto deferred có budget, không vượt mode/chốt/ownership |
-| 93 Frontend Check (manual) / frontend-ci.yml | Kiểm build thủ công khi cần chẩn đoán, không nằm trên đường push bình thường |
+| 91 CD Retry / backend-deferred.yml | **Bấm tay** để phát hành lại bản bị hoãn vì đang train; không vượt mode/chốt/ownership |
 
 Retry Pages dùng cấu hình API/base-path đúng lúc build. Cấu hình đã đổi thì
 cần build mới. Artifact hết hạn/không khớp SHA/attempt phải dừng.

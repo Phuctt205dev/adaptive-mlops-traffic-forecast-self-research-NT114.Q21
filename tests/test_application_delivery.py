@@ -533,6 +533,26 @@ class DeferredRetryTests(unittest.TestCase):
                 result=cd_pending.retry(api)
             self.assertFalse(result['retry_dispatched']);api.request.assert_not_called()
 
+    def test_a_requested_retry_ignores_the_unattended_budget_but_not_the_release_policy(self):
+        pending={'commit':A,'ci_number':1,'ci_run_id':'1','retry_count':cd_pending.MAX_RETRIES,'expires_at':1}
+        choice={'sha':A,'ci_number':'1'}
+        for state,dispatched in (({'mode':'auto','blocked':False,'active':None},True),
+                                 ({'mode':'auto','blocked':True,'active':None},False),
+                                 ({'mode':'manual','blocked':False,'active':None},False),
+                                 ({'mode':'auto','blocked':False,'active':{'run_id':'9'}},False)):
+            api=Mock();api.repository='owner/repo'
+            api.request.side_effect=lambda method,path,*args:{'value':'true'} if 'variables' in path else {'total_count':0}
+            with self.subTest(state=state),patch.object(cd_pending,'Store') as store, \
+                 patch.object(cd_pending,'load',return_value=(pending,'s')),patch.object(cd_pending,'save'), \
+                 patch.object(github_gate,'validate',return_value=choice):
+                store.return_value.load.return_value=(state,'s')
+                self.assertEqual(cd_pending.retry(api,requested=True)['retry_dispatched'],dispatched)
+            self.assertEqual(any(c.args[0]=='POST' for c in api.request.call_args_list),dispatched)
+
+    def test_deferred_retry_is_started_by_hand_only(self):
+        source=(Path(__file__).resolve().parents[1]/'.github/workflows/backend-deferred.yml').read_text(encoding='utf-8')
+        self.assertIn('  workflow_dispatch:',source);self.assertNotIn('cron:',source)
+
     def test_legacy_pending_record_remains_readable(self):
         import base64
         value={'commit':A,'ci_number':1,'ci_run_id':'1'}

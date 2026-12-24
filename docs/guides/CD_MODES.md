@@ -3,7 +3,7 @@
 > Source cải tạo10/11: **01 Application Delivery** gọi backend delivery và
 > publish artifact frontend trong cùng run, xem [luồng mới](CICD_UNIFIED_FLOW.md).
 > Manual/Auto, mode epoch, ownership và failure latch giữ nguyên. 91 CD Retry
-> giới hạn12 dispatch/6giờ; hết budget giữ pending để xem xét. Chưa phát hành
+> chỉ chạy khi bấm tay, không còn lịch 15 phút. Chưa phát hành
 > hoặc đổi mode production chỉ từ việc cập nhật source/hướng dẫn.
 
 Code vẫn push vào `master` như hiện tại; CI kiểm/build như trước. Chế độ chỉ

@@ -247,6 +247,8 @@ def main():
         print(f'::warning title=CD access expires soon::{warning}')
         text += f'\n> **Warning:** {warning}\n'
     print(text)
+    if '## Backend deployment: DEFERRED' in text:
+        print('::warning title=Backend not deployed yet::Training is running. When it has finished, run "91 CD Retry".')
     if '## Backend deployment: FAILED' in text:
         facts = [line[2:].replace('**', '') for line in text.splitlines() if line.startswith(('- Why: ', '- Fix: '))]
         print('::error title=Backend not deployed::' + ' '.join(facts).replace('%', '%25'))

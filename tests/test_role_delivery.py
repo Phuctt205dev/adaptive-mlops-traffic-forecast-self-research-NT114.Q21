@@ -9,6 +9,8 @@ import sys
 import unittest
 from unittest.mock import Mock, patch
 
+from scripts.cicd import roles_deploy
+from scripts.cicd.role_manifests import ANNOTATION, CONTRACT, SLOTS
 from scripts.cicd.roles_deploy import RolesDelivery, validate_delivery
 from scripts.cicd.release import canonical,digest
 from scripts.cicd import cd_state
@@ -49,6 +51,37 @@ class DeliveryOrdering(unittest.TestCase):
             op.change('deployment','api',{'replicas':0})
             self.assertEqual(json.loads(op.private_path.read_text())[0]['before'],before)
             self.assertEqual(op.state['patched'],['api'])
+
+    @unittest.skipUnless(hasattr(os,'geteuid') and os.geteuid(),'needs a folder that this user cannot write')
+    def test_a_read_only_kubeconfig_folder_moves_the_inverse_to_the_home_of_the_runner(self):
+        # Release 188 stopped here: the container of the Linux runner mounts that folder read-only.
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);access=root/'access';access.mkdir();kubeconfig=access/'kubeconfig.json'
+            kubeconfig.write_text('{}');access.chmod(0o500)
+            (root/'binding.json').write_text(json.dumps({'runtime_contract':CONTRACT,'deployments':{role:'same' for role in SLOTS}}))
+            rendered={'spec':{'template':{'metadata':{'annotations':{ANNOTATION:'same'}}}}}
+            def engine():
+                with patch.multiple(roles_deploy,verify=Mock(return_value={'schema':'traffic-release/v2','release_id':'r'}),
+                                    validate_delivery=Mock(return_value={'api':{'image':'i'}}),
+                                    contract=Mock(),render=Mock(return_value=rendered)), \
+                     patch.object(Path,'home',return_value=root/'home'):
+                    return RolesDelivery(Mock(),root,root/'binding.json',root/'receipt.json',commit='a'*40,kubeconfig=kubeconfig)
+            op=engine()
+            op.get=Mock(return_value={'metadata':{'uid':'u','resourceVersion':'v'},'spec':{'replicas':0}})
+            op.patch=Mock(return_value={'spec':{'replicas':2}})
+            op.change('deployment','api-next',{'replicas':2})
+            self.assertEqual([p.name for p in access.iterdir()],['kubeconfig.json'])
+            self.assertEqual([p.name for p in (root/'home/role-transactions').iterdir()],['receipt.json'])
+            # Verify and Rollback run in new processes and must find the same record.
+            self.assertEqual(engine().inverses,op.inverses)
+            access.chmod(0o700)
+
+    def test_an_operating_system_error_is_named_without_its_path(self):
+        said=roles_deploy.public_reason(OSError(30,'Read-only file system','/run/private/role-transactions'))
+        self.assertEqual(said,os.strerror(30))
+        self.assertEqual(roles_deploy.public_reason(OSError('no number')),'Details omitted.')
+        self.assertEqual(roles_deploy.public_reason(KeyError('private')),'Details omitted.')
+        self.assertEqual(roles_deploy.public_reason(RuntimeError('our own sentence')),'our own sentence')
 
     def test_server_defaulted_spec_is_recorded_and_can_be_rolled_back(self):
         with tempfile.TemporaryDirectory() as directory:

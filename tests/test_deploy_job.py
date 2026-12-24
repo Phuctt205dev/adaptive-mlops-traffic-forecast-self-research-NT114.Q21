@@ -81,6 +81,21 @@ class DeployJobTests(unittest.TestCase):
                 self.assertIn(expected, text)
                 self.assertNotIn('100.64.0.1', text)
 
+    def test_a_machine_that_cannot_record_how_to_undo_a_release_stops_before_the_download(self):
+        # The container of the Linux runner mounts the folder of the kubeconfig read-only.
+        home = self.root / 'home'
+        with patch.object(diagnostics.os, 'access', return_value=False), patch.object(Path, 'home', return_value=home):
+            self.assertEqual(self.step('prepare')[0], 0)
+            self.assertEqual(list(home.iterdir()), [home / 'role-transactions'])
+            self.assertEqual(list((home / 'role-transactions').iterdir()), [])
+            self.calls = []
+            (home / 'role-transactions').rmdir()
+            (home / 'role-transactions').write_text('a file, so no folder can be made here', encoding='utf-8')
+            code, text = self.step('prepare')
+        self.assertEqual((code, self.scripts()), (1, []))
+        self.assertIn('cannot record how to undo a release', text)
+        self.assertNotIn(str(home), text)
+
     def test_the_kubeconfig_of_the_machine_wins_over_the_repository_path(self):
         code, text = self.step('prepare', RKE2_KUBECONFIG=r'D:\elsewhere\kubeconfig.json')
         self.assertEqual((code, self.calls), (1, []))

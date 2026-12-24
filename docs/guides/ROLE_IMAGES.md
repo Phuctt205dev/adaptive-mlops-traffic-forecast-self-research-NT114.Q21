@@ -76,7 +76,8 @@ use anonymous live/ready endpoints only; no administrator token crosses the
 external tunnel. The user verifies authenticated frontend flows separately.
 
 Write-ahead inverses stay in `role-transactions/` beside the private delivery
-kubeconfig, outside the runner checkout and uploaded artifact paths. Each
+kubeconfig, outside the runner checkout and uploaded artifact paths. The Linux
+runner mounts that folder read-only and keeps them in its home volume. Each
 mutation tests UID/resourceVersion; rollback also requires the exact recorded
 after hash. Before writing that hash, CD server-dry-runs the exact patch and
 records its defaulted spec (including ConfigMap volume defaultMode). Dry-run

@@ -14,11 +14,12 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import uuid
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from scripts.cicd.diagnostics import runner_kubeconfig
+from scripts.cicd.diagnostics import runner_kubeconfig, transaction_folder
 
 ENGINE = 'scripts/cicd/roles_deploy.py'
 DIGEST_IMAGE = r'ghcr\.io/[a-z0-9./_-]+@sha256:[0-9a-f]{64}'
@@ -78,7 +79,15 @@ def check_machine():
                        'This runner could not read the namespace; check Tailscale on that machine and the delivery access.')
     if found.stdout.strip() != uid:
         raise JobError('The kubeconfig on this runner points to another cluster.')
-    print('Runner check: kubectl, delivery access and cluster identity are correct.')
+    folder = transaction_folder(kubeconfig)
+    try:
+        folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with tempfile.TemporaryFile(dir=folder):
+            pass
+    except OSError:
+        raise JobError('This runner cannot record how to undo a release: neither the folder of its kubeconfig '
+                       'nor its home folder is writable.') from None
+    print('Runner check: kubectl, delivery access, cluster identity and the rollback record are correct.')
 
 
 def current_run():

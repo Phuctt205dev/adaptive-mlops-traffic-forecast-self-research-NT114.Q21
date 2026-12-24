@@ -2,7 +2,7 @@
 
 The old API cohort stays live until the preview is warm and checked. Dispatch
 is paused durably in Airflow; the lease never holds the serving advisory lock.
-Resource inverse specifications stay beside the private kubeconfig, outside
+Resource inverse specifications stay in the runner's private folder, outside
 checkout and outside uploaded receipts. Kubernetes changes use UID/version CAS.
 """
 import argparse
@@ -88,8 +88,7 @@ class RolesDelivery:
             self.state = json.loads(self.path.read_text(encoding='utf-8'))
             if self.state['commit'] != commit or self.state['release_id'] != self.release['release_id']:
                 raise ValueError('Receipt belongs to another release')
-        private_root = Path(kubeconfig).resolve().parent / 'role-transactions'
-        self.private_path = private_root / self.path.name
+        self.private_path = diagnostics.transaction_folder(kubeconfig) / self.path.name
         self.inverses = json.loads(self.private_path.read_text()) if self.private_path.exists() else []
         self.migration=None
         selected=migration or self.state.get('migration')
@@ -870,6 +869,15 @@ class RolesDelivery:
             raise
 
 
+def public_reason(error):
+    """Why the engine stopped, for the public log: never a path or an address."""
+    if isinstance(error,(ValueError,RuntimeError)):
+        return str(error)
+    if isinstance(error,OSError) and error.errno:
+        return os.strerror(error.errno)  # the system's fixed sentence for this number
+    return 'Details omitted.'
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action',choices=['Plan','Apply','Verify','Rollback'])
@@ -895,7 +903,7 @@ def main():
             op.rollback()
             print(json.dumps({k:op.state.get(k,False) for k in ('rolled_back','guard_held','recovery_required')}))
     except Exception as error:
-        reason=str(error) if isinstance(error,(ValueError,RuntimeError)) else 'Details omitted.'
+        reason=public_reason(error)
         op.save(error_type=type(error).__name__,failure_reason=reason[:500],
                 failed_phase=op.state.get('failed_phase',op.state.get('phase','preflight')))
         if isinstance(error, ClusterOperationError):

@@ -108,7 +108,8 @@ có `resources`. `roles_deploy.py Rollback` từ chối ("Lease lost") và
 Trước tiên trả DAG về trạng thái đã ghi (`dag_was_paused`, `drift_was_paused`
 trong receipt; engine tạm dừng DAG ở admission). Sau đó
 `recover_lease_lost.py` so cụm với receipt **và** journal patch ngược riêng
-(`results/cicd/private/role-transactions/<tên receipt>`): mỗi tài nguyên đã
+(`results/cicd/private/role-transactions/<tên receipt>`; bản chạy trên runner
+Linux thì lấy bằng `docker cp traffic-deploy-runner:/home/runner/role-transactions/<tên receipt> .`): mỗi tài nguyên đã
 patch phải đúng UID và **trùng spec BEFORE**, Service trỏ về cohort cũ đủ Ready,
 slot ứng viên 0 replica, guard Job/pod đã kết thúc, training rảnh và DAG đúng
 trạng thái đã ghi. Mặc định chỉ đọc; `--release` mới nhả quyền sở hữu qua

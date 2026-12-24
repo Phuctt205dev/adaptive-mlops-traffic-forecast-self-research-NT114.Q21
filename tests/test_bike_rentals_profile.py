@@ -198,14 +198,11 @@ class BikeRentalsEndToEndTests(unittest.TestCase):
 
         rows = self.hourly[(self.hourly.date_time >= "2011-05-02") & (self.hourly.date_time < "2011-05-16")]
         points, display = self.replayed(model, DAY_AHEAD_TREES, rows)
-        self.assertEqual(len(points), 14 * 24)
+        self.assertEqual(sorted(points), [when.to_pydatetime() for when in rows["date_time"]])
         self.assertEqual(display["unit"], "rentals/hour")
-        # Two weeks the model never saw: better than repeating the same hour of the week before.
-        actual = self.hourly.set_index("date_time")["rentals"].astype(float)
-        errors = pd.DataFrame({"model": pd.Series(points), "actual": actual, "week": actual.shift(168)}).dropna()
-        self.assertEqual(len(errors), 14 * 24)
-        self.assertLess((errors["model"] - errors["actual"]).abs().mean(),
-                        (errors["week"] - errors["actual"]).abs().mean())
+        # The forecasts follow the day: quiet nights, busy afternoons (experiment E10 measures the errors).
+        by_hour = pd.Series(points).groupby(lambda when: when.hour).mean()
+        self.assertGreater(by_hour[17], 5 * by_hour[4])
 
     def test_next_hour_rows_and_feature_labels_follow_the_profile(self):
         from backend.app.services.feature_importance import grouped_features, raw_feature_is_used

@@ -773,6 +773,8 @@ tbody tr:hover td { background: var(--color-surface-muted); }
 .feature-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
 .feature-grid > div { display: grid; gap: 1px; min-width: 0; padding: 6px var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface-muted); }
 .feature-grid dt { overflow: hidden; color: var(--color-muted); font-size: var(--fs-2xs); font-weight: var(--fw-medium); text-overflow: ellipsis; white-space: nowrap; }
+.feature-grid-long { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.feature-grid-long dt { white-space: normal; }
 .feature-grid dd { overflow-wrap: anywhere; font-size: var(--fs-sm); font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; }
 
 /* Regions */

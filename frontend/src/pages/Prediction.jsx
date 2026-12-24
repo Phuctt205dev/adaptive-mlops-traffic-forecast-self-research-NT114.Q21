@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { Card } from "../components/ui.jsx";
+import { forecastBounds, inputRows, madeAtText } from "../predictionInputs.js";
 import { problemWords } from "../problemText.js";
-import { addDaysToWall, clampWall, currentForecastStart, wallTimeText, wallToIsoInZone, wallValue } from "../lib/time.js";
+import { addDaysToWall, clampWall, currentForecastStart, wallTimeText, wallToIsoInZone } from "../lib/time.js";
 
 const QUICK_PICKS = [[0, "Now"], [1, "Tomorrow"], [7, "Next week"], [30, "Next month"]];
 
@@ -36,7 +37,7 @@ export default function PredictionPage({ selectedRegion }) {
         if (controller.signal.aborted) return;
         setPredictionWindow(window);
         // The region's current hour (not the browser's), kept inside the window.
-        setForecastFor(currentForecastStart(window, timezone) || wallValue(window.production_start_at));
+        setForecastFor(currentForecastStart(window, timezone) || forecastBounds(window).min);
       })
       .catch((err) => { if (!controller.signal.aborted) setError(err.message); })
       .finally(() => { if (!controller.signal.aborted) setLoadingWindow(false); });
@@ -62,19 +63,15 @@ export default function PredictionPage({ selectedRegion }) {
 
   function setQuickForecast(daysFromStart) {
     if (!predictionWindow) return;
-    const base = currentForecastStart(predictionWindow, timezone) || wallValue(predictionWindow.production_start_at);
-    setForecastFor(clampWall(addDaysToWall(base, daysFromStart), predictionWindow.production_start_at, predictionWindow.production_end_at));
+    const base = currentForecastStart(predictionWindow, timezone) || bounds.min;
+    setForecastFor(clampWall(addDaysToWall(base, daysFromStart), bounds.min, bounds.max));
   }
-
-  const usedFeatures = result?.prediction?.feature_snapshot_json || null;
-  const featureRows = usedFeatures
-    ? Object.entries(usedFeatures)
-      .filter(([key]) => !["model_features", "feature_source", "production_window"].includes(key))
-      .map(([key, value]) => [key, value === null || value === undefined ? "-" : String(value)])
-    : [];
 
   // Units of the region's problem; traffic when the region does not say.
   const words = problemWords(selectedRegion?.problem || result?.problem);
+  const bounds = forecastBounds(predictionWindow);
+  const usedFeatures = result?.prediction?.feature_snapshot_json || null;
+  const madeAt = madeAtText(usedFeatures);
 
   return (
     <div className="grid two prediction-layout">
@@ -86,8 +83,8 @@ export default function PredictionPage({ selectedRegion }) {
             <span>Forecast time {timezone && <span className="label-hint">(region time)</span>}</span>
             <input
               type="datetime-local"
-              min={wallValue(predictionWindow?.production_start_at)}
-              max={wallValue(predictionWindow?.production_end_at)}
+              min={bounds.min}
+              max={bounds.max}
               value={forecastFor}
               onChange={(event) => setForecastFor(event.target.value)}
             />
@@ -101,7 +98,7 @@ export default function PredictionPage({ selectedRegion }) {
           </div>
           {predictionWindow && (
             <p className="form-hint">
-              Available from {wallTimeText(predictionWindow.production_start_at)} to {wallTimeText(predictionWindow.production_end_at)}.
+              Available from {wallTimeText(bounds.min)} to {wallTimeText(bounds.max)}.
             </p>
           )}
           <div className="form-actions">
@@ -126,12 +123,13 @@ export default function PredictionPage({ selectedRegion }) {
             </div>
             {usedFeatures && (
               <div className="feature-summary">
+                {madeAt && <p className="form-hint">{madeAt}</p>}
                 <h3>Inputs used</h3>
-                <dl className="feature-grid">
-                  {featureRows.map(([key, value]) => (
-                    <div key={key}>
-                      <dt>{key}</dt>
-                      <dd>{value}</dd>
+                <dl className={madeAt ? "feature-grid feature-grid-long" : "feature-grid"}>
+                  {inputRows(usedFeatures, words).map((row) => (
+                    <div key={row.name}>
+                      <dt title={row.name}>{row.label}</dt>
+                      <dd>{row.value}</dd>
                     </div>
                   ))}
                 </dl>

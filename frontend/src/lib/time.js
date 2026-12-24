@@ -124,6 +124,7 @@ export function hourOfWall(wall) {
 }
 
 // The hour to forecast first: the region's current hour, kept inside the production window.
+// (forecast_end_at never comes before the current hour, so it does not matter here.)
 export function currentForecastStart(window, timeZone, now = Date.now()) {
   if (!window?.production_start_at || !window?.production_end_at) return "";
   return clampWall(hourOfWall(zoneNowValue(timeZone, now)), window.production_start_at, window.production_end_at);

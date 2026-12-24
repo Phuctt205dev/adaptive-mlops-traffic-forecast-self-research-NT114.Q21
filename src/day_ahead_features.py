@@ -143,10 +143,15 @@ class DayAheadHistory:
             holiday=named.reindex(days, fill_value=False).to_numpy(dtype=int),
         )
 
+    @property
+    def _first(self) -> int:
+        """Row of the first day with HISTORY_DAYS complete days before it (only the oldest rows have holes)."""
+        return int(np.isnan(self.target).any(axis=1).sum()) + HISTORY_DAYS
+
     def _position(self, day) -> int:
         """Row of a day. The day right after the data counts too: a forecast needs only the days before."""
         position = (pd.Timestamp(day).normalize() - self.days[0]).days
-        if not HISTORY_DAYS <= position <= len(self.days) or np.isnan(self.target[position - HISTORY_DAYS]).any():
+        if not self._first <= position <= len(self.days):
             raise NotEnoughHistoryError(
                 f"Forecasting {pd.Timestamp(day).date()} needs the {HISTORY_DAYS} days before it; "
                 f"the data covers {self.days[0].date()} to {self.days[-1].date()}.")
@@ -165,7 +170,7 @@ class DayAheadHistory:
 
     def training_rows(self) -> pd.DataFrame:
         """One row per recorded hour with complete inputs, by time: the time, the target, then the inputs."""
-        positions = np.arange(HISTORY_DAYS, len(self.days))
+        positions = np.arange(self._first, len(self.days))
         rows = self._inputs_at(positions, self.days[positions])
         rows.insert(0, self.profile.target_column, self.actual[positions].reshape(-1))
         return rows.dropna().rename_axis(TIME_COLUMN).reset_index()

@@ -3,7 +3,14 @@
   "mode": "manual",
   "epoch": 22,
   "blocked": true,
-  "active": null,
+  "active": {
+    "run_id": "51595532507",
+    "attempt": 1,
+    "commit": "26abd8aa010e02443fb6b5dbd986fd9253ef15ec",
+    "ci_number": 190,
+    "mode": "manual",
+    "epoch": 22
+  },
   "failure": {
     "run_id": "51591022792",
     "attempt": 1,
@@ -23,5 +30,5 @@
     "epoch": 21
   },
   "last_control": 51595434165,
-  "updated_by": "ThanhNam23"
+  "updated_by": "delivery"
 }

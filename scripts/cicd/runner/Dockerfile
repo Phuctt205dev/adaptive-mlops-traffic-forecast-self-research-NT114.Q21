@@ -3,10 +3,8 @@ FROM ghcr.io/actions/actions-runner:2.339.1@sha256:f27b6b17cac3d21c17d5c04f785d5
 ARG KUBECTL_VERSION
 ARG KUBECTL_SHA256
 USER root
-RUN apt-get update \
- && apt-get install -y --no-install-recommends python3 \
- && rm -rf /var/lib/apt/lists/* \
- && ln -s /usr/bin/python3 /usr/local/bin/python \
+# The pinned base image already has git and python3; the workflow calls it `python`.
+RUN ln -s /usr/bin/python3 /usr/local/bin/python \
  && curl -fsSL --retry 3 -o /usr/local/bin/kubectl "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl" \
  && echo "${KUBECTL_SHA256}  /usr/local/bin/kubectl" | sha256sum -c - \
  && chmod 0755 /usr/local/bin/kubectl \

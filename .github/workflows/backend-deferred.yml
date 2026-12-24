@@ -1,9 +1,9 @@
 name: 91 CD Retry
 run-name: "CD Retry #${{ github.run_number }} | ${{ github.event_name }} | Deferred releases"
 
+# Started by hand after training has finished. The 15-minute schedule ran for weeks
+# without one deferred release to retry, and buried real runs in the Actions list.
 on:
-  schedule:
-    - cron: '*/15 * * * *'
   workflow_dispatch:
 
 permissions:

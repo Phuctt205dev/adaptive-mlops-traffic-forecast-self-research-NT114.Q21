@@ -28,7 +28,6 @@ thu live của bản nâng cấp phải tra handoff; tài liệu source không t
 | --- | --- |
 | `.github/workflows/backend-ci.yml` | PR/push: test backend/ML, dựng gói source theo danh sách cho phép; push nhánh mặc định đạt test mới build/publish image GHCR. |
 | `.github/workflows/backend-deploy.yml` | Xác minh CI đúng repo/nhánh/commit và cổng duyệt thật, chờ `rke2-production`, giao job cho runner `rke2-deploy`. |
-| `.github/workflows/frontend-ci.yml` | Kiểm frontend thủ công; PR/push dùng frontend-build của Application Delivery. |
 | `scripts/cicd/release.py` | Build/Verify gói source, hash từng file, ràng buộc commit/base image/schema. |
 | `scripts/cicd/prepare_artifact.py` | Tải ZIP trọn vẹn, kiểm digest GitHub, CRC, manifest và image binding trước khi nhận quyền CD. |
 | `scripts/cicd/deploy.py` | Plan/Apply/Verify/Rollback; patch có kiểm UID/resourceVersion/spec, không apply manifest nền. |

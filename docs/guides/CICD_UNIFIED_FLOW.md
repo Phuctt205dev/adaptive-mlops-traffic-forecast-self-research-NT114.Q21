@@ -159,10 +159,11 @@ Service → Verify → drain/flush có ack → thu hồi bản cũ → trả DAG
 Placement hai API/tài nguyên/request dài/cache vẫn giữ. Rolling thuần hoặc
 cửa sổ bảo trì cần phạm vi thiết kế riêng, không được ngầm bật trong gói này.
 
-Training đang chạy thì defer **trước mutation**. 91 CD Retry chỉ thử Auto khi
-không blocked/active và không có run ứng dụng/deploy khác đang chạy trên master.
-Ngân sách tối đa **12 lần dispatch trong 6 giờ** từ khi lưu pending; hết budget
-báo cần xem xét, không ép deploy hoặc xóa chốt. Nguồn bị thay thế được bỏ qua.
+Training đang chạy thì defer **trước mutation** và run hiện cảnh báo **Backend
+not deployed yet**. Khi train xong, **bấm tay 91 CD Retry** (không còn lịch tự
+chạy); lần push sau cũng phát hành luôn phần bị hoãn. Nút này chỉ chạy khi mode
+Auto, không blocked/active và không có run ứng dụng/deploy khác trên master;
+không ép deploy hoặc xóa chốt. Nguồn bị thay thế được bỏ qua.
 Đổi mode không ngắt transaction đã claim.
 
 ## 5. Restore-cache và lỗi

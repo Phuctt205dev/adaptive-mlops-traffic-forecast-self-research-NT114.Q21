@@ -147,7 +147,7 @@ def check(directory):
         subprocess.run(['/opt/kaggle-sdk/bin/python','-m','pip','check'],check=True)
         entries=[{'model_file':str(directory/expected['models'][name]['file']),
                   'compatibility_file':str(directory/expected['models'][name]['compatibility']),
-                  'model_family':'legacy_sklearn' if expected['models'][name]['family']=='tree' else 'neural_sequence',
+                  'model_family':'tree_day_ahead' if expected['models'][name]['family']=='tree' else 'neural_sequence',
                   'preprocessor_file':str(directory/'preprocessor.joblib')} for name in tested]
         request=Path('/tmp/offline-serving-check.json'); request.write_text(json.dumps(entries))
         subprocess.run([sys.executable,'-B','/app/kaggle-project/scripts/cloud_training/verify_execution.py','--request',str(request)],

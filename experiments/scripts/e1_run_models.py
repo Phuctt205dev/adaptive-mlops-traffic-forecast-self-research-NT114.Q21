@@ -37,6 +37,7 @@ sys.path.insert(0, str(ROOT))
 
 import pandas as pd  # noqa: E402
 
+from src.model_variants import WEATHER_CALENDAR_TREES  # noqa: E402
 from src.pipeline import evaluate, run_pipeline, train_lightgbm, train_random_forest, train_xgboost  # noqa: E402
 from src.preprocess import load_observed_target_data, preprocess, split_data  # noqa: E402
 from src.region_training_variants import (  # noqa: E402
@@ -111,6 +112,7 @@ def system_trees(data_path, config, work, out):
         data_path=str(data_path), final_test_ratio=config["final_test_ratio"], artifact_root=str(work),
         region_id="offline", dataset_id="e1", selected_models=TREES, shap_config=config["shap"],
         feature_selection=None, training_run_id="e1", explain_all_models=False,
+        model_family=WEATHER_CALENDAR_TREES,   # the trees of the time of E1, before E10
     )
     pipeline_seconds = time.perf_counter() - started
     # Same steps as run_pipeline, to score every tree (not only the winner) on the final test.

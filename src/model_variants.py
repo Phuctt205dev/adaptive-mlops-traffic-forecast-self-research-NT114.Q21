@@ -9,6 +9,10 @@ RECURRENT_VARIANTS = {"lstm": "LSTM", "gru": "GRU"}
 PRODUCTION_MODEL_VARIANTS = (*TREE_LAG_VARIANTS, *RECURRENT_VARIANTS)
 DEFAULT_PRODUCTION_MODEL_VARIANTS = tuple(PRODUCTION_MODEL_VARIANTS)
 
+# ``model_family`` of the trees: what they see, and so how the backend serves them.
+DAY_AHEAD_TREES = "tree_day_ahead"          # what is known at 00:00 of the day they forecast (E10)
+WEATHER_CALENDAR_TREES = "legacy_sklearn"   # the calendar and the actual weather of the forecast hour
+
 
 def normalize_selected_models(selected_models):
     if not selected_models:

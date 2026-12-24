@@ -73,7 +73,7 @@ def clear_caches(app, plan):
         # functools caches do not support removing a single key. Clearing them
         # only discards reproducible in-memory data; persistent regions remain.
         for name in ('_load_keras_model_from_path', '_load_neural_preprocessors',
-                     '_download_dataset_frame_cached', '_hourly_context_cached'):
+                     '_download_dataset_frame_cached', '_hourly_context_cached', '_day_ahead_history_cached'):
             function = getattr(predictions, name, None)
             seen = set()
             while function is not None and id(function) not in seen:

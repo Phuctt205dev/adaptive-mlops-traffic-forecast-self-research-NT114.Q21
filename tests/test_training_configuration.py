@@ -90,9 +90,14 @@ class TrainingConfigurationTests(unittest.TestCase):
                        "region_id": "region", "dataset_id": "dataset", "run_id": "run"}
             job = {"context": context, "configuration": config, "dataset_sha256": sha256_file(dataset)}
             with patch.object(execute_branch, "prepare_runtime"), patch.object(execute_branch, "write_bundle"), \
-                    patch("src.pipeline.run_pipeline", return_value={}) as train, redirect_stdout(io.StringIO()):
+                    patch("src.pipeline.run_pipeline", return_value={"model_family": "as trained"}) as train, \
+                    redirect_stdout(io.StringIO()):
                 execute_branch.run(job, dataset, root / "output")
+                result = execute_branch.write_bundle.call_args.args[0]
             passed = train.call_args.kwargs
+            # The family that decides how the model is served comes from the training itself.
+            self.assertNotIn("model_family", passed)
+            self.assertEqual(result["production_candidate"]["model_family"], "as trained")
             for key in ("train_start_date", "train_end_date", "cv_splits", "random_state", "final_test_ratio"):
                 self.assertEqual(passed[key], config[key])
 

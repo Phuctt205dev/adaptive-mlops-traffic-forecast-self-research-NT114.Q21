@@ -36,7 +36,7 @@ export function activationDecision(check, error = null, words = problemWords()) 
   if (check.verdict === "worse") {
     return {
       ask: true, title: `${check.candidate_version} is worse than the serving model`,
-      lines: [summary, `Its average error is ${percentText(check.change_percent)} larger.`, lastWeek].filter(Boolean),
+      lines: [summary, `Its average error is ${percentText(check.change_percent)} larger.`, check.note, lastWeek].filter(Boolean),
     };
   }
   if (lastWeek) {

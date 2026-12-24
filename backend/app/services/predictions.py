@@ -29,7 +29,9 @@ from backend.app.db.models import (
 from backend.app.schemas.prediction import PredictionCreate
 from backend.app.services import dataset_frames, model_cache
 from src import problem_profiles
+from src.day_ahead_features import DayAheadHistory, NotEnoughHistoryError
 from src.inference import MissingFeatureError, prepare_frame, prepare_input
+from src.model_variants import DAY_AHEAD_TREES
 from src.sequence_serving import transform_sequence_source, prepare_sequence_source
 from src.time_series_inference import (
     TargetHistory,
@@ -40,6 +42,11 @@ from src.time_series_inference import (
 from src.time_series_preprocess import prepare_hourly_time_series
 
 logger = logging.getLogger(__name__)
+
+# A day-ahead model reaches later days on its own forecasts, one day after the other, so how
+# far it may be asked is limited: the website's "Next month" is 30 days from today.
+MAX_DAYS_AHEAD = 30
+
 
 def _unknown_problem() -> ApplicationError:
     return ApplicationError("problem_profile_unknown",
@@ -152,6 +159,26 @@ def _hourly_context_cached(storage_uri: str, sha256: str, problem=None) -> tuple
 
 
 @lru_cache(maxsize=8)
+def _day_ahead_history_cached(storage_uri: str, sha256: str, problem=None) -> DayAheadHistory:
+    # From the CSV itself, like training: the prepared hours fill gaps with later hours too.
+    return DayAheadHistory.from_rows(_download_dataset_frame_cached(storage_uri, sha256), problem)
+
+
+def day_ahead_history(dataset: Dataset, problem) -> DayAheadHistory:
+    """A dataset as the day-ahead trees read it. Shared by every request: never modify it."""
+    return _day_ahead_history_cached(dataset.storage_uri, dataset.sha256, problem)
+
+
+def _forecast_day_ahead(model_version, dataset, problem, origin, days: int) -> pd.DataFrame:
+    """Inputs and forecasts of ``days`` days, all made at 00:00 of ``origin``."""
+    model = _load_model(model_version)
+    try:
+        return day_ahead_history(dataset, problem).forecast(model, origin, days)
+    except NotEnoughHistoryError as error:
+        raise ApplicationError("prediction_history_insufficient", str(error), 409) from None
+
+
+@lru_cache(maxsize=8)
 def _neural_sequence_context(
     storage_uri: str,
     sha256: str,
@@ -227,8 +254,12 @@ def get_prediction_window(
     region_id: uuid.UUID,
 ) -> dict:
     with model_cache.inference_gate.shared():
-        _region, model_version, training_run, dataset = _active_models(db, region_id)
+        region, model_version, training_run, dataset = _active_models(db, region_id)
         production = _production_frame(training_run, dataset)
+    first, last = production["date_time"].min(), production["date_time"].max()
+    now = _region_hour(region)
+    limit = now.normalize() + pd.Timedelta(days=MAX_DAYS_AHEAD, hours=23)
+    limited = _family(training_run) == DAY_AHEAD_TREES and first <= now <= last
     return {
         "region_id": region_id,
         "active_model_version_id": model_version.id,
@@ -236,11 +267,26 @@ def get_prediction_window(
         "model_variant": model_version.variant,
         "dataset_id": dataset.id,
         "dataset_filename": dataset.original_filename,
-        "production_start_at": production["date_time"].min().to_pydatetime(),
-        "production_end_at": production["date_time"].max().to_pydatetime(),
+        "production_start_at": first.to_pydatetime(),
+        "production_end_at": last.to_pydatetime(),
+        # The last hour the active model can be asked for now (added 24/12/2026).
+        "forecast_end_at": (min(limit, last) if limited else last).to_pydatetime(),
         "available_points": int(len(production)),
         "problem": problem_display(run_problem(training_run, dataset)),
     }
+
+
+def _family(training_run: TrainingRun) -> str | None:
+    return (training_run.configuration_json or {}).get("model_family")
+
+
+def _region_hour(region: Region) -> pd.Timestamp:
+    """The current hour on the region's clock, without a zone, like the hours of its dataset."""
+    try:
+        region_timezone = ZoneInfo(region.timezone or "UTC")
+    except Exception:
+        region_timezone = ZoneInfo("UTC")
+    return pd.Timestamp(datetime.now(region_timezone).replace(minute=0, second=0, microsecond=0, tzinfo=None))
 
 
 def _active_models(
@@ -549,7 +595,7 @@ def _predict_value(
     dataset: Dataset,
     feature_snapshot: dict,
 ) -> tuple[float, dict]:
-    model_family = (training_run.configuration_json or {}).get("model_family")
+    model_family = _family(training_run)
     if model_family == "neural_sequence":
         target_time = pd.Timestamp(feature_snapshot["date_time"]).tz_localize(None)
         return _predict_neural_sequence(
@@ -644,6 +690,46 @@ def get_forecast_dashboard(
         return result
 
 
+def _predict_dataset_hours(
+    model_version: ModelVersion,
+    training_run: TrainingRun,
+    dataset: Dataset,
+    production: pd.DataFrame,
+    targets: list[datetime],
+    problem,
+) -> dict[datetime, float]:
+    """Forecasts of the families that read the dataset row of the hour they forecast, or the hours before it."""
+    snapshots = _build_snapshots_for_targets(production, targets, problem)
+    if not snapshots:
+        raise ApplicationError(
+            "forecast_rows_not_found",
+            "No production rows were found for dashboard forecasting.",
+            404,
+        )
+
+    model_family = _family(training_run)
+    if model_family == "neural_sequence":
+        return _predict_neural_sequence_batch(
+            model_version,
+            training_run,
+            dataset,
+            snapshots,
+        )
+    if model_family == "tree_autoregressive":
+        # Model, merged frame and history are built once for all dashboard hours.
+        times = [pd.Timestamp(snapshot["date_time"]).tz_localize(None) for snapshot in snapshots]
+        predicted = _predict_tree_lag_many(_load_model(model_version), _tree_lag_frame(dataset), times, problem)
+        return {when.to_pydatetime(): predicted[when][0] for when in times}
+
+    model = _load_model(model_version)
+    features = _prepare_batch_input(snapshots, model, problem)
+    predictions = model.predict(features)
+    return {
+        pd.Timestamp(snapshot["date_time"]).to_pydatetime(): problem.bound_target(prediction)
+        for snapshot, prediction in zip(snapshots, predictions)
+    }
+
+
 def _compute_forecast_dashboard(
     region: Region,
     model_version: ModelVersion,
@@ -654,11 +740,7 @@ def _compute_forecast_dashboard(
 
     production_start = production["date_time"].min().to_pydatetime()
     production_end = production["date_time"].max().to_pydatetime()
-    try:
-        region_timezone = ZoneInfo(region.timezone or "UTC")
-    except Exception:
-        region_timezone = ZoneInfo("UTC")
-    now = datetime.now(region_timezone).replace(minute=0, second=0, microsecond=0, tzinfo=None)
+    now = _region_hour(region).to_pydatetime()
     start = now if production_start <= now <= production_end else production_start
 
     hourly_targets = [start + timedelta(hours=offset) for offset in range(24)]
@@ -668,37 +750,13 @@ def _compute_forecast_dashboard(
         daily_targets.extend(day_start + timedelta(hours=hour) for hour in range(24))
 
     problem = run_problem(training_run, dataset)
-    snapshots = _build_snapshots_for_targets(production, hourly_targets + daily_targets, problem)
-    if not snapshots:
-        raise ApplicationError(
-            "forecast_rows_not_found",
-            "No production rows were found for dashboard forecasting.",
-            404,
-        )
-
-    model_family = (training_run.configuration_json or {}).get("model_family")
-    if model_family == "neural_sequence":
-        predicted_by_time = _predict_neural_sequence_batch(
-            model_version,
-            training_run,
-            dataset,
-            snapshots,
-        )
-    elif model_family == "tree_autoregressive":
-        # Model, merged frame and history are built once for all dashboard hours.
-        targets = [pd.Timestamp(snapshot["date_time"]).tz_localize(None) for snapshot in snapshots]
-        predicted = _predict_tree_lag_many(_load_model(model_version), _tree_lag_frame(dataset), targets, problem)
-        predicted_by_time = {
-            target_time.to_pydatetime(): predicted[target_time][0] for target_time in targets
-        }
+    if _family(training_run) == DAY_AHEAD_TREES:
+        # The week is forecast at 00:00 of its first day: today, when the data covers today.
+        week = _forecast_day_ahead(model_version, dataset, problem, start, days=7)
+        predicted_by_time = {when.to_pydatetime(): float(value) for when, value in week["forecast"].items()}
     else:
-        model = _load_model(model_version)
-        features = _prepare_batch_input(snapshots, model, problem)
-        predictions = model.predict(features)
-        predicted_by_time = {
-            pd.Timestamp(snapshot["date_time"]).to_pydatetime(): problem.bound_target(prediction)
-            for snapshot, prediction in zip(snapshots, predictions)
-        }
+        predicted_by_time = _predict_dataset_hours(
+            model_version, training_run, dataset, production, hourly_targets + daily_targets, problem)
 
     hourly = [
         {"forecast_for": when, "prediction": value}
@@ -740,12 +798,11 @@ def _compute_forecast_dashboard(
     }
 
 
-def _build_feature_snapshot_from_production(
-    training_run: TrainingRun,
-    dataset: Dataset,
+def _production_target(
+    production: pd.DataFrame,
     payload: PredictionCreate,
-) -> dict:
-    production = _production_frame(training_run, dataset)
+) -> tuple[pd.Timestamp, pd.Timestamp, pd.Timestamp]:
+    """The requested hour and the bounds of the production window it must lie in."""
     target = pd.Timestamp(payload.forecast_for).tz_localize(None)
     production_start = production["date_time"].min()
     production_end = production["date_time"].max()
@@ -758,7 +815,55 @@ def _build_feature_snapshot_from_production(
             ),
             400,
         )
+    return target, production_start, production_end
 
+
+def _predict_day_ahead(
+    region: Region,
+    model_version: ModelVersion,
+    training_run: TrainingRun,
+    dataset: Dataset,
+    payload: PredictionCreate,
+) -> tuple[float, dict]:
+    """One hour from a day-ahead model, with the inputs it used and when the forecast is made.
+
+    A day that has started or passed is forecast from its own 00:00. A later day is forecast
+    from 00:00 today, because the hours in between are not known yet even when the dataset
+    already holds them. A dataset that does not cover today is replayed: every day from its 00:00.
+    """
+    target, production_start, production_end = _production_target(_production_frame(training_run, dataset), payload)
+    target, now = target.floor("h"), _region_hour(region)
+    day = target.normalize()
+    origin = min(day, now.normalize()) if production_start <= now <= production_end else day
+    days_ahead = (day - origin).days
+    if days_ahead > MAX_DAYS_AHEAD:
+        raise ApplicationError(
+            "prediction_too_far_ahead",
+            f"This model forecasts up to {MAX_DAYS_AHEAD} days ahead. "
+            f"Select a time before {(origin + pd.Timedelta(days=MAX_DAYS_AHEAD + 1)).date()}.",
+            422,
+        )
+    problem = run_problem(training_run, dataset)
+    row = _forecast_day_ahead(model_version, dataset, problem, origin, days_ahead + 1).loc[target]
+    inputs = {name: float(value) for name, value in row.drop("forecast").items()}
+    return float(row["forecast"]), {
+        "date_time": target.isoformat(),
+        "forecast_origin": origin.isoformat(),
+        "days_ahead": days_ahead,
+        **inputs,
+        "feature_source": f"day_ahead_dataset:{dataset.id}",
+        "production_window": {"start": production_start.isoformat(), "end": production_end.isoformat()},
+        "model_features": list(inputs),
+    }
+
+
+def _build_feature_snapshot_from_production(
+    training_run: TrainingRun,
+    dataset: Dataset,
+    payload: PredictionCreate,
+) -> dict:
+    production = _production_frame(training_run, dataset)
+    target, production_start, production_end = _production_target(production, payload)
     matches = production[production["date_time"] == target]
     if matches.empty:
         raise ApplicationError(
@@ -797,17 +902,21 @@ def predict_for_region(
 ) -> tuple[Prediction, ModelVersion]:
     with model_cache.inference_gate.shared():
         region, model_version, training_run, dataset = _active_models(db, region_id)
-        feature_snapshot = _build_feature_snapshot_from_production(
-            training_run,
-            dataset,
-            payload,
-        )
-        prediction_value, feature_meta = _predict_value(
-            model_version,
-            training_run,
-            dataset,
-            feature_snapshot,
-        )
+        if _family(training_run) == DAY_AHEAD_TREES:
+            prediction_value, snapshot = _predict_day_ahead(region, model_version, training_run, dataset, payload)
+        else:
+            feature_snapshot = _build_feature_snapshot_from_production(
+                training_run,
+                dataset,
+                payload,
+            )
+            prediction_value, feature_meta = _predict_value(
+                model_version,
+                training_run,
+                dataset,
+                feature_snapshot,
+            )
+            snapshot = {**feature_snapshot, **feature_meta}
 
     prediction = Prediction(
         user_id=user.id,
@@ -816,10 +925,7 @@ def predict_for_region(
         forecast_for=payload.forecast_for,
         forecast_mode=payload.forecast_mode,
         prediction=prediction_value,
-        feature_snapshot_json={
-            **feature_snapshot,
-            **feature_meta,
-        },
+        feature_snapshot_json=snapshot,
     )
     db.add(prediction)
     db.commit()

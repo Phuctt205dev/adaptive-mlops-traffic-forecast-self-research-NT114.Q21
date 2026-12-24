@@ -32,6 +32,7 @@ import pandas as pd  # noqa: E402
 import psutil  # noqa: E402
 
 from src.feature_selection import MODEL_KEYS, columns_for_groups, feature_group  # noqa: E402
+from src.model_variants import WEATHER_CALENDAR_TREES  # noqa: E402
 from src.pipeline import run_pipeline, train_lightgbm, train_random_forest, train_xgboost  # noqa: E402
 from src.preprocess import load_observed_target_data, preprocess, split_data  # noqa: E402
 
@@ -80,7 +81,8 @@ def pipeline(name, path, start, end, seed, work, selection):
                         cv_splits=3, data_path=str(ROOT / path), final_test_ratio=0.15, artifact_root=str(folder),
                         region_id="offline", dataset_id="e6", selected_models=list(MODEL_KEYS.values())[:3],
                         shap_config=None, feature_selection=selection, training_run_id=f"e6-{seed}",
-                        explain_all_models=False)
+                        explain_all_models=False,
+                        model_family=WEATHER_CALENDAR_TREES)   # the trees of the time of E6, before E10
     return info, time.perf_counter() - started
 
 

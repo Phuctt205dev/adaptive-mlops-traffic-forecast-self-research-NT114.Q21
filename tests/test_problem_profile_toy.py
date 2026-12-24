@@ -3,7 +3,7 @@
 "Toy rentals" exists only in this test: other column names, a target that is not traffic,
 two text inputs of its own and generated data. It is registered like a real profile and
 then sent through every step a real dataset takes: dataset check -> prepared hours ->
-features -> tree CV, LSTM CV and the weather + calendar trees -> forecasts -> drift ->
+features -> tree CV, LSTM CV and both kinds of website trees -> forecasts -> drift ->
 Model Quality -> feature importance labels. If any step still assumed traffic column
 names, it would fail here with a missing column.
 """
@@ -22,6 +22,8 @@ import numpy as np
 import pandas as pd
 
 from src import problem_profiles
+from src.day_ahead_features import DayAheadHistory, input_columns, source_column
+from src.model_variants import DAY_AHEAD_TREES, WEATHER_CALENDAR_TREES
 from src.problem_profiles import NumericColumn, ProblemProfile
 
 TOY = ProblemProfile(
@@ -153,16 +155,16 @@ class ToyProblemEndToEndTests(unittest.TestCase):
         self.assertEqual(preprocessors["categorical_column"], "weather_kind")
         self.assertIn("rentals_history_value", preprocessors["numeric_feature_names"])
 
-    def legacy_model(self, directory):
+    def trained_tree(self, directory, train_start, model_family):
         from src import pipeline
         data_path = Path(directory) / "toy.csv"
         self.raw.to_csv(data_path, index=False)
         with ExitStack() as stack:
             stack.enter_context(patch.object(pipeline, "mlflow", pipeline._NullMLflow()))
             stack.enter_context(patch.object(pipeline, "explain_saved_model", return_value={"status": "disabled"}))
-            info = pipeline.run_pipeline("2026-03-02", "2026-03-30", data_path=str(data_path), data_audit_path="",
+            info = pipeline.run_pipeline(train_start, "2026-03-30", data_path=str(data_path), data_audit_path="",
                                          artifact_root=directory, cv_splits=2, selected_models=["random_forest_lag"],
-                                         problem_profile=TOY)
+                                         problem_profile=TOY, model_family=model_family)
         return info, joblib.load(info["model_file"])
 
     # ----- forecasts, Model Quality and labels -----------------------------------------
@@ -171,7 +173,7 @@ class ToyProblemEndToEndTests(unittest.TestCase):
         from src.inference import prepare_frame
 
         with tempfile.TemporaryDirectory() as directory:
-            info, model = self.legacy_model(directory)
+            info, model = self.trained_tree(directory, "2026-03-02", WEATHER_CALENDAR_TREES)
         self.assertTrue(math.isfinite(info["test_MAE"]))
         names = list(model.feature_names_in_)
         self.assertIn("weather_kind_Rainy", names)
@@ -190,6 +192,28 @@ class ToyProblemEndToEndTests(unittest.TestCase):
         self.assertEqual(len(points), 48)
         self.assertEqual(predictions.problem_display(predictions.run_problem(training, dataset))["unit"],
                          "rentals/hour")
+
+    def test_day_ahead_trees_train_forecast_and_replay(self):
+        from backend.app.services import model_quality, predictions
+
+        with tempfile.TemporaryDirectory() as directory:
+            info, model = self.trained_tree(directory, "2026-03-16", DAY_AHEAD_TREES)
+        self.assertTrue(math.isfinite(info["test_MAE"]))
+        names = list(model.feature_names_in_)
+        self.assertEqual(names, input_columns(TOY))
+        self.assertIn("rentals_lag_24h", names)
+        self.assertFalse([name for name in names if name.startswith("traffic")])
+        self.assertFalse(set(map(lambda name: source_column(name, TOY), names)) & TRAFFIC_ONLY)
+
+        history = DayAheadHistory.from_rows(self.raw, TOY)
+        training = SimpleNamespace(configuration_json={"model_family": DAY_AHEAD_TREES,
+                                                       problem_profiles.CONFIGURATION_KEY: TOY.to_dict()})
+        dataset = SimpleNamespace(contract_version=TOY.contract_version)
+        with patch.object(predictions, "_load_model", return_value=model), \
+                patch.object(predictions, "day_ahead_history", return_value=history):
+            points = model_quality._predict_points(SimpleNamespace(), training, dataset, self.hourly.tail(48))
+        self.assertEqual(len(points), 48)
+        self.assertTrue(all(value >= 0 for value in points.values()))
 
     def test_next_hour_rows_and_feature_labels_follow_the_profile(self):
         from backend.app.services.feature_importance import grouped_features, raw_feature_is_used

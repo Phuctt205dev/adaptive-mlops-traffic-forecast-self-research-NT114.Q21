@@ -32,7 +32,7 @@ state chưa khởi tạo hoặc không hợp lệ phải chặn triển khai.
 | Auto | `rke2-production-auto` đi thẳng tới runner, vẫn kiểm nguồn/commit và cụm. |
 
 Cùng namespace, chỉ nhánh master, cùng startup/guard/rollout/Verify/rollback.
-Windows/Tailscale/runner vẫn cần online. Training đang hoạt động thì release
+Ít nhất một runner deploy (Windows hoặc Linux) và Tailscale vẫn cần online. Training đang hoạt động thì release
 được ghi DEFERRED trước mutation; backend-deferred kiểm lại đúng CI/mode/epoch
 trước thử lại. Không hủy công việc đang chạy hoặc xóa hàng chờ để triển khai.
 

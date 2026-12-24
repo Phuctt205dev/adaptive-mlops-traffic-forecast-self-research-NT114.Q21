@@ -36,7 +36,7 @@ Verify; backend lỗi/deferred chặn frontend phụ thuộc. PR chỉ kiểm/bu
 hosted runner, không publish image hoặc chạy self-hosted deploy.
 
 **Người vận hành:** push → xem run → duyệt nếu backend Manual → đọc Summary.
-Runner Windows/Tailscale thực hiện chuỗi kubectl. Máy/runner/mạng/quyền cụm
+Runner deploy (Windows hoặc Linux, qua Tailscale) thực hiện chuỗi kubectl. Máy/runner/mạng/quyền cụm
 vẫn phải sẵn sàng; xem [thiết lập RKE2](CICD_RKE2.md).
 
 ## 2. Scope và kiểm sâu

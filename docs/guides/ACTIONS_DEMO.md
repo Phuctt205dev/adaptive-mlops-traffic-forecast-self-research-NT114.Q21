@@ -15,7 +15,7 @@ Backend CI/Backend CD và được giữ làm bằng chứng lịch sử.
 | package | Các image được ràng buộc với đúng source/manifest |
 | current-runtime / legacy-migration | Bộ sâu khi scope yêu cầu; skipped đúng scope là bình thường |
 | acceptance | Mọi kiểm bắt buộc phải thành công; proof đúng run/attempt |
-| backend-delivery / inspect, deploy, record-result | Mode/nguồn, runner Windows, component Deploy/Keep, kết quả deployment và recovery |
+| backend-delivery / inspect, deploy, record-result | Mode/nguồn, runner, component Deploy/Keep, kết quả deployment và recovery |
 | frontend-publication / publish | Download và kiểm dist đã build, kiểm backend tương thích, publish Pages |
 | summary | Kết quả chung của lần phát hành |
 
@@ -44,7 +44,7 @@ nội dung/cấu hình và không có nhu cầu kiểm full.
 5. Xem kết quả backend/recovery/Pages riêng. Deployment failed + recovery
    succeeded nghĩa là phát hành lỗi nhưng đã phục hồi, không phải rollout đạt.
 
-Máy Windows, Tailscale và runner phải online. Không chạy Apply tay song song.
+Ít nhất một máy deploy (Windows hoặc Linux) phải bật, có Tailscale và runner online. Không chạy Apply tay song song.
 Không train/Activate thật để chứng minh màn hình CI/CD.
 
 ## 3. Các workflow hỗ trợ

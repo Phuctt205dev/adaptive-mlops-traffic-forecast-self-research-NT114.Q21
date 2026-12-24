@@ -119,9 +119,8 @@ class CICDOrderingTests(unittest.TestCase):
         self.assertIn('needs: inspect', deploy)
         claim = deploy.split('id: claim')[1].split('\n      - name:')[0]
         self.assertIn('SOURCE_CI_ATTEMPT: ${{ needs.inspect.outputs.ci_attempt }}', claim)
-        self.assertIn('--expected-commit $env:EXPECTED_COMMIT --expected-attempt $env:SOURCE_CI_ATTEMPT --check-only', claim)
-        self.assertLess(claim.index('github_gate.py'), claim.index('cd_state.py begin'))
-        self.assertIn('if ($LASTEXITCODE -ne 0)', claim[claim.index('github_gate.py'):claim.index('cd_state.py begin')])
+        self.assertIn('deploy_job.py claim', claim)
+        # tests/test_deploy_job.py proves that this step rechecks the CI before it claims CD.
 
 
 if __name__ == '__main__':

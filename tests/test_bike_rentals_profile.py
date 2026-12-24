@@ -194,7 +194,7 @@ class BikeRentalsEndToEndTests(unittest.TestCase):
         # The window starts with the file, so the first 14 days only serve as history.
         self.assertEqual(info["model_family"], "tree_day_ahead")
         self.assertEqual(list(model.feature_names_in_), input_columns(BIKE_RENTALS))
-        self.assertIn("feels_like_temperature_last_before_day", model.feature_names_in_)
+        self.assertIn("rentals_lag_168h", model.feature_names_in_)
 
         rows = self.hourly[(self.hourly.date_time >= "2011-05-02") & (self.hourly.date_time < "2011-05-16")]
         points, display = self.replayed(model, DAY_AHEAD_TREES, rows)

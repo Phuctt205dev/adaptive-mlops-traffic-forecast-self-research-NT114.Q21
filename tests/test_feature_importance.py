@@ -21,7 +21,7 @@ from backend.app.db.session import get_db
 from backend.app.services import feature_importance as service
 from backend.app.schemas.feature_importance import FeatureImportanceReport
 from src.day_ahead_features import input_columns
-from src.problem_profiles import BIKE_RENTALS
+from src.problem_profiles import BIKE_RENTALS, TRAFFIC
 
 
 class FeatureImportanceTests(unittest.TestCase):
@@ -123,28 +123,20 @@ class FeatureImportanceTests(unittest.TestCase):
         self.assertEqual({row["label"]: row["share_percent"] for row in rows},
                          {"Day of week": 40, "Month": 40, "Past traffic volume": 20})
 
-    def test_inputs_of_the_day_ahead_trees_go_to_the_column_they_were_computed_from(self):
-        inputs = input_columns()
-        groups = {row["label"]: row["features"] for row in service.grouped_features(
-            [{"feature": name, "mean_abs_shap": 1} for name in inputs])}
-        self.assertEqual(sum(map(len, groups.values())), len(inputs))
-        self.assertEqual(len(groups["Past traffic volume"]), 11)
-        self.assertTrue(all(name.startswith("traffic_volume_") for name in groups["Past traffic volume"]))
-        self.assertEqual(groups["Temperature"], ["temperature_last_before_day", "temperature_mean_24h_before_day"])
-        self.assertEqual(groups["Day of week"], ["day", "is_weekend"])
-        self.assertEqual(len(groups), 4 + 1 + 10)   # the calendar, past traffic, the weather columns
-        # The Drift page lists raw columns: used when an input was computed from them.
-        self.assertTrue(service.raw_feature_is_used("temperature", inputs))
-        self.assertTrue(service.raw_feature_is_used("is_holiday", inputs))
-        self.assertFalse(service.raw_feature_is_used("weather_type", inputs))
-
-        bikes = input_columns(BIKE_RENTALS)
-        groups = {row["label"]: row["features"] for row in service.grouped_features(
-            [{"feature": name, "mean_abs_shap": 1} for name in bikes], BIKE_RENTALS)}
-        self.assertEqual(len(groups["Past bike rentals"]), 11)
-        self.assertEqual(len(groups["Feels-like temperature"]), 2)
-        self.assertTrue(service.raw_feature_is_used("feels_like_temperature", bikes, BIKE_RENTALS))
-        self.assertFalse(service.raw_feature_is_used("weather_situation", bikes, BIKE_RENTALS))
+    def test_inputs_of_the_day_ahead_trees_are_shown_as_calendar_and_past_target(self):
+        for problem, past in ((TRAFFIC, "Past traffic volume"), (BIKE_RENTALS, "Past bike rentals")):
+            with self.subTest(problem.key):
+                inputs = input_columns(problem)
+                groups = {row["label"]: row["features"] for row in service.grouped_features(
+                    [{"feature": name, "mean_abs_shap": 1} for name in inputs], problem)}
+                self.assertEqual(sum(map(len, groups.values())), len(inputs))
+                self.assertEqual(len(groups[past]), 11)
+                self.assertTrue(all(name.startswith(problem.target_column + "_") for name in groups[past]))
+                self.assertEqual(groups["Day of week"], ["day", "is_weekend"])
+                self.assertEqual(len(groups), 5)   # hour, day of week, month, holiday, past values
+                # The Drift page lists raw columns and says which ones the active model reads.
+                self.assertTrue(service.raw_feature_is_used("is_holiday", inputs, problem))
+                self.assertFalse(service.raw_feature_is_used("temperature", inputs, problem))
 
     def test_unknown_model_is_explicitly_unsupported(self):
         self.model.variant = "Unknown"

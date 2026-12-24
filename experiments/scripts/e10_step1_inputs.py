@@ -30,7 +30,7 @@ def one(task):
                  "wape": e10.wape(actual, e10.replay(data, "old", algorithm, start, end, every))})
     for name, columns in e10.input_sets(data).items():
         rows.append({**base, "inputs": name, "columns": len(columns),
-                     "wape": e10.wape(actual, e10.replay(data, "new", algorithm, start, end, every, columns))})
+                     "wape": e10.wape(actual, e10.replay(data, "candidates", algorithm, start, end, every, columns))})
     print(f"{situation:20s} {algorithm:12s} {time.perf_counter() - began:5.0f} s  "
           + "  ".join(f"{r['inputs']} {r['wape']:.2f}" for r in rows), flush=True)
     return rows

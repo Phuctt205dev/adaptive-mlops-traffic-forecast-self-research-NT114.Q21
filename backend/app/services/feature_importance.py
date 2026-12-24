@@ -13,7 +13,7 @@ from backend.app.core.errors import ApplicationError
 from backend.app.db.models import Dataset, ModelVersion, Region, TrainingRun
 from backend.app.services import storage
 from src import problem_profiles
-from src.day_ahead_features import is_past_target, source_column
+from src.day_ahead_features import is_past_target
 from src.model_variants import RECURRENT_VARIANTS, TREE_LAG_VARIANTS
 
 
@@ -69,7 +69,6 @@ def report_bytes(reference):
 def _label(name, problem):
     if is_past_target(name, problem):
         return problem.label(problem.history_value_column)
-    name = source_column(name, problem)
     for column in problem.categorical_features:
         if name.startswith(column + "_"):
             return problem.label(column) or column.replace("_", " ").capitalize()
@@ -337,4 +336,4 @@ def raw_feature_is_used(name, inputs, problem=None):
     one_hot = {problem_profiles.HOLIDAY_COLUMN}.union(*(profile.categorical_features for profile in profiles))
     if name in one_hot:
         return any(value == name or value.startswith(name + "_") for value in inputs)
-    return name in inputs or any(source_column(value, profile) == name for value in inputs for profile in profiles)
+    return name in inputs

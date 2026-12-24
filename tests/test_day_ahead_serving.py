@@ -39,10 +39,10 @@ REGION_HOUR = predictions._region_hour
 
 class HourPlusYesterday(SameHourYesterday):
     """Depends on the hour and on the day before, so a wrong hour or a wrong day shows."""
-    feature_names_in_ = np.array(["hour", "traffic_volume_lag_24h", "temperature_last_before_day"])
+    feature_names_in_ = np.array(["hour", "traffic_volume_lag_24h", "traffic_volume_1h_before_day"])
 
     def predict(self, rows):
-        return (rows["hour"] + 0.9 * rows["traffic_volume_lag_24h"] + rows["temperature_last_before_day"]).to_numpy()
+        return (rows["hour"] + 0.9 * rows["traffic_volume_lag_24h"] + 0.1 * rows["traffic_volume_1h_before_day"]).to_numpy()
 
 
 class ServingCase(unittest.TestCase):

@@ -27,10 +27,10 @@ DAYS, WEEK, EVERY, STEP = 30, 7, 28, 3
 
 def chain(history, model, origin, days):
     position = history._position(origin)
-    past, weather = history.target[position - HISTORY_DAYS:position], history.weather[[position - 1]]
+    past = history.target[position - HISTORY_DAYS:position]
     holiday, forecasts = np.append(history.holiday, np.zeros(days, dtype=int))[position:], []
     for ahead, day in enumerate(pd.date_range(origin, periods=days, freq="D")):
-        rows = _rows(history.profile, pd.DatetimeIndex([day]), [holiday[ahead]], past[None], weather)
+        rows = _rows(history.profile, pd.DatetimeIndex([day]), [holiday[ahead]], past[None])
         forecasts.append(np.maximum(model.predict(rows[list(model.feature_names_in_)]), 0))
         past = np.vstack([past[1:], forecasts[-1]])
     return np.concatenate(forecasts)
@@ -41,7 +41,7 @@ def direct_rows(history, target, ahead):
     target, ahead = np.asarray(target), np.asarray(ahead)
     day_1, days = target - ahead + 1, history.days[0] + pd.to_timedelta(target, unit="D")
     rows = _rows(history.profile, days, np.append(history.holiday, np.zeros(WEEK, dtype=int))[target],
-                 history.target[day_1[:, None] - np.arange(HISTORY_DAYS, 0, -1)], history.weather[day_1 - 1])
+                 history.target[day_1[:, None] - np.arange(HISTORY_DAYS, 0, -1)])
     # One and two weeks before the day itself are known for every day of the first week.
     rows[history.profile.lag_column(168)] = history.target[target - 7].reshape(-1)
     rows[history.profile.lag_column(336)] = history.target[target - 14].reshape(-1)

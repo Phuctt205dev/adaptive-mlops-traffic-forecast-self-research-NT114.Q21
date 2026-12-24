@@ -5,17 +5,17 @@ A day is forecast in one go, from its own 00:00. Each row describes one hour of 
   - its calendar, known in advance: hour, weekday, month, weekend, holiday;
   - past values of the target: the same hour 1, 2, 3, 7 and 14 days earlier, its mean over
     the last 7 days, the last three hours before 00:00, and the means of the last 24 hours
-    and of the last 7 days;
-  - the weather measured before 00:00: the last value and the mean of the last 24 hours.
+    and of the last 7 days.
 
 Nothing measured on the day itself is an input, because nobody has it when the forecast is
 made. ``_rows`` is the only place that computes inputs and it only receives the days before.
+The weather of the day before was measured too and left out: it did not lower the error.
 
 Training, forecasts and Model Quality all build their rows here, so a model always meets the
 inputs it was trained on. Later days are forecast one after the other: the forecast of a day
-takes the place of the traffic nobody has seen yet, and the weather stays at its last known
-value. This stops after a week, because forecasts made from forecasts drift away: a later day
-looks back on the same days as its weekday in the first week.
+takes the place of the traffic nobody has seen yet. This stops after a week, because forecasts
+made from forecasts drift away: a later day looks back on the same days as its weekday in the
+first week.
 """
 from __future__ import annotations
 
@@ -32,7 +32,6 @@ HOURS = 24
 HISTORY_DAYS = 14             # the oldest day an input reads
 LAG_DAYS = (1, 2, 3, 7, 14)
 LAST_HOURS = (1, 2, 3)
-WEATHER_LAST, WEATHER_MEAN = "_last_before_day", "_mean_24h_before_day"
 
 
 class NotEnoughHistoryError(ValueError):
@@ -42,17 +41,7 @@ class NotEnoughHistoryError(ValueError):
 def input_columns(profile: ProblemProfile | None = None) -> list[str]:
     """Every input, in the order the model is trained on."""
     profile = profile or DEFAULT_PROFILE
-    empty = np.zeros((1, HISTORY_DAYS, HOURS)), np.zeros((1, HOURS, len(profile.numeric_feature_columns)))
-    return list(_rows(profile, pd.DatetimeIndex(["2000-01-01"]), np.zeros(1, dtype=int), *empty).columns)
-
-
-def source_column(name: str, profile: ProblemProfile | None = None) -> str:
-    """The dataset column a weather input was computed from; any other name is returned as it is."""
-    for suffix in (WEATHER_LAST, WEATHER_MEAN):
-        column = name.removesuffix(suffix)
-        if column != name and column in (profile or DEFAULT_PROFILE).numeric_feature_columns:
-            return column
-    return name
+    return list(_rows(profile, pd.DatetimeIndex(["2000-01-01"]), [0], np.zeros((1, HISTORY_DAYS, HOURS))).columns)
 
 
 def is_past_target(name: str, profile: ProblemProfile | None = None) -> bool:
@@ -65,11 +54,11 @@ def _past_target_columns(profile: ProblemProfile) -> frozenset[str]:
     return frozenset(name for name in input_columns(profile) if name.startswith(profile.target_column + "_"))
 
 
-def _rows(profile, days, holiday, past, weather) -> pd.DataFrame:
-    """The 24 rows of each day. The arguments hold no value of the days themselves.
+def _rows(profile, days, holiday, past) -> pd.DataFrame:
+    """The 24 rows of each day.
 
-    past     (days, HISTORY_DAYS, 24)   the target on the days before each day, latest day last
-    weather  (days, 24, columns)        the weather of the day before each day
+    ``past`` (days, HISTORY_DAYS, 24) is the target on the days before each day, latest day
+    last. No argument holds a value measured on the days themselves.
     """
     def every_hour(per_day):
         return np.repeat(np.asarray(per_day), HOURS)
@@ -89,9 +78,6 @@ def _rows(profile, days, holiday, past, weather) -> pd.DataFrame:
         columns[f"{target}_{hours}h_before_day"] = every_hour(past[:, -1, HOURS - hours])
     columns[f"{target}_mean_24h_before_day"] = every_hour(past[:, -1, :].mean(axis=1))
     columns[f"{target}_mean_168h_before_day"] = every_hour(week.mean(axis=(1, 2)))
-    for position, name in enumerate(profile.numeric_feature_columns):
-        columns[name + WEATHER_LAST] = every_hour(weather[:, -1, position])
-        columns[name + WEATHER_MEAN] = every_hour(weather[:, :, position].mean(axis=1))
     return pd.DataFrame(columns, dtype="float64")
 
 
@@ -99,24 +85,24 @@ def _rows(profile, days, holiday, past, weather) -> pd.DataFrame:
 class DayAheadHistory:
     """A dataset as one row per day and one column per hour.
 
-    ``target`` and ``weather`` have no holes after the first recorded hour: a missing hour is
-    filled from earlier hours only, so the days before a forecast are the same whether or not
-    later data exists. ``actual`` keeps the target as recorded (NaN when it is missing).
+    ``target`` has no holes after the first recorded hour: a missing hour is filled from
+    earlier hours only, so the days before a forecast are the same whether or not later data
+    exists. ``actual`` keeps the target as recorded (NaN when it is missing).
     """
 
     profile: ProblemProfile
     days: pd.DatetimeIndex
     actual: np.ndarray      # (days, 24)
     target: np.ndarray      # (days, 24)
-    weather: np.ndarray     # (days, 24, numeric inputs)
     holiday: np.ndarray     # (days,) 1 when the day's first recorded hour names a holiday
 
     @classmethod
     def from_rows(cls, rows: pd.DataFrame, profile: ProblemProfile | None = None) -> "DayAheadHistory":
         profile = profile or DEFAULT_PROFILE
-        numbers = [*profile.numeric_feature_columns, profile.target_column]
-        frame = rows[numbers].apply(pd.to_numeric, errors="coerce").astype("float64")
-        frame[HOLIDAY_COLUMN] = rows[HOLIDAY_COLUMN].notna().astype(int)
+        frame = pd.DataFrame({
+            profile.target_column: pd.to_numeric(rows[profile.target_column], errors="coerce").astype("float64"),
+            HOLIDAY_COLUMN: rows[HOLIDAY_COLUMN].notna().astype(int),
+        })
         # Repeated hours become one hour with their mean, as everywhere else in the system.
         hour = pd.to_datetime(rows[TIME_COLUMN], errors="raise").dt.floor("h")
         recorded = frame.groupby(hour.to_numpy()).mean()
@@ -140,7 +126,6 @@ class DayAheadHistory:
             profile=profile, days=days,
             actual=actual.to_numpy().reshape(-1, HOURS),
             target=filled.to_numpy().reshape(-1, HOURS),
-            weather=hourly[profile.numeric_feature_columns].ffill().to_numpy().reshape(len(days), HOURS, -1),
             holiday=named.reindex(days, fill_value=False).to_numpy(dtype=int),
         )
 
@@ -166,8 +151,7 @@ class DayAheadHistory:
     def _inputs_at(self, positions, days) -> pd.DataFrame:
         before = positions[:, None] - np.arange(HISTORY_DAYS, 0, -1)
         holiday = np.append(self.holiday, 0)[positions]   # no holiday name exists for the day after the data
-        rows = _rows(self.profile, days, holiday, self.target[before], self.weather[positions - 1])
-        return rows.set_index(_hours_of(days))
+        return _rows(self.profile, days, holiday, self.target[before]).set_index(_hours_of(days))
 
     def training_rows(self) -> pd.DataFrame:
         """One row per recorded hour with complete inputs, by time: the time, the target, then the inputs."""
@@ -190,8 +174,7 @@ class DayAheadHistory:
         holiday = np.append(self.holiday, np.zeros(days, dtype=int))[position:position + days]
 
         def predict(ahead, past):
-            weather = np.repeat(self.weather[[position - 1]], len(ahead), axis=0)
-            rows = _rows(self.profile, dates[ahead], holiday[ahead], np.stack(past), weather)
+            rows = _rows(self.profile, dates[ahead], holiday[ahead], np.stack(past))
             return self._predict(model, rows.set_index(_hours_of(dates[ahead])))
 
         # What each weekday of the first week looks back on: the day before it is a forecast.

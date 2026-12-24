@@ -56,16 +56,19 @@ class InputsAreKnownAtMidnightTests(unittest.TestCase):
                 pd.testing.assert_frame_equal(DayAheadHistory.from_rows(other).inputs([day]), reference)
         # The day before does count: the check above is not passing on constant inputs.
         moved = frame.copy()
-        moved.loc[at(frame, "2026-01-24 23:00"), ["temperature", "traffic_volume"]] = [77.0, 5000.0]
-        after = DayAheadHistory.from_rows(moved).inputs([day])
-        self.assertEqual(set(after["traffic_volume_1h_before_day"]), {5000.0})
-        self.assertEqual(set(after["temperature_last_before_day"]), {77.0})
+        moved.loc[at(frame, "2026-01-24 23:00"), "traffic_volume"] = 5000.0
+        self.assertEqual(set(DayAheadHistory.from_rows(moved).inputs([day])["traffic_volume_1h_before_day"]), {5000.0})
+
+    def test_only_the_time_the_holiday_and_the_target_are_read(self):
+        frame, day = dataset(), pd.Timestamp("2026-01-25")
+        needed = frame[["date_time", "is_holiday", "traffic_volume"]]   # no weather column at all
+        pd.testing.assert_frame_equal(DayAheadHistory.from_rows(needed).inputs([day]),
+                                      DayAheadHistory.from_rows(frame).inputs([day]))
 
     def test_every_input_matches_a_calculation_by_hand(self):
         frame = dataset()
         frame.loc[at(frame, "2026-01-26 00:00"), "is_holiday"] = "Australia Day"
         traffic = pd.Series(frame["traffic_volume"].to_numpy(), index=pd.to_datetime(frame["date_time"]))
-        weather = frame.set_index(pd.to_datetime(frame["date_time"]))
         day = pd.Timestamp("2026-01-26")   # a Monday
         inputs = DayAheadHistory.from_rows(frame).inputs([day])
         self.assertEqual(list(inputs.columns), input_columns())
@@ -80,9 +83,6 @@ class InputsAreKnownAtMidnightTests(unittest.TestCase):
                 expected[f"traffic_volume_{hours}h_before_day"] = traffic[day - pd.Timedelta(hours=hours)]
             expected["traffic_volume_mean_24h_before_day"] = traffic[day - DAY:day - pd.Timedelta(hours=1)].mean()
             expected["traffic_volume_mean_168h_before_day"] = traffic[day - 7 * DAY:day - pd.Timedelta(hours=1)].mean()
-            for name in TRAFFIC.numeric_feature_columns:
-                expected[f"{name}_last_before_day"] = weather.loc[day - pd.Timedelta(hours=1), name]
-                expected[f"{name}_mean_24h_before_day"] = weather.loc[day - DAY:day - pd.Timedelta(hours=1), name].mean()
             self.assertEqual(set(expected), set(inputs.columns))
             for name, value in expected.items():
                 self.assertAlmostEqual(row[name], value, places=9, msg=f"{name} at {when}")
@@ -90,15 +90,9 @@ class InputsAreKnownAtMidnightTests(unittest.TestCase):
     def test_the_names_follow_the_problem(self):
         names = input_columns(BIKE_RENTALS)
         self.assertIn("rentals_lag_168h", names)
-        self.assertIn("feels_like_temperature_last_before_day", names)
-        self.assertFalse([name for name in names if name.startswith("traffic")])
-        self.assertEqual(len(names), 16 + 2 * len(BIKE_RENTALS.numeric_feature_columns))
-        self.assertEqual(day_ahead.source_column("feels_like_temperature_mean_24h_before_day", BIKE_RENTALS),
-                         "feels_like_temperature")
-        self.assertEqual(day_ahead.source_column("rentals_mean_24h_before_day", BIKE_RENTALS),
-                         "rentals_mean_24h_before_day")
+        self.assertEqual([name.replace("rentals", "traffic_volume") for name in names], input_columns(TRAFFIC))
         self.assertTrue(day_ahead.is_past_target("rentals_mean_24h_before_day", BIKE_RENTALS))
-        self.assertFalse(day_ahead.is_past_target("feels_like_temperature_last_before_day", BIKE_RENTALS))
+        self.assertFalse(day_ahead.is_past_target("hour", BIKE_RENTALS))
         self.assertFalse(day_ahead.is_past_target("rentals_lag_24h", TRAFFIC))
 
 
@@ -127,8 +121,6 @@ class TrainingAndServingTests(unittest.TestCase):
         np.testing.assert_allclose(week["forecast"].to_numpy().reshape(7, 24), np.tile(yesterday, (7, 1)))
         last = week.loc["2026-01-31"]
         self.assertEqual(last["traffic_volume_lag_168h"].tolist(), history.target[(origin - history.days[0]).days - 1].tolist())
-        for name in TRAFFIC.numeric_feature_columns:   # tomorrow's weather is not known either
-            self.assertEqual(week[f"{name}_last_before_day"].nunique(), 1)
         self.assertEqual(week["day"].iloc[::24].tolist(), [6, 0, 1, 2, 3, 4, 5])
         # The same week with nothing recorded after its start.
         cut = DayAheadHistory.from_rows(frame[pd.to_datetime(frame["date_time"]) < origin])

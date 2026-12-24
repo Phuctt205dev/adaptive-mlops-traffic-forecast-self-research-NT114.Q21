@@ -87,6 +87,11 @@ def load(dataset):
         last_week=profile.lag_column(168), hours=new.index.intersection(tables["old"].index))
 
 
+def trained_from(data, start):
+    """The same dataset, never trained on anything before `start`: a window chosen on the website."""
+    return SimpleNamespace(**{**vars(data), "first": pd.Timestamp(start)})
+
+
 def input_sets(data):
     """Every candidate input, and the same without the weather of the day before and/or the values of 14 days ago."""
     every, weather = data.inputs["candidates"], set(data.inputs["candidates"]) - set(data.inputs["new"])

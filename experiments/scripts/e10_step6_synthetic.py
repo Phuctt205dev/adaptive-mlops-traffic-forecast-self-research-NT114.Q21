@@ -3,15 +3,18 @@
 1. Does a day say anything about the next one? Every day's traffic against the mean of its (month, weekday, hour), then the
    correlation of that deviation with the one of the day before, for the synthetic and the real datasets.
 2. What the Models page will show for the demo regions: run_pipeline with the old and the new inputs, as in step 4.
-Usage: e10_step6_synthetic.py [memory|system]
-Output: outputs/e10/step6_memory.csv, step6_system.csv
+3. Which inputs help there: the calendar alone, with the actual weather of the forecast hour, with past traffic.
+Usage: e10_step6_synthetic.py [memory|system|inputs]
+Output: outputs/e10/step6_memory.csv, step6_system.csv, step6_inputs.csv
 """
 import sys
 
+import numpy as np
 import pandas as pd
 
 import e10_common as e10
 import e10_step4_system as step4
+from src.day_ahead_features import is_past_target
 from src.model_variants import DAY_AHEAD_TREES, WEATHER_CALENDAR_TREES
 from src.problem_profiles import TRAFFIC
 
@@ -35,8 +38,25 @@ def memory(dataset):
             "correlation_with_week_before": deviation.corr(deviation.shift(7))}
 
 
+def inputs(dataset):
+    """LightGBM on the final test of step 6.2. The old trees' own calendar is the same five values."""
+    start, end = WINDOWS[dataset]
+    data, system = e10.trained_from(e10.load(dataset), start), pd.read_csv(e10.OUT / "step6_system.csv", parse_dates=["test_start"])
+    test_start = system[(system.dataset == dataset) & (system.family == DAY_AHEAD_TREES)].test_start.iloc[0]
+    hours = e10.scored_hours(data, test_start, end)
+    actual = data.tables["new"].loc[hours, data.target]
+    calendar = [name for name in data.inputs["new"] if not is_past_target(name)]
+    row = {"dataset": dataset, "test_hours": len(hours),
+           "last_week": np.abs(data.tables["new"].loc[hours, data.last_week] - actual).mean()}
+    for name, kind, columns in (("calendar", "new", calendar), ("calendar_and_weather_of_the_hour", "old", None),
+                                ("calendar_and_past_traffic", "new", None)):
+        fitted = e10.fit(data, kind, "LightGBM", test_start.normalize(), columns)
+        row[name] = np.abs(e10.predict(data, kind, fitted, hours) - actual).mean()
+    return row
+
+
 def main():
-    wanted = sys.argv[1:] or ["memory", "system"]
+    wanted = sys.argv[1:] or ["memory", "system", "inputs"]
     if "memory" in wanted:
         table = pd.DataFrame([memory(dataset) for dataset in TWO_YEARS])
         print(table.round(2).to_string(index=False), flush=True)
@@ -45,6 +65,10 @@ def main():
         step4.WINDOWS = WINDOWS
         rows = [row for dataset in WINDOWS for family in (WEATHER_CALENDAR_TREES, DAY_AHEAD_TREES) for row in step4.one(dataset, family)]
         e10.save(pd.DataFrame(rows), "step6_system.csv")
+    if "inputs" in wanted:
+        table = pd.DataFrame([inputs(dataset) for dataset in WINDOWS])
+        print(table.round(1).to_string(index=False), flush=True)
+        e10.save(table, "step6_inputs.csv")
 
 
 if __name__ == "__main__":

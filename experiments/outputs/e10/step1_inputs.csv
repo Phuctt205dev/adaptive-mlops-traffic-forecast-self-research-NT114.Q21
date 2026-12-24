@@ -1,0 +1,73 @@
+situation,algorithm,every_days,hours,inputs,columns,wape
+GD1501_A COVID,LightGBM,28,8711,cùng giờ tuần trước,1,17.3316
+GD1501_A COVID,LightGBM,28,8711,cây cũ,21,26.2296
+GD1501_A COVID,LightGBM,28,8711,đầy đủ,36,15.3629
+GD1501_A COVID,LightGBM,28,8711,bỏ thời tiết,16,15.3281
+GD1501_A COVID,LightGBM,28,8711,bỏ mốc 14 ngày,35,15.3939
+GD1501_A COVID,LightGBM,28,8711,bỏ cả hai,15,15.1525
+GD1501_A ổn định,LightGBM,28,8341,cùng giờ tuần trước,1,20.3832
+GD1501_A ổn định,LightGBM,28,8341,cây cũ,21,18.9325
+GD1501_A ổn định,LightGBM,28,8341,đầy đủ,36,15.2219
+GD1501_A ổn định,LightGBM,28,8341,bỏ thời tiết,16,15.1317
+GD1501_A ổn định,LightGBM,28,8341,bỏ mốc 14 ngày,35,15.0069
+GD1501_A ổn định,LightGBM,28,8341,bỏ cả hai,15,14.8915
+I-94 07/2016,LightGBM,28,8678,cùng giờ tuần trước,1,10.2504
+I-94 07/2016,LightGBM,28,8678,cây cũ,27,8.8532
+I-94 07/2016,LightGBM,28,8678,đầy đủ,36,8.2157
+I-94 07/2016,LightGBM,28,8678,bỏ thời tiết,16,8.1095
+I-94 07/2016,LightGBM,28,8678,bỏ mốc 14 ngày,35,8.0813
+I-94 07/2016,LightGBM,28,8678,bỏ cả hai,15,8.0489
+Thuê xe 04-09/2012,LightGBM,28,4390,cùng giờ tuần trước,1,21.288
+Thuê xe 04-09/2012,LightGBM,28,4390,cây cũ,14,30.7594
+Thuê xe 04-09/2012,LightGBM,28,4390,đầy đủ,24,19.328
+Thuê xe 04-09/2012,LightGBM,28,4390,bỏ thời tiết,16,20.5194
+Thuê xe 04-09/2012,LightGBM,28,4390,bỏ mốc 14 ngày,23,20.1869
+Thuê xe 04-09/2012,LightGBM,28,4390,bỏ cả hai,15,20.9342
+GD1501_A COVID,XGBoost,91,8711,cùng giờ tuần trước,1,17.3316
+GD1501_A COVID,XGBoost,91,8711,cây cũ,21,32.2618
+GD1501_A COVID,XGBoost,91,8711,đầy đủ,36,15.1617
+GD1501_A COVID,XGBoost,91,8711,bỏ thời tiết,16,15.1078
+GD1501_A COVID,XGBoost,91,8711,bỏ mốc 14 ngày,35,15.8877
+GD1501_A COVID,XGBoost,91,8711,bỏ cả hai,15,15.8157
+GD1501_A ổn định,XGBoost,91,8341,cùng giờ tuần trước,1,20.3832
+GD1501_A ổn định,XGBoost,91,8341,cây cũ,21,20.0808
+GD1501_A ổn định,XGBoost,91,8341,đầy đủ,36,15.5574
+GD1501_A ổn định,XGBoost,91,8341,bỏ thời tiết,16,15.1342
+GD1501_A ổn định,XGBoost,91,8341,bỏ mốc 14 ngày,35,15.4706
+GD1501_A ổn định,XGBoost,91,8341,bỏ cả hai,15,15.1606
+I-94 07/2016,XGBoost,91,8678,cùng giờ tuần trước,1,10.2504
+I-94 07/2016,XGBoost,91,8678,cây cũ,27,9.2986
+I-94 07/2016,XGBoost,91,8678,đầy đủ,36,8.2504
+I-94 07/2016,XGBoost,91,8678,bỏ thời tiết,16,8.0021
+I-94 07/2016,XGBoost,91,8678,bỏ mốc 14 ngày,35,8.3535
+I-94 07/2016,XGBoost,91,8678,bỏ cả hai,15,7.8405
+Thuê xe 04-09/2012,XGBoost,28,4390,cùng giờ tuần trước,1,21.288
+Thuê xe 04-09/2012,XGBoost,28,4390,cây cũ,14,30.8497
+Thuê xe 04-09/2012,XGBoost,28,4390,đầy đủ,24,19.4025
+Thuê xe 04-09/2012,XGBoost,28,4390,bỏ thời tiết,16,20.2426
+Thuê xe 04-09/2012,XGBoost,28,4390,bỏ mốc 14 ngày,23,21.01
+Thuê xe 04-09/2012,XGBoost,28,4390,bỏ cả hai,15,20.8652
+GD1501_A COVID,RandomForest,182,8711,cùng giờ tuần trước,1,17.3316
+GD1501_A COVID,RandomForest,182,8711,cây cũ,21,33.6963
+GD1501_A COVID,RandomForest,182,8711,đầy đủ,36,16.0637
+GD1501_A COVID,RandomForest,182,8711,bỏ thời tiết,16,15.9115
+GD1501_A COVID,RandomForest,182,8711,bỏ mốc 14 ngày,35,16.2618
+GD1501_A COVID,RandomForest,182,8711,bỏ cả hai,15,16.1082
+GD1501_A ổn định,RandomForest,182,8341,cùng giờ tuần trước,1,20.3832
+GD1501_A ổn định,RandomForest,182,8341,cây cũ,21,19.5851
+GD1501_A ổn định,RandomForest,182,8341,đầy đủ,36,15.9322
+GD1501_A ổn định,RandomForest,182,8341,bỏ thời tiết,16,15.5997
+GD1501_A ổn định,RandomForest,182,8341,bỏ mốc 14 ngày,35,15.7973
+GD1501_A ổn định,RandomForest,182,8341,bỏ cả hai,15,15.4825
+I-94 07/2016,RandomForest,182,8678,cùng giờ tuần trước,1,10.2504
+I-94 07/2016,RandomForest,182,8678,cây cũ,27,9.3061
+I-94 07/2016,RandomForest,182,8678,đầy đủ,36,8.1347
+I-94 07/2016,RandomForest,182,8678,bỏ thời tiết,16,7.9755
+I-94 07/2016,RandomForest,182,8678,bỏ mốc 14 ngày,35,8.2503
+I-94 07/2016,RandomForest,182,8678,bỏ cả hai,15,8.0677
+Thuê xe 04-09/2012,RandomForest,61,4390,cùng giờ tuần trước,1,21.288
+Thuê xe 04-09/2012,RandomForest,61,4390,cây cũ,14,32.8652
+Thuê xe 04-09/2012,RandomForest,61,4390,đầy đủ,24,19.494
+Thuê xe 04-09/2012,RandomForest,61,4390,bỏ thời tiết,16,19.67
+Thuê xe 04-09/2012,RandomForest,61,4390,bỏ mốc 14 ngày,23,21.3409
+Thuê xe 04-09/2012,RandomForest,61,4390,bỏ cả hai,15,21.7182

@@ -42,7 +42,7 @@ def one(situation):
                              "new": forecast.to_numpy(), "week": week, "old": old.reindex(forecast.index).to_numpy()})
         parts.append(part.dropna())
     table = pd.concat(parts)
-    rows = [{"situation": situation, "day_ahead": day, "hours": len(g), "origins": len(parts),
+    rows = [{"situation": situation, "day_ahead": day, "hours": len(g), "origins": len(parts), "actual_mean": g.actual.mean(),
              **{f"{way}_wape": e10.wape(g.actual, g[way]) for way in ("week", "old", "new")},
              # Above zero: forecasts too high on the whole, in percent of the traffic.
              **{f"{way}_bias": 100 * (g[way].sum() / g.actual.sum() - 1) for way in ("week", "old", "new")}}

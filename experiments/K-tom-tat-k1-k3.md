@@ -26,7 +26,7 @@ Kiểm thử đã giúp sửa 5 điểm trên hệ thống: kiểm Drift khi thi
 
 | Câu | Nội dung | Vì sao | Hướng xử lý |
 | --- | --- | --- | --- |
-| 1.1 | Model Glasgow kém cách đoán "giờ này tuần trước" (sai hơn 36%) | Model cây chỉ nhìn lịch và thời tiết, không được biết số xe quá khứ ([E6](E6-xai-chon-dac-trung.md)) | Cho model biết số xe tuần trước thì sai số giảm gần một nửa (thử offline); cần đổi cả train và dự báo nên để sau |
+| 1.1 | Model Glasgow kém cách đoán "giờ này tuần trước" (sai hơn 36%) | Model cây chỉ nhìn lịch và thời tiết, không được biết số xe quá khứ ([E6](E6-xai-chon-dac-trung.md)) | Cho model biết số xe tuần trước thì sai số giảm gần một nửa (thử offline); cần đổi cả train và dự báo nên để sau. *Cập nhật 24/12: đã làm, xem [E10](E10-dau-vao-nhom-cay.md)* |
 | 1.3 | Số xe giảm nhẹ 10% vẫn báo Drift (I‑94: 21%, cần ≤ 10%) | Cách đo PSI rất nhạy với nhóm giờ đông xe nhất của I‑94 ([E7](E7-drift-k2-1.3-1.4.md)) | Đã thử 5 cách quyết Drift, quét ngưỡng, 16 cách đặt cửa sổ: sửa 1.3 thì 1.4 tụt. Giữ ngưỡng cũ vì báo thừa chỉ tạo model ứng viên, không tự thay model |
 | 1.4 | Số xe giảm mạnh 30% phải được phát hiện trong 7 ngày ở ≥ 90% trường hợp | Có tuần thiếu giờ dữ liệu; giảm rơi vào mùa vắng thì khó thấy | Sau cải tiến (E7): I‑94 đạt (90–92%), Glasgow 88%, **còn thiếu 1 model** |
 

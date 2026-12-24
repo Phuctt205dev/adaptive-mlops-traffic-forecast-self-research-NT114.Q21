@@ -40,6 +40,7 @@ làm lịch sử.
 - Trang Prediction cho chọn tối đa **30 ngày** kể từ hôm nay (`MAX_DAYS_AHEAD`); xa hơn trả 422
   `prediction_too_far_ahead`. API `prediction-window` có thêm `forecast_end_at` là giờ cuối cùng chọn được.
 - Kết quả lưu kèm `forecast_origin`, `days_ahead` và toàn bộ đầu vào đã dùng.
+- Ngày 5–7 là chỗ yếu nhất khi giao thông đang đổi nhanh (E10 mục 4.3).
 
 ## Chấm điểm
 
@@ -53,9 +54,16 @@ Bản cuối cùng vẫn học 100% cửa sổ ([E9](../../experiments/E9-tai-hu
   không có, tức là dự báo sai mà không báo lỗi. Hãy Activate lại một mô hình cũ của vùng **trước khi** quay lại.
 - Worker Docker Compose (`retrain_job.py`) vẫn huấn luyện loại cũ, vì nó tự chấm bằng dữ liệu kiểu cũ.
 
+## Đọc con số trên trang Models cho đúng
+
+- **Vùng dữ liệu tự tạo (TP.HCM, Hà Nội) sẽ hiện MAE cao hơn trước.** Bộ sinh dữ liệu bốc từng ngày độc lập, nên
+  hôm qua không nói lên điều gì về hôm nay; mô hình chỉ nhìn lịch là đủ. Dữ liệu thật thì ngược lại (E10 mục 4.7).
+  Không dùng con số của vùng tự tạo để kết luận mô hình tốt hay kém.
+- **LSTM, GRU vẫn dự báo từng giờ** và được biết số xe của giờ ngay trước, nên MAE của chúng thấp hơn một phần vì
+  bài toán dễ hơn. Khi train cả năm loại, hệ thống chọn theo MAE nên có thể nghiêng về LSTM, GRU.
+
 ## Giới hạn
 
-- LSTM, GRU vẫn dự báo từng giờ và được biết số xe của giờ ngay trước, nên MAE của chúng thấp hơn một phần vì
-  bài toán dễ hơn. Khi train cả năm loại, hệ thống chọn theo MAE nên có thể nghiêng về LSTM/GRU.
 - Chưa dùng bản tin dự báo thời tiết.
 - Cây không đoán được mức cao hơn mọi mức đã học. Với cửa sổ train ngắn mà nhu cầu đang tăng nhanh, dự báo sẽ thấp.
+- Train nhóm cây tốn thời gian CPU gấp 1,3–2,9 lần trước.

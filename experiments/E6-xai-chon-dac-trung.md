@@ -131,7 +131,7 @@ Trả lại từng nhóm bị bỏ vào bản đề xuất (9 lần): **Holiday 
 
 | # | Đề xuất | Bằng chứng | Ảnh hưởng dự kiến |
 | --- | --- | --- | --- |
-| X1 | Cho model cây thông tin "số xe cùng giờ tuần trước" (+ tuần trước có phải lễ), hoặc đoán phần chênh so với tuần trước | 4.4: MAE 44 → 23 trên Glasgow | Sửa gốc câu 1.1 K2; cần đổi cả train và chuỗi dự báo |
+| X1 | Cho model cây thông tin "số xe cùng giờ tuần trước" (+ tuần trước có phải lễ), hoặc đoán phần chênh so với tuần trước | 4.4: MAE 44 → 23 trên Glasgow | Sửa gốc câu 1.1 K2; cần đổi cả train và chuỗi dự báo. **Đã làm 24/12**, xem [E10](E10-dau-vao-nhom-cay.md) |
 | X2 | Bộ chọn luôn giữ Holiday, hoặc không xếp hạng thông tin hiếm chỉ bằng điểm trung bình | 4.6: Holiday chiếm 76% phần mất | Đề xuất rút gọn I-94 bớt sai; hiện bước 2% vẫn chặn được |
 | X3 | Tắt bước rút gọn cho model cây (giữ SHAP để giải thích) | 4.5: lợi nhỏ, retrain ×2–3 | Retrain cây nhanh hơn; giữ cho LSTM/GRU |
 

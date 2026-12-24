@@ -142,7 +142,7 @@ Minh họa trên model mà hệ thống sẽ chọn (theo CV MAE) ở mỗi data
 | 2 | Bỏ MAPE khỏi báo cáo train, thêm WAPE và "so với mốc ngây thơ" | MAPE ≈ 10¹⁷ trên hệ thống | Có thể gộp vào PR giai đoạn 4 |
 | 3 | Cảnh báo khi model không thắng được cách đoán ngây thơ | Glasgow: cả 5 model kém mốc | Thay đổi nhỏ khi tổng hợp kết quả train |
 | 4 | Sửa lỗi lấp giờ thiếu bằng trung vị lẻ (`src/time_series_features.py:37`) | Hỏng train LSTM/GRU với dataset có khoảng thiếu dài (pandas 2.3.3 và 3.0.2) | PR sửa lỗi riêng |
-| 5 | Cân nhắc dùng cây có lag cho nhánh cây | Sai ít hơn 34–62% so với cây hiện tại trên dữ liệu thật | Thay đổi lớn (train, serving, Model Quality); cần GVHD duyệt |
+| 5 | Cân nhắc dùng cây có lag cho nhánh cây | Sai ít hơn 34–62% so với cây hiện tại trên dữ liệu thật | Thay đổi lớn (train, serving, Model Quality); cần GVHD duyệt. **Đã làm 24/12 theo cách khác:** cây dự báo cả ngày từ 00:00, vì lag 1 giờ không có sẵn khi dự báo xa ([E10](E10-dau-vao-nhom-cay.md)) |
 
 ## 6. Giới hạn
 

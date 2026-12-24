@@ -136,3 +136,5 @@ Chạy lại sáu cách cập nhật của E9 trên năm tình huống của E9,
 Cách mới thấp hơn cách cũ 12–15% ở cả ba nơi. Bước 2 đã chạy trước khi đổi nhưng chỉ chấm ngày thứ 1, nên không bị ảnh hưởng.
 
 **Đã thử thêm, chưa dùng: mô hình học thẳng việc đoán trước 1–7 ngày**, thay vì nối tiếp. Số đo và lý do ở mục 4.4.
+
+**24/12/2026, sau bước 2: thêm bước 6 trên dữ liệu tự tạo.** Mục 2 chỉ dùng dữ liệu thật, nhưng hai vùng demo (TP.HCM, Hà Nội) chạy bằng dữ liệu tự tạo và trang Models sẽ hiện con số của chúng. Bước này chỉ để giải thích con số đó, không dùng để chọn gì.

@@ -2,6 +2,7 @@
 
 > **Cập nhật:** 24/12/2026 · **Trạng thái:** thiết kế (mục 1–3) đã được người dùng duyệt 24/12, **trước khi chạy** (commit `0a7667c`); bốn con số được người dùng duyệt trước khi chấm (`4872df8`); đã chạy, đã kiểm; chờ người dùng xác nhận. Mới thử trên máy, chưa lên hệ thống.
 > **Kết luận ngắn:** Cơ chế ba mức (Bình thường → Cảnh báo → Retrain) dùng đủ ba tiêu chí của đề cương và cho sai số **ngang** cách đang chạy, đạt 3/4 tiêu chí đặt ra. Nó trượt tiêu chí bắt kịp khi số xe giảm 30%: 14/17 model, cần 16. Cải thiện lớn nhất lại đến từ chỗ khác: hệ thống đang bỏ 15% dữ liệu mới nhất khi huấn luyện bản cuối. Cho học hết thì sai số giảm ở cả 5 tình huống, năm COVID giảm 19,5% MAE.
+> **Kiểm lại 24/12 với đầu vào mới của nhóm cây ([E10](E10-dau-vao-nhom-cay.md), mục 4.6):** ba mức vẫn ngang cách cũ và bốn ngưỡng giữ nguyên. Sai số trong bảng dưới đây là của đầu vào cũ.
 
 Mục 1–3 được chốt **trước khi chạy**. Sau khi chạy, nếu phải đổi điều gì ở đây thì ghi thêm ở mục 3.9, không sửa âm thầm.
 

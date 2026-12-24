@@ -220,6 +220,9 @@ class ClusterOperationError(RuntimeError):
                 name = diagnostics.identifier(arguments[2])
         self.facts = {'operation': diagnostics.identifier(operation), 'resource': resource,
                       'name': name, 'category': category, 'attempts': attempts}
+        if operation == 'rollout' and len(arguments) > 2 and '/' in arguments[2]:
+            kind, _, target = arguments[2].partition('/')
+            self.facts.update(resource=diagnostics.identifier(kind), name=diagnostics.identifier(target))
         if operation == 'exec':
             options = arguments[1:arguments.index('--')] if '--' in arguments else arguments[1:]
             if options and not options[0].startswith('-'):
@@ -252,6 +255,8 @@ def cluster_error_category(stderr):
         ('server_unavailable', ('serviceunavailable', 'service unavailable', 'gateway timeout',
                                 'internalerror', 'internal server error')),
         ('throttled', ('toomanyrequests', 'too many requests')),
+        ('rollout_timeout', ('timed out waiting for the condition', 'exceeded its progress deadline')),
+        ('exec_transport', ('error dialing backend', 'unable to upgrade connection')),
     ):
         if any(marker in message for marker in markers):
             return category

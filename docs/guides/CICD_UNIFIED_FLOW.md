@@ -84,8 +84,11 @@ active; CD vẫn kiểm đúng gói, capacity, guard, preflight/Verify và phụ
 `acceptance` chạy kể cả dependency lỗi và kiểm mọi job bắt buộc theo scope.
 Proof mới `traffic-application-acceptance/v1` gắn SHA/run/attempt, image bindings
 và suite được yêu cầu. Proof legacy vẫn đọc được để phục hồi lịch sử; không
-sửa/bỏ hash của proof cũ. Rerun phải dùng **Re-run all jobs**: artifact mới
-ghi đè đúng tên trong cùng run, nhưng attempt cũ không được ghép với attempt mới.
+sửa/bỏ hash của proof cũ. **Re-run failed jobs** dùng được khi job CI lỗi trước
+deploy: bản build frontend của attempt trước **trong cùng run** được chấp nhận nếu
+đúng commit/cấu hình và hash từng file, còn `acceptance` luôn chạy lại và gắn với
+attempt mới. Khi deploy đã lỗi, hoặc với suite kiểm trên cụm tạm, phải dùng
+**Re-run all jobs**.
 
 Scope `traffic-application-scope/v5` kế thừa lựa chọn full của v3/v4 và gắn thêm
 inventory image đúng thời điểm kiểm: push luôn daily; manual chọn full hoặc

@@ -888,13 +888,15 @@ def main():
             op.rollback()
             print(json.dumps({k:op.state.get(k,False) for k in ('rolled_back','guard_held','recovery_required')}))
     except Exception as error:
-        op.save(error_type=type(error).__name__,failed_phase=op.state.get('failed_phase',op.state.get('phase','preflight')))
+        reason=str(error) if isinstance(error,(ValueError,RuntimeError)) else 'Details omitted.'
+        op.save(error_type=type(error).__name__,failure_reason=reason[:500],
+                failed_phase=op.state.get('failed_phase',op.state.get('phase','preflight')))
         if isinstance(error, ClusterOperationError):
             op.save(cluster_failure=error.facts)
         if args.action=='Verify' and op.state.get('completed'):
             op.save(completed=False,recovery_required=True,failed_at=now(),phase='verify_failed_after_release')
         print(json.dumps({'delivery_failed':True,'error_type':type(error).__name__,
-                          'reason':str(error) if isinstance(error,(ValueError,RuntimeError)) else 'Details omitted.',
+                          'reason':reason,
                           'recovery_required':op.state.get('recovery_required',True)}))
         return 1
     return 0

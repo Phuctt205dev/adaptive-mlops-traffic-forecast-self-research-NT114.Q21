@@ -329,7 +329,15 @@ jobs:
         if: steps.metadata.outputs.reusable != 'true'
         env:
           IMAGE: ${{ steps.metadata.outputs.ref }}
-        run: docker push "$IMAGE"
+        # Pushing the same checked image again is harmless; a registry blip must not fail the release.
+        run: |
+          for attempt in 1 2 3; do
+            if docker push "$IMAGE"; then exit 0; fi
+            echo "::warning title=Registry push failed::Attempt $attempt of 3"
+            sleep $((attempt * 10))
+          done
+          echo '::error title=Image not published::The registry refused 3 pushes. Use Re-run failed jobs.'
+          exit 1
       - name: Bind verified registry digest
         env:
           ROLE: ${{ matrix.role }}
@@ -454,7 +462,15 @@ jobs:
         if: steps.metadata.outputs.reusable != 'true'
         env:
           IMAGE: ${{ steps.metadata.outputs.ref }}
-        run: docker push "$IMAGE"
+        # Pushing the same checked image again is harmless; a registry blip must not fail the release.
+        run: |
+          for attempt in 1 2 3; do
+            if docker push "$IMAGE"; then exit 0; fi
+            echo "::warning title=Registry push failed::Attempt $attempt of 3"
+            sleep $((attempt * 10))
+          done
+          echo '::error title=Image not published::The registry refused 3 pushes. Use Re-run failed jobs.'
+          exit 1
       - name: Confirm the immutable executor digest
         env:
           ROLE: ${{ matrix.role }}

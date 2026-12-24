@@ -123,13 +123,19 @@ def build_manifest(directory, *, commit, tree, config, run_id, attempt):
     return value
 
 
+def built_by(value, attempt):
+    """"Re-run failed jobs" keeps the build of an earlier attempt of this run; never of a later one."""
+    built=str(value)
+    return bool(re.fullmatch('[1-9][0-9]*',built)) and int(built)<=int(attempt)
+
+
 def verify_build(directory, *, commit, tree, config, run_id, attempt):
     root=Path(directory)
     if root.is_symlink() or (root/'frontend-build.json').is_symlink():
         raise ValueError('Frontend artifact cannot contain symlinks')
     value=json.loads((root/'frontend-build.json').read_text(encoding='utf-8'))
     if (value.get('schema')!='traffic-frontend-build/v1' or value.get('commit')!=commit or value.get('tree')!=tree
-            or value.get('config')!=config or value.get('ci_run_id')!=str(run_id) or value.get('ci_attempt')!=str(attempt)):
+            or value.get('config')!=config or value.get('ci_run_id')!=str(run_id) or not built_by(value.get('ci_attempt'),attempt)):
         raise ValueError('Frontend artifact source/config/run/attempt differs')
     if (root/'dist').is_symlink() or any(p.is_symlink() for p in (root/'dist').rglob('*')):
         raise ValueError('Frontend artifact cannot contain symlinks')

@@ -47,6 +47,8 @@ cố định; thời gian build, CD, chờ duyệt và Kaggle được tách ri�
 
 | Tình huống | Cách xử lý |
 | --- | --- |
+| Job `tests`, `image` hoặc `frontend-build` lỗi tạm thời (mạng, registry) | Mở run và chọn **Re-run failed jobs**. Đẩy image lên GHCR đã tự thử 3 lần trước khi báo lỗi. |
+| Job `deploy` đỏ | Đọc annotation **Backend not deployed** hoặc đầu Summary: **Why** là lý do, **Fix** là cách sửa, **Then** là cách chạy lại. |
 | Regression/build/image/preflight lỗi trước Apply | Dừng, giữ bản đang phục vụ; sửa rồi tạo lượt hợp lệ mới. |
 | Rollout/Verify/flush lỗi trong transaction | Engine thu chứng cứ và rollback khi ownership/spec còn phù hợp; workflow vẫn failed dù phục hồi thành công. |
 | Runner mất kết nối hoặc rollback chưa xác minh | Giữ chốt/owner để kiểm phục hồi, không Apply chồng hoặc sửa state cho qua. |

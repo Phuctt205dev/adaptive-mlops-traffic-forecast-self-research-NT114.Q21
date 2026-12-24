@@ -1,7 +1,7 @@
 {
   "schema": "traffic-cd-control/v1",
-  "mode": "manual",
-  "epoch": 22,
+  "mode": "auto",
+  "epoch": 23,
   "blocked": false,
   "active": null,
   "failure": null,
@@ -13,6 +13,6 @@
     "mode": "manual",
     "epoch": 22
   },
-  "last_control": 51595434165,
-  "updated_by": "delivery-result"
+  "last_control": 51598906390,
+  "updated_by": "ThanhNam23"
 }

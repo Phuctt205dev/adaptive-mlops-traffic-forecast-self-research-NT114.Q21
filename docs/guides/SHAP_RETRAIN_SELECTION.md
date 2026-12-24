@@ -31,6 +31,13 @@ not extend the Feature Importance page or add periodic evaluation.
   `full` and fold reason `tree_reduction_off`. A tree profile reduced before this
   change is not reused. E6 found that reduced trees barely changed CV MAE on
   Glasgow, were refused 9/9 on I-94, and made retraining 2-3x longer.
+- **Since 24 December 2026 (E11), LSTM and GRU forecast a whole day at 00:00** from
+  the 16 inputs of the trees ([DAY_AHEAD_FORECASTS](DAY_AHEAD_FORECASTS.md)). The
+  comparison works as above, on inputs instead of sequence channels: the switches
+  an input became (24 for the hour, 7 for the weekday) are ranked and dropped
+  together. The mean of the last 7 days is always kept, because every past value is
+  divided by it. Both alternatives train the same fixed number of epochs, so the
+  early stopping described above concerns the older networks only.
 - **Holiday is always kept (E6, X2).** Holidays are rare, so their average SHAP
   is small even when they matter on the day. `ALWAYS_KEEP_GROUPS` in
   `src/feature_selection.py` adds `is_holiday` to every proposal. A cached

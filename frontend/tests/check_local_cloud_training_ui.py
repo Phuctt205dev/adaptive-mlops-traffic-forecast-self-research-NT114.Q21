@@ -19,8 +19,8 @@ def main():
     state = {"local": True, "locked": False, "cloud": True, "runs": [], "submitted": [], "cancels": 0, "retries": [], "fail_cancel": False}
     errors, native, cases = [], [], []
     config = {"train_start_date": "2026-01-01", "train_end_date": "2026-11-17", "artifact_root": "models/regions",
-        "model_role": "candidate", "cv_splits": 3, "random_state": 42, "recurrent_sequence_length": 72,
-        "recurrent_epochs": 3, "recurrent_batch_size": 32, "final_test_ratio": .15}
+        "model_role": "candidate", "cv_splits": 3, "random_state": 42, "neural_epochs": 40,
+        "neural_batch_days": 32, "final_test_ratio": .15}
     dataset = {"id": "dataset", "original_filename": "five-models.csv", "status": "valid", "row_count": 5000,
                "start_at": "2026-01-01T00:00:00Z", "end_at": "2026-11-17T00:00:00Z"}
 

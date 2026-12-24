@@ -15,6 +15,7 @@ import tempfile
 import uuid
 
 from backend.app.services.training_artifacts import ArtifactError, BRANCHES, CHUNK, canonical, file_digest, relative_name
+from src.model_variants import NETWORK_FAMILIES
 
 
 FILE_FIELDS = {"model_file", "versioned_model_file", "preprocessor_file", "source_report", "compatibility_file"}
@@ -79,7 +80,7 @@ def check_result(run, branch, result):
         if not isinstance(candidate, dict) or not (candidate.get("versioned_model_file") or candidate.get("model_file")):
             raise ArtifactError("Candidate model file is missing")
         if branch in {"lstm", "gru"}:
-            if (candidate.get("model_family") != "neural_sequence" or not candidate.get("preprocessor_file")
+            if (candidate.get("model_family") not in NETWORK_FAMILIES or not candidate.get("preprocessor_file")
                     or str(candidate.get("best_model_name", "")).lower() != branch):
                 raise ArtifactError("Neural candidate/preprocessor differs")
 

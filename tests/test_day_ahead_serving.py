@@ -1,9 +1,10 @@
-"""The website serves the day-ahead trees: Dashboard, Prediction, Model Quality, Activate (E10, 24/12/2026).
+"""The website serves the day-ahead models: Dashboard, Prediction, Model Quality, Activate (E10, 24/12/2026).
 
 The dataset of a region may already hold the hours that are being forecast (synthetic data
 runs into the future, real data is replayed). A forecast must not use them: today is
 forecast from its 00:00, and later days from today's 00:00. The three pages must also show
-the same forecast for the same hour.
+the same forecast for the same hour. tests/test_day_ahead_network_serving.py runs all of this
+again with an LSTM and a GRU (E11).
 """
 from datetime import UTC, datetime
 from io import BytesIO
@@ -47,7 +48,16 @@ class HourPlusYesterday(SameHourYesterday):
 
 
 class ServingCase(unittest.TestCase):
-    """One region whose active model is a day-ahead tree trained up to 2026-02-01."""
+    """One region whose active model is a day-ahead model trained up to 2026-02-01."""
+
+    family = DAY_AHEAD_TREES
+    variant = "RandomForest"
+    tolerance = 1e-12
+
+    def save_model(self, directory):
+        """Write the files of the active model; returns the model, its path and what its run records about it."""
+        joblib.dump(HourPlusYesterday(), f"{directory}/model.pkl")
+        return HourPlusYesterday(), f"{directory}/model.pkl", {}
 
     def setUp(self):
         for cache in (dataset_frames.cache_clear, predictions._day_ahead_history_cached.cache_clear,
@@ -61,8 +71,7 @@ class ServingCase(unittest.TestCase):
         self.addCleanup(self.db.close)
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
-        artifact = f"{directory.name}/model.pkl"
-        joblib.dump(HourPlusYesterday(), artifact)
+        self.forecaster, artifact, self.recorded = self.save_model(directory.name)
 
         self.user = User(email="user@example.com", password_hash="hash", role=UserRole.USER)
         self.region = Region(name="Region A", latitude="10.000000", longitude="106.000000", timezone="Asia/Ho_Chi_Minh")
@@ -77,10 +86,10 @@ class ServingCase(unittest.TestCase):
         self.training = TrainingRun(region_id=self.region.id, dataset_id=self.dataset.id,
                                     status=TrainingRunStatus.COMPLETED, split_policy="time_series_cv_70_15_15",
                                     requested_by=self.user.id,
-                                    configuration_json=self.configuration(DAY_AHEAD_TREES))
+                                    configuration_json=self.configuration())
         self.db.add(self.training)
         self.db.flush()
-        self.model = ModelVersion(region_id=self.region.id, training_run_id=self.training.id, variant="RandomForest",
+        self.model = ModelVersion(region_id=self.region.id, training_run_id=self.training.id, variant=self.variant,
                                   version="model_v1", mlflow_run_id="run-1", mlflow_model_uri="runs:/run-1/model",
                                   artifact_uri=artifact, cv_mean_mae=1.0, cv_std_mae=0.1, final_test_mae=1.2,
                                   status=ModelVersionStatus.ACTIVE)
@@ -91,8 +100,9 @@ class ServingCase(unittest.TestCase):
         self.serve(FRAME)
         self.at(NOW)
 
-    def configuration(self, family, train_end="2026-02-01"):
-        return {"train_start_date": "2026-01-15", "train_end_date": train_end, "model_family": family}
+    def configuration(self, family=None, train_end="2026-02-01"):
+        return {"train_start_date": "2026-01-15", "train_end_date": train_end, "model_family": family or self.family,
+                **self.recorded}
 
     def serve(self, frame, sha256=None):
         """Put a CSV behind the region's dataset."""
@@ -111,12 +121,11 @@ class ServingCase(unittest.TestCase):
         self.addCleanup(patcher.stop)
 
     def expected(self, origin, days=1):
-        return DayAheadHistory.from_rows(FRAME).forecast(HourPlusYesterday(), origin, days)["forecast"]
+        return DayAheadHistory.from_rows(FRAME).forecast(self.forecaster, origin, days)["forecast"]
 
     def predict(self, when):
         payload = PredictionCreate(forecast_for=pd.Timestamp(when).to_pydatetime().replace(tzinfo=UTC))
         return predictions.predict_for_region(self.db, self.region.id, payload, self.user)[0]
-
 
     def replayed(self, day, days):
         """Every day forecast from the data recorded before it."""
@@ -127,6 +136,13 @@ class ServingCase(unittest.TestCase):
         ForecastDashboardResponse.model_validate(dashboard)
         return dashboard, {point["forecast_for"]: point["prediction"]
                            for day in dashboard["daily_7d"] for point in day["points"]}
+
+    def assert_same(self, actual, expected):
+        """The same forecasts: exactly for a tree; a network rounds a little differently in batches of other sizes."""
+        if isinstance(actual, dict):
+            self.assertEqual(list(actual), [when.to_pydatetime() for when in expected.index])
+            actual = list(actual.values())
+        np.testing.assert_allclose(actual, expected, rtol=self.tolerance)
 
     def quality(self, start, hours):
         report = model_quality._build_report(self.region, self.model, self.training, self.dataset, FRAME,
@@ -140,7 +156,7 @@ class DashboardTests(ServingCase):
     def test_the_week_is_forecast_from_midnight_today(self):
         dashboard, week = self.points()
         expected = self.expected(TODAY, days=7)
-        self.assertEqual(week, {when.to_pydatetime(): value for when, value in expected.items()})
+        self.assert_same(week, expected)
         self.assertEqual([day["date"] for day in dashboard["daily_7d"]],
                          [when.to_pydatetime() for when in pd.date_range(TODAY, periods=7)])
         hours = [point["forecast_for"] for point in dashboard["hourly_24h"]]
@@ -170,13 +186,13 @@ class DashboardTests(ServingCase):
         self.at("2026-12-24 09:00")
         dashboard, week = self.points()
         start = pd.Timestamp("2026-02-01")
-        self.assertEqual(week, {when.to_pydatetime(): value for when, value in self.replayed(start, 7).items()})
+        self.assert_same(week, self.replayed(start, 7))
         self.assertEqual(dashboard["hourly_24h"][0]["forecast_for"], start.to_pydatetime())
         for hours in (8, 24 + 8, 6 * 24 + 23):
             when = start + pd.Timedelta(hours=hours)
-            self.assertEqual(self.predict(when).prediction, week[when.to_pydatetime()])
+            self.assert_same(self.predict(when).prediction, week[when.to_pydatetime()])
         report = self.quality("2026-02-01 00:00:00", 168)
-        self.assertEqual([point["prediction"] for point in report["points"]], list(week.values()))
+        self.assert_same([point["prediction"] for point in report["points"]], list(week.values()))
 
     def test_only_hours_the_dataset_covers_are_shown(self):
         for now, hours_today, days in (("2026-04-08 09:00", 24, 3), ("2026-04-10 20:00", 4, 1)):
@@ -187,15 +203,15 @@ class DashboardTests(ServingCase):
                 self.assertEqual(len(dashboard["hourly_24h"]), hours_today)
                 self.assertEqual([len(day["points"]) for day in dashboard["daily_7d"]], [24] * days)
                 self.assertEqual(max(week), datetime(2026, 4, 10, 23))
-                self.assertEqual(self.predict(max(week)).prediction, week[max(week)])
+                self.assert_same(self.predict(max(week)).prediction, week[max(week)])
         # The same when the data has ended three days after training, in the middle of a day.
-        self.training.configuration_json = self.configuration(DAY_AHEAD_TREES, train_end="2026-04-08")
+        self.training.configuration_json = self.configuration(train_end="2026-04-08")
         self.serve(FRAME[pd.to_datetime(FRAME["date_time"]) < "2026-04-10 15:00"], sha256="b" * 64)
         self.at("2026-12-24 09:00")
         dashboard, week = self.points()
         self.assertEqual([len(day["points"]) for day in dashboard["daily_7d"]], [24, 24, 15])
         expected = self.replayed("2026-04-08", 3)
-        self.assertEqual(list(week.values()), expected[:"2026-04-10 14:00"].tolist())
+        self.assert_same(week, expected[:"2026-04-10 14:00"])
 
     def test_a_dataset_recorded_at_half_past_is_forecast_by_whole_hours(self):
         times = pd.to_datetime(FRAME["date_time"]) + pd.Timedelta(minutes=30)
@@ -209,7 +225,7 @@ class DashboardTests(ServingCase):
                 self.assertEqual(list(week), [when.to_pydatetime() for when in pd.date_range(start, periods=168, freq="h")])
 
     def test_too_little_history_is_explained(self):
-        self.training.configuration_json = self.configuration(DAY_AHEAD_TREES, train_end="2026-01-05")
+        self.training.configuration_json = self.configuration(train_end="2026-01-05")
         self.db.commit()
         self.at("2026-01-08 09:00")
         with self.assertRaises(ApplicationError) as caught:
@@ -221,7 +237,7 @@ class DashboardTests(ServingCase):
 class PredictionPageTests(ServingCase):
     def test_today_is_forecast_from_its_midnight_and_keeps_its_inputs(self):
         prediction = self.predict(TODAY + pd.Timedelta(hours=8))
-        self.assertEqual(prediction.prediction, self.expected(TODAY)[TODAY + pd.Timedelta(hours=8)])
+        self.assert_same(prediction.prediction, self.expected(TODAY)[TODAY + pd.Timedelta(hours=8)])
         snapshot = self.db.query(Prediction).one().feature_snapshot_json
         self.assertEqual(snapshot["forecast_origin"], "2026-02-10T00:00:00")
         self.assertEqual(snapshot["days_ahead"], 0)
@@ -236,19 +252,19 @@ class PredictionPageTests(ServingCase):
         prediction = self.predict(when)
         self.assertEqual(prediction.feature_snapshot_json["forecast_origin"], "2026-02-10T00:00:00")
         self.assertEqual(prediction.feature_snapshot_json["days_ahead"], 3)
-        self.assertEqual(prediction.prediction, self.points()[1][when.to_pydatetime()])
+        self.assert_same(prediction.prediction, self.points()[1][when.to_pydatetime()])
 
     def test_a_model_trained_past_today_forecasts_from_the_first_day_after_its_training(self):
         # Synthetic data runs into the future, so a window can be trained that has not happened yet.
-        self.training.configuration_json = self.configuration(DAY_AHEAD_TREES, train_end="2026-03-01")
+        self.training.configuration_json = self.configuration(train_end="2026-03-01")
         self.db.commit()
         self.assertEqual(NOW, pd.Timestamp("2026-02-10 17:00"))
         first, when = pd.Timestamp("2026-03-01"), pd.Timestamp("2026-03-05 08:00")
         prediction, week = self.predict(when), self.points()[1]
         self.assertEqual(prediction.feature_snapshot_json["forecast_origin"], "2026-03-01T00:00:00")
         self.assertEqual(prediction.feature_snapshot_json["days_ahead"], 4)
-        self.assertEqual(week, {hour.to_pydatetime(): value for hour, value in self.expected(first, days=7).items()})
-        self.assertEqual(prediction.prediction, week[when.to_pydatetime()])
+        self.assert_same(week, self.expected(first, days=7))
+        self.assert_same(prediction.prediction, week[when.to_pydatetime()])
         window = predictions.get_prediction_window(self.db, self.region.id)
         self.assertEqual(window["forecast_end_at"], datetime(2026, 3, 31, 23))
         self.predict(window["forecast_end_at"])
@@ -258,7 +274,7 @@ class PredictionPageTests(ServingCase):
 
     def test_a_request_inside_an_hour_gets_the_forecast_of_that_hour(self):
         prediction = self.predict(TODAY + pd.Timedelta(hours=8, minutes=30))
-        self.assertEqual(prediction.prediction, self.expected(TODAY)[TODAY + pd.Timedelta(hours=8)])
+        self.assert_same(prediction.prediction, self.expected(TODAY)[TODAY + pd.Timedelta(hours=8)])
         self.assertEqual(prediction.feature_snapshot_json["date_time"], "2026-02-10T08:00:00")
         self.assertEqual(prediction.feature_snapshot_json["hour"], 8)
 
@@ -269,18 +285,20 @@ class PredictionPageTests(ServingCase):
         self.serve(doubled)   # same digest: the history in memory is used
         self.assertEqual(self.predict(when).prediction, first)
         self.serve(doubled, sha256="b" * 64)
-        self.assertEqual(self.predict(when).prediction, 2 * first - 8)   # hour + 0.9 a + 0.1 b
+        self.assertGreater(self.predict(when).prediction, 1.5 * first)
+        self.assert_same(self.predict(when).prediction,
+                         DayAheadHistory.from_rows(doubled).forecast(self.forecaster, TODAY)["forecast"][when])
 
     def test_a_day_that_passed_is_forecast_from_its_own_midnight(self):
         when = pd.Timestamp("2026-02-05 13:00")
         prediction = self.predict(when)
         self.assertEqual(prediction.feature_snapshot_json["forecast_origin"], "2026-02-05T00:00:00")
-        self.assertEqual(prediction.prediction, self.expected("2026-02-05")[when])
+        self.assert_same(prediction.prediction, self.expected("2026-02-05")[when])
 
     def test_an_hour_missing_from_the_dataset_is_forecast_all_the_same(self):
         when = TODAY + pd.Timedelta(hours=8)
         self.serve(FRAME[pd.to_datetime(FRAME["date_time"]) != when], sha256="c" * 64)
-        self.assertEqual(self.predict(when).prediction, self.expected(TODAY)[when])
+        self.assert_same(self.predict(when).prediction, self.expected(TODAY)[when])
 
     def test_thirty_days_ahead_is_the_limit(self):
         last = TODAY + pd.Timedelta(days=30, hours=23)
@@ -308,7 +326,7 @@ class PredictionPageTests(ServingCase):
         prediction = self.predict(when)
         self.assertEqual(prediction.feature_snapshot_json["forecast_origin"], "2026-04-10T00:00:00")
         self.assertEqual(prediction.feature_snapshot_json["days_ahead"], 0)
-        self.assertEqual(prediction.prediction, self.expected("2026-04-10")[when])
+        self.assert_same(prediction.prediction, self.expected("2026-04-10")[when])
         window = predictions.get_prediction_window(self.db, self.region.id)
         self.assertEqual(window["forecast_end_at"], window["production_end_at"])
 
@@ -335,9 +353,9 @@ class ModelQualityTests(ServingCase):
         self.assertTrue(any("00:00" in warning for warning in report["warnings"]))
         times = pd.date_range("2026-02-03 06:00", periods=60, freq="h")
         expected = self.replayed("2026-02-03", 3)[times]
-        self.assertEqual([point["prediction"] for point in report["points"]], expected.tolist())
+        self.assert_same([point["prediction"] for point in report["points"]], expected)
         actual = pd.Series(FRAME["traffic_volume"].to_numpy(), index=pd.to_datetime(FRAME["date_time"]))[times]
-        self.assertAlmostEqual(report["metrics"]["mae"], (expected - actual).abs().mean())
+        np.testing.assert_allclose(report["metrics"]["mae"], (expected - actual).abs().mean(), rtol=1e-4)
 
     def test_the_drift_check_scores_the_same_forecasts(self):
         self.region.timezone = "UTC"
@@ -349,7 +367,7 @@ class ModelQualityTests(ServingCase):
         for start, measured in zip(weeks, errors):
             forecast = self.replayed(start, 7)
             self.assertEqual(measured["hours"], 168)
-            self.assertAlmostEqual(measured["mae"], (forecast - actual[forecast.index]).abs().mean())
+            np.testing.assert_allclose(measured["mae"], (forecast - actual[forecast.index]).abs().mean(), rtol=1e-4)
 
     def test_a_row_recorded_inside_an_hour_is_scored_with_that_hour(self):
         self.region.timezone = "UTC"

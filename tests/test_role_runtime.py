@@ -200,6 +200,13 @@ class MemoryS3:
 
 class PortedArtifactContractTests(unittest.TestCase):
     def test_worker_finalizer_aggregates_five_cloud_models_with_existing_cv_policy(self):
+        # A run that started before a release may bring back networks of the older kind.
+        from src.model_variants import NETWORK_FAMILIES
+        for family in sorted(NETWORK_FAMILIES):
+            with self.subTest(family):
+                self.check_five_models(family)
+
+    def check_five_models(self, network_family):
         from backend.app.services import worker_context
         from src.model_variants import DEFAULT_PRODUCTION_MODEL_VARIANTS
         from unittest.mock import Mock
@@ -211,7 +218,7 @@ class PortedArtifactContractTests(unittest.TestCase):
         for name, branch, mae in [('RandomForest', 'tree', 3), ('XGBoost', 'tree', 2),
                                   ('LightGBM', 'tree', 4), ('LSTM', 'lstm', 5), ('GRU', 'gru', 1)]:
             branches[branch]['candidates'].append({'best_model_name': name,
-                'model_family': 'legacy_sklearn' if branch == 'tree' else 'neural_sequence',
+                'model_family': 'legacy_sklearn' if branch == 'tree' else network_family,
                 'validation_MAE': mae, 'validation_MAE_std': 0.1, 'test_MAE': 100 - mae})
         version = SimpleNamespace(id=uuid.UUID(int=4), version=7, variant='gru',
                                   status=SimpleNamespace(value='candidate'))

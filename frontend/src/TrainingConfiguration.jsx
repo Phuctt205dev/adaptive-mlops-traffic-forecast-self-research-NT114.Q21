@@ -52,9 +52,8 @@ export default function TrainingConfiguration({ value, onChange, limits = null }
         <fieldset>
           <legend>LSTM and GRU only</legend>
           <div className="form-grid">
-            {numberField("recurrent_sequence_length", "Sequence length (hours)")}
-            {numberField("recurrent_epochs", "Epoch limit per CV fold")}
-            {numberField("recurrent_batch_size", "Batch size")}
+            {numberField("neural_epochs", "Epochs", { max: 200 })}
+            {numberField("neural_batch_days", "Batch size (days)", { max: 366 })}
             <label htmlFor={`${prefix}-neural-accelerator`}>
               Kaggle hardware
               <select id={`${prefix}-neural-accelerator`} value={GPU_TRAINING_LOCKED ? "cpu" : value.neural_accelerator ?? "cpu"}
@@ -69,7 +68,7 @@ export default function TrainingConfiguration({ value, onChange, limits = null }
           <p className="training-config-hint">{GPU_TRAINING_LOCKED
             ? "Kaggle GPU training is temporarily disabled, so LSTM and GRU train on a Kaggle CPU. Tree models never need a GPU."
             : "Applies to Kaggle only. Local training always uses the CPU, and tree models never need a GPU."}</p>
-          <p className="training-config-hint">Each CV fold can stop before this limit. Final training uses the median of the best epoch counts from CV.</p>
+          <p className="training-config-hint">One epoch reads every training day once. Every fit trains for all epochs while the learning rate falls to zero.</p>
         </fieldset>
         <fieldset className="training-config-managed">
           <legend>System managed · no training control</legend>

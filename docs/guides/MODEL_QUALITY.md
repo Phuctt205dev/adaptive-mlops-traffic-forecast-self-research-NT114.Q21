@@ -144,9 +144,9 @@ báo. Mỗi loại model được tính lại đúng cách nó dự báo trên w
 
 | Loại model (`model_family`) | Mỗi giờ được dự báo từ | `evaluation_policy` |
 | --- | --- | --- |
-| Cây từ 24/12/2026 (`tree_day_ahead`) | 00:00 của chính ngày đó, chỉ dùng dữ liệu trước mốc này ([chi tiết](DAY_AHEAD_TREES.md)) | `post_training_day_ahead_replay` |
+| Cây, LSTM, GRU từ 24/12/2026 (`tree_day_ahead`, `neural_day_ahead`) | 00:00 của chính ngày đó, chỉ dùng dữ liệu trước mốc này ([chi tiết](DAY_AHEAD_FORECASTS.md)) | `post_training_day_ahead_replay` |
 | Cây cũ (`legacy_sklearn`) | Lịch và thời tiết thật của giờ đó | `post_training_one_step_replay_with_dataset_inputs` |
-| LSTM, GRU (`neural_sequence`) | Giờ ngay trước, sequence kết thúc trước target | như trên |
+| LSTM, GRU cũ (`neural_sequence`) | Giờ ngay trước, sequence kết thúc trước target | như trên |
 | Cây lag 1 giờ (`tree_autoregressive`) | Giờ ngay trước, lịch sử cập nhật sau prediction | như trên |
 
 Dự báo từ mốc càng gần thì càng dễ đúng, nên MAE của hai loại khác nhau

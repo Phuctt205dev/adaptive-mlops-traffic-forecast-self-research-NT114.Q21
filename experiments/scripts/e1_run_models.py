@@ -37,7 +37,7 @@ sys.path.insert(0, str(ROOT))
 
 import pandas as pd  # noqa: E402
 
-from src.model_variants import WEATHER_CALENDAR_TREES  # noqa: E402
+from src.model_variants import HOURLY_NETWORKS, WEATHER_CALENDAR_TREES  # noqa: E402
 from src.pipeline import evaluate, run_pipeline, train_lightgbm, train_random_forest, train_xgboost  # noqa: E402
 from src.preprocess import load_observed_target_data, preprocess, split_data  # noqa: E402
 from src.region_training_variants import (  # noqa: E402
@@ -190,7 +190,8 @@ def main(name, data_path, train_start, train_end, work_dir, *options):
                   dataset_id=name, training_run_id="e1", config=config, region_name="offline")
     for model in ("lstm", "gru"):
         started = time.perf_counter()
-        branch = train_region_recurrent_candidate(MODELS, model, **common)
+        # E1 measured the networks of that time, which forecast one hour ahead (the ones after E11 forecast a day).
+        branch = train_region_recurrent_candidate(MODELS, model, **common, model_family=HOURLY_NETWORKS)
         summary["models"].update(region_variant_results(
             branch["candidates"], "system: train_region_recurrent_candidate", out))
         summary["seconds"][model] = round(time.perf_counter() - started, 1)

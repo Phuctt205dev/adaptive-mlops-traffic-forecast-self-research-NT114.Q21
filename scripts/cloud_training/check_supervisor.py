@@ -86,8 +86,7 @@ def prepare(username, purpose):
             config["selected_models"] = ["random_forest_lag", "xgboost_lag", "lightgbm_lag"]
             config["shap"] = {"enabled": True, "max_samples": 4, "background_samples": 4, "max_seconds": 30}
         elif purpose in {"lstm-model", "gru-model"}:
-            config.update(selected_models=[purpose.split("-")[0]], recurrent_sequence_length=24, recurrent_epochs=1,
-                          recurrent_batch_size=64, final_test_ratio=.15)
+            config.update(selected_models=[purpose.split("-")[0]], neural_epochs=1, final_test_ratio=.15)
         runtime = json.loads((ROOT / "results/cloud-training/snapshot-20261028-v2.json").read_text())
         packages = runtime["runtime"]["traffic-training-tree"]["packages"]
         runtime_profile = {name: packages[name] for name in ("scikit-learn", "joblib", "pandas")}

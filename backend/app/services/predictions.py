@@ -30,8 +30,9 @@ from backend.app.schemas.prediction import PredictionCreate
 from backend.app.services import dataset_frames, model_cache
 from src import problem_profiles
 from src.day_ahead_features import DayAheadHistory, NotEnoughHistoryError
+from src.day_ahead_networks import DayAheadNetwork
 from src.inference import MissingFeatureError, prepare_frame, prepare_input
-from src.model_variants import DAY_AHEAD_TREES
+from src.model_variants import DAY_AHEAD_FAMILIES, DAY_AHEAD_NETWORKS
 from src.sequence_serving import transform_sequence_source, prepare_sequence_source
 from src.time_series_inference import (
     TargetHistory,
@@ -165,8 +166,16 @@ def _day_ahead_history_cached(storage_uri: str, sha256: str, problem=None) -> Da
 
 
 def day_ahead_history(dataset: Dataset, problem) -> DayAheadHistory:
-    """A dataset as the day-ahead trees read it. Shared by every request: never modify it."""
+    """A dataset as the day-ahead models read it. Shared by every request: never modify it."""
     return _day_ahead_history_cached(dataset.storage_uri, dataset.sha256, problem)
+
+
+def load_day_ahead_model(model_version: ModelVersion, training_run: TrainingRun):
+    """The active day-ahead model: a tree, or an LSTM or GRU that is used like one."""
+    if _family(training_run) == DAY_AHEAD_NETWORKS:
+        return DayAheadNetwork(_load_keras_model(model_version),
+                               _load_neural_preprocessors(_neural_preprocessor_path(training_run)))
+    return _load_model(model_version)
 
 
 def _day_ahead_origin(day: pd.Timestamp, now: pd.Timestamp, first: pd.Timestamp) -> pd.Timestamp:
@@ -180,9 +189,9 @@ def _day_ahead_origin(day: pd.Timestamp, now: pd.Timestamp, first: pd.Timestamp)
     return min(day, max(now, first).normalize())
 
 
-def _forecast_day_ahead(model_version, dataset, problem, origin, days: int, *, replay=False) -> pd.DataFrame:
+def _forecast_day_ahead(model_version, training_run, dataset, problem, origin, days: int, *, replay=False) -> pd.DataFrame:
     """Inputs and forecasts of ``days`` days, all made at 00:00 of ``origin``; ``replay`` makes each at its own 00:00."""
-    model = _load_model(model_version)
+    model = load_day_ahead_model(model_version, training_run)
     try:
         history = day_ahead_history(dataset, problem)
         if replay:
@@ -272,7 +281,7 @@ def get_prediction_window(
         production = _production_frame(training_run, dataset)
     first, last = production["date_time"].min(), production["date_time"].max()
     forecast_end = last
-    if _family(training_run) == DAY_AHEAD_TREES:
+    if _family(training_run) in DAY_AHEAD_FAMILIES:
         origin = _day_ahead_origin(last.normalize(), _region_hour(region), first)
         forecast_end = min(last, origin + pd.Timedelta(days=MAX_DAYS_AHEAD, hours=23))
     return {
@@ -504,6 +513,17 @@ def _neural_forward(model, sequences):
     ])
 
 
+def _neural_preprocessor_path(training_run: TrainingRun) -> str:
+    preprocessor_file = (training_run.configuration_json or {}).get("preprocessor_file")
+    if not preprocessor_file:
+        raise ApplicationError(
+            "neural_preprocessor_not_found",
+            "Active neural model preprocessor path is missing.",
+            500,
+        )
+    return _resolve_model_path(preprocessor_file)
+
+
 def _predict_neural_sequence(
     model_version: ModelVersion,
     training_run: TrainingRun,
@@ -511,14 +531,7 @@ def _predict_neural_sequence(
     target_time: pd.Timestamp,
 ) -> tuple[float, dict]:
     config = training_run.configuration_json or {}
-    preprocessor_file = config.get("preprocessor_file")
-    if not preprocessor_file:
-        raise ApplicationError(
-            "neural_preprocessor_not_found",
-            "Active neural model preprocessor path is missing.",
-            500,
-        )
-    preprocessor_path = _resolve_model_path(preprocessor_file)
+    preprocessor_path = _neural_preprocessor_path(training_run)
 
     model = _load_keras_model(model_version)
     sequence_length = int(config.get("recurrent_sequence_length") or 72)
@@ -559,15 +572,8 @@ def _predict_neural_sequence_batch(
     snapshots: list[dict],
 ) -> dict[datetime, float]:
     config = training_run.configuration_json or {}
-    preprocessor_file = config.get("preprocessor_file")
-    if not preprocessor_file:
-        raise ApplicationError(
-            "neural_preprocessor_not_found",
-            "Active neural model preprocessor path is missing.",
-            500,
-        )
+    preprocessor_path = _neural_preprocessor_path(training_run)
     model = _load_keras_model(model_version)
-    preprocessor_path = _resolve_model_path(preprocessor_file)
     sequence_length = int(config.get("recurrent_sequence_length") or 72)
     source_times, transformed, preprocessors = _neural_sequence_context(
         dataset.storage_uri,
@@ -757,7 +763,7 @@ def _compute_forecast_dashboard(
     production_end = production["date_time"].max().to_pydatetime()
     now = _region_hour(region).to_pydatetime()
     start = now if production_start <= now <= production_end else production_start
-    day_ahead = _family(training_run) == DAY_AHEAD_TREES
+    day_ahead = _family(training_run) in DAY_AHEAD_FAMILIES
     if day_ahead:
         start = start.replace(minute=0, second=0, microsecond=0)   # its forecasts are for whole hours
 
@@ -773,7 +779,7 @@ def _compute_forecast_dashboard(
         # a week from 00:00 today, or, when the data has ended, each day from its own 00:00.
         first, last = pd.Timestamp(production_start).floor("h"), pd.Timestamp(production_end)
         origin = pd.Timestamp(start).normalize()
-        week = _forecast_day_ahead(model_version, dataset, problem, origin,
+        week = _forecast_day_ahead(model_version, training_run, dataset, problem, origin,
                                    days=min(7, (last.normalize() - origin).days + 1), replay=now > production_end)
         predicted_by_time = {when.to_pydatetime(): float(value) for when, value in week.loc[first:last, "forecast"].items()}
     else:
@@ -860,7 +866,7 @@ def _predict_day_ahead(
             422,
         )
     problem = run_problem(training_run, dataset)
-    row = _forecast_day_ahead(model_version, dataset, problem, origin, days_ahead + 1).loc[target]
+    row = _forecast_day_ahead(model_version, training_run, dataset, problem, origin, days_ahead + 1).loc[target]
     inputs = {name: float(value) for name, value in row.drop("forecast").items()}
     return float(row["forecast"]), {
         "date_time": target.isoformat(),
@@ -918,7 +924,7 @@ def predict_for_region(
 ) -> tuple[Prediction, ModelVersion]:
     with model_cache.inference_gate.shared():
         region, model_version, training_run, dataset = _active_models(db, region_id)
-        if _family(training_run) == DAY_AHEAD_TREES:
+        if _family(training_run) in DAY_AHEAD_FAMILIES:
             prediction_value, snapshot = _predict_day_ahead(region, model_version, training_run, dataset, payload)
         else:
             feature_snapshot = _build_feature_snapshot_from_production(

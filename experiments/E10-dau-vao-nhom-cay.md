@@ -361,7 +361,7 @@ Cây mới vẫn hơn cách chép tuần trước 13–21%, nhưng **kém cây c
 
 | # | Việc | Trạng thái |
 | --- | --- | --- |
-| 1 | Đầu vào mới là mặc định khi train nhóm cây; Dashboard, Prediction và Model Quality dùng cùng cách tính | Làm trong cùng PR với file này ([hướng dẫn](../docs/guides/DAY_AHEAD_TREES.md)) |
+| 1 | Đầu vào mới là mặc định khi train nhóm cây; Dashboard, Prediction và Model Quality dùng cùng cách tính | Làm trong cùng PR với file này ([hướng dẫn](../docs/guides/DAY_AHEAD_FORECASTS.md)) |
 | 2 | Train lại từng vùng rồi Activate thì mới có đầu vào mới; mô hình cũ vẫn chạy như trước | Người dùng làm trên web |
 | 3 | Cho LSTM, GRU cũng dự báo cả ngày từ 00:00, để năm mô hình cùng làm một bài toán | Việc kế tiếp |
 

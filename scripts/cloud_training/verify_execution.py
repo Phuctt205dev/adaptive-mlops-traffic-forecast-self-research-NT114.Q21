@@ -15,33 +15,42 @@ def verify(items):
     import joblib
     import numpy as np
     import pandas as pd
+    from src.day_ahead_networks import DayAheadNetwork
+    from src.model_variants import (DAY_AHEAD_NETWORKS, DAY_AHEAD_TREES, HOURLY_NETWORKS, NETWORK_FAMILIES,
+                                    WEATHER_CALENDAR_TREES)
     for item in items:
         path = Path(item["compatibility_file"])
         if not path.is_file() or path.stat().st_size > 8 * 1024 * 1024:
             raise ValueError("Compatibility samples are missing or exceed budget.")
         with np.load(path, allow_pickle=False) as data:
-            features, expected = data["X"], data["expected"]
-            if features.ndim not in {2, 3} or not 1 <= features.shape[0] <= 4 or not np.isfinite(features).all():
+            features, expected, family = data["X"], data["expected"], item["model_family"]
+            if features.ndim not in {2, 3} or not 1 <= features.shape[0] <= 24 or not np.isfinite(features).all():
                 raise ValueError("Invalid compatibility sample dimensions/values.")
-            if item["model_family"] == "neural_sequence":
+            if family in NETWORK_FAMILIES:
                 import tensorflow as tf
                 tf.config.set_visible_devices([], "GPU")
                 model = tf.keras.models.load_model(item["model_file"], compile=False, safe_mode=True)
+            if family == HOURLY_NETWORKS:
                 actual = model.predict(features, verbose=0, batch_size=4)
                 np.testing.assert_allclose(np.asarray(actual).reshape(-1), expected.reshape(-1), rtol=1e-4, atol=1e-5)
                 preprocessor = joblib.load(item["preprocessor_file"])
                 inverse = preprocessor["target_scaler"].inverse_transform(np.asarray(actual).reshape(-1, 1))
                 np.testing.assert_allclose(inverse.reshape(-1), data["raw_expected"].reshape(-1), rtol=1e-4, atol=1e-3)
-                tf.keras.backend.clear_session()
-            elif item["model_family"] in {"tree_day_ahead", "legacy_sklearn"}:
-                columns = data["columns"]
+            elif family in {DAY_AHEAD_NETWORKS, DAY_AHEAD_TREES, WEATHER_CALENDAR_TREES}:
+                columns, tolerance = data["columns"], 1e-5
                 if columns.ndim != 1 or len(columns) != features.shape[1] or len(columns) > 256:
-                    raise ValueError("Invalid tree compatibility columns.")
-                model = joblib.load(item["model_file"])
+                    raise ValueError("Invalid compatibility columns.")
+                if family == DAY_AHEAD_NETWORKS:
+                    model = DayAheadNetwork(model, joblib.load(item["preprocessor_file"]))
+                    tolerance = 1e-4 * np.abs(expected).max()   # float32: the same error at night as at the peak
+                else:
+                    model = joblib.load(item["model_file"])
                 actual = model.predict(pd.DataFrame(features, columns=columns.tolist()))
-                np.testing.assert_allclose(np.asarray(actual).reshape(-1), expected.reshape(-1), rtol=1e-4, atol=1e-5)
+                np.testing.assert_allclose(np.asarray(actual).reshape(-1), expected.reshape(-1), rtol=1e-4, atol=tolerance)
             else:
                 raise ValueError("Unsupported model family for serving compatibility.")
+            if family in NETWORK_FAMILIES:
+                tf.keras.backend.clear_session()
 
 
 def main():

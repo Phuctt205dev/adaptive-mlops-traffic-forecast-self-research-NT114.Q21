@@ -33,6 +33,7 @@ def warm_active_models(app):
     from backend.app.db.models import Region, ModelVersion, TrainingRun
     from backend.app.db.session import SessionLocal
     from backend.app.services import predictions
+    from src.model_variants import NETWORK_FAMILIES
     with SessionLocal() as db:
         rows = db.scalars(select(Region).where(Region.is_active.is_(True), Region.active_model_version_id.is_not(None))).all()
         for region in rows:
@@ -41,7 +42,7 @@ def warm_active_models(app):
                 raise RuntimeError('An active model reference is missing')
             run = db.get(TrainingRun, model.training_run_id)
             configuration = (run.configuration_json or {}) if run else {}
-            if configuration.get('model_family') == 'neural_sequence':
+            if configuration.get('model_family') in NETWORK_FAMILIES:
                 preprocessor = configuration.get('preprocessor_file')
                 if not preprocessor:
                     raise RuntimeError('An active neural preprocessor is missing')

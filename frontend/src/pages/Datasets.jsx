@@ -52,9 +52,8 @@ export default function DatasetManager({
     model_role: "candidate",
     cv_splits: 3,
     random_state: 42,
-    recurrent_sequence_length: 72,
-    recurrent_epochs: 3,
-    recurrent_batch_size: 32,
+    neural_epochs: 40,
+    neural_batch_days: 32,
     neural_accelerator: "cpu",
     final_test_ratio: 0.15,
   });

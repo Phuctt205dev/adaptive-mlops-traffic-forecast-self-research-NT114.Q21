@@ -87,7 +87,9 @@ class ActivationCheckTests(unittest.TestCase):
         self.assertEqual(self.run_check()["verdict"], "same")
 
     def test_errors_of_forecasts_made_at_different_moments_are_pointed_out(self):
-        self.assertIsNone(self.run_check()["note"])   # both forecast a whole day at its 00:00
+        for family in ("neural_day_ahead", "tree_day_ahead"):   # both forecast a whole day at its 00:00
+            self.active.training.configuration_json["model_family"] = family
+            self.assertIsNone(self.run_check()["note"])
         for family, words in (("neural_sequence", "one hour ahead"), ("legacy_sklearn", "recorded weather"),
                               (None, "recorded weather")):
             with self.subTest(family):

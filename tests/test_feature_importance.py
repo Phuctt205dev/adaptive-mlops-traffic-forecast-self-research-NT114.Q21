@@ -21,7 +21,7 @@ from backend.app.db.session import get_db
 from backend.app.services import feature_importance as service
 from backend.app.schemas.feature_importance import FeatureImportanceReport
 from src.day_ahead_features import input_columns
-from src.model_variants import DAY_AHEAD_TREES
+from src.model_variants import DAY_AHEAD_NETWORKS, DAY_AHEAD_TREES
 from src.problem_profiles import BIKE_RENTALS, TRAFFIC
 
 
@@ -116,6 +116,42 @@ class FeatureImportanceTests(unittest.TestCase):
                 self.save_report()
                 self.run.configuration_json["shap_report"]["preprocessor_sha256"] = "b" * 64
                 with self.assertRaises(ApplicationError): self.read()
+
+    def day_ahead_report(self, name="GRU"):
+        self.neural_report(name)
+        self.report.update(sequence_length=24, aggregation="mean_samples_abs_input_shap",
+                           importance=[{"feature": f"traffic_volume_lag_{hours}h", "mean_abs_shap": 30} for hours in (24, 168)]
+                           + [{"feature": "hour", "mean_abs_shap": 40}])
+        self.report["context"]["model_family"] = DAY_AHEAD_NETWORKS
+
+    def save_neural_report(self):
+        self.save_report()
+        self.run.configuration_json["shap_report"]["preprocessor_sha256"] = "b" * 64
+
+    def test_reports_of_the_day_ahead_networks_explain_inputs_not_time_steps(self):
+        for name in ("LSTM", "GRU"):
+            with self.subTest(name):
+                self.day_ahead_report(name)   # the run still names the 72 hours the older networks read
+                self.save_neural_report()
+                result = self.read()
+                self.assertEqual(result["sequence_length"], 24)
+                self.assertEqual({row["label"]: row["share_percent"] for row in result["features"]},
+                                 {"Past traffic volume": 60, "Time of day": 40})
+                FeatureImportanceReport.model_validate(result)
+
+    def test_a_network_report_of_the_other_kind_is_rejected(self):
+        for field, value in (("sequence_length", 72), ("aggregation", "mean_samples_sum_timesteps_abs_shap")):
+            with self.subTest(field):
+                self.day_ahead_report()
+                self.report[field] = value
+                self.save_neural_report()
+                with self.assertRaises(ApplicationError):
+                    self.read()
+        self.neural_report()
+        self.report["aggregation"] = "mean_samples_abs_input_shap"
+        self.save_neural_report()
+        with self.assertRaises(ApplicationError):
+            self.read()
 
     def test_neural_calendar_columns_are_grouped_and_past_traffic_is_named(self):
         rows = service.grouped_features([{"feature": name, "mean_abs_shap": 1} for name in (

@@ -25,7 +25,8 @@ def keys_for_rows(rows):
     keys=set()
     for artifact,configuration in rows:
         keys.add(model_key(artifact))
-        if (configuration or {}).get('model_family')=='neural_sequence':
+        # The names are written out: a release first runs this file inside the image it replaces.
+        if (configuration or {}).get('model_family') in {'neural_sequence','neural_day_ahead'}:
             keys.add(model_key(configuration.get('preprocessor_file')))
     return keys
 

@@ -17,7 +17,7 @@ from backend.app.db.models import ModelVersion, Region
 from backend.app.services import predictions
 from src.day_ahead_features import NotEnoughHistoryError
 from src.inference import MissingFeatureError
-from src.model_variants import DAY_AHEAD_TREES
+from src.model_variants import DAY_AHEAD_FAMILIES
 from src.time_series_inference import InsufficientHistoryError
 
 
@@ -106,17 +106,18 @@ def _predict_points(model_version, training_run, dataset, rows, problem=None):
             model_version, training_run, dataset, snapshots,
         )
 
-    if family not in {None, "legacy_sklearn", "tree_autoregressive", DAY_AHEAD_TREES}:
-        raise ApplicationError("quality_model_unsupported", "This model family does not support replay.", 409)
-    model = predictions._load_model(model_version)
-    if family == DAY_AHEAD_TREES:
+    if family in DAY_AHEAD_FAMILIES:
         # Each day as it would have been forecast at its own 00:00.
+        model = predictions.load_day_ahead_model(model_version, training_run)
         times = pd.DatetimeIndex(rows["date_time"])
         try:
             values = predictions.day_ahead_history(dataset, problem).replay(model, times)["forecast"]
         except NotEnoughHistoryError as error:
             raise ApplicationError("prediction_history_insufficient", str(error), 409) from None
         return {when.to_pydatetime(): float(values[when.floor("h")]) for when in times}
+    if family not in {None, "legacy_sklearn", "tree_autoregressive"}:
+        raise ApplicationError("quality_model_unsupported", "This model family does not support replay.", 409)
+    model = predictions._load_model(model_version)
     if family == "tree_autoregressive":
         # Walk history once. A target enters history only AFTER its prediction.
         hourly, audit = predictions._hourly_context(dataset)
@@ -158,7 +159,7 @@ def _predict_points(model_version, training_run, dataset, rows, problem=None):
 def _replay_basis(training_run):
     """What a replayed forecast is made from. Errors of two models compare fairly when it is the same."""
     family = (training_run.configuration_json or {}).get("model_family")
-    if family == DAY_AHEAD_TREES:
+    if family in DAY_AHEAD_FAMILIES:
         return "forecasts a whole day at 00:00"
     if family in {"neural_sequence", "tree_autoregressive"}:
         return "forecasts one hour ahead, knowing every hour before it"
@@ -285,7 +286,7 @@ def _build_report(region, model, training, dataset, frame, mode, start_at, hours
     errors = [point["absolute_error"] for point in points if point["absolute_error"] is not None]
     error_share = _error_share(points, frame, timeline, target)
     warnings =["Predictions are recalculated with the active model and historical dataset inputs."]
-    day_ahead = (training.configuration_json or {}).get("model_family") == DAY_AHEAD_TREES
+    day_ahead = (training.configuration_json or {}).get("model_family") in DAY_AHEAD_FAMILIES
     if day_ahead:
         warnings.append("Each day is forecast from 00:00 of that day, with the data recorded before it.")
     if mode == "reference":

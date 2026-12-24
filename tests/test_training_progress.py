@@ -37,6 +37,23 @@ class TrainingProgressTests(unittest.TestCase):
         for event in events:
             self.assertEqual(source_timing(event)["source_clock"], "ml_child_monotonic_v1")
 
+    def test_a_long_fit_reports_ten_epochs_at_even_distances(self):
+        tensorflow = SimpleNamespace(keras=SimpleNamespace(callbacks=SimpleNamespace(Callback=object)))
+        for epochs, reported in ((10, list(range(1, 11))), (40, list(range(4, 41, 4))), (25, [*range(3, 25, 3), 25])):
+            events = []
+            with self.subTest(epochs), patch.dict(sys.modules, {"tensorflow": tensorflow}), reporting(events.append):
+                start_fit("GRU", "final")
+                hook = epoch_callbacks("GRU", epochs)[0]
+                for epoch in range(epochs):
+                    hook.on_epoch_begin(epoch)
+                    hook.on_epoch_end(epoch, {"loss": 1.0})
+                hook.on_train_end()
+                self.assertEqual([e["epoch"] for e in events if e["stage"] == "epoch_completed"], reported)
+                self.assertEqual(sum(e["stage"] == "epoch_started" for e in events), epochs if epochs <= 10 else 0)
+                finished = events[-1]
+                self.assertEqual((finished["stage"], finished["epochs_completed"], finished["early_stopped"]),
+                                 ("fit_completed", epochs, False))
+
     def test_disabled_hooks_do_not_import_tensorflow_or_change_work(self):
         with patch.dict(sys.modules, {"tensorflow": None}):
             start_fit("LSTM", "cv_full")

@@ -1,4 +1,4 @@
-"""Inputs of the trees: what is known at 00:00 of the day being forecast (experiment E10).
+"""Inputs of every model: what is known at 00:00 of the day being forecast (experiments E10 and E11).
 
 A day is forecast in one go, from its own 00:00. Each row describes one hour of that day with
 
@@ -153,12 +153,17 @@ class DayAheadHistory:
         holiday = np.append(self.holiday, 0)[positions]   # no holiday name exists for the day after the data
         return _rows(self.profile, days, holiday, self.target[before]).set_index(_hours_of(days))
 
-    def training_rows(self) -> pd.DataFrame:
-        """One row per recorded hour with complete inputs, by time: the time, the target, then the inputs."""
+    def training_days(self) -> pd.DataFrame:
+        """Every hour of every day with complete inputs, by time: the time, the target (NaN when nothing
+        was recorded), then the inputs. LSTM and GRU read whole days."""
         positions = np.arange(self._first, len(self.days))
         rows = self._inputs_at(positions, self.days[positions])
         rows.insert(0, self.profile.target_column, self.actual[positions].reshape(-1))
-        return rows.dropna().rename_axis(TIME_COLUMN).reset_index()
+        return rows.rename_axis(TIME_COLUMN).reset_index()
+
+    def training_rows(self) -> pd.DataFrame:
+        """The recorded hours of ``training_days``: what the trees learn, and what every model is scored on."""
+        return self.training_days().dropna().reset_index(drop=True)
 
     def replay(self, model, days) -> pd.DataFrame:
         """The inputs and the ``forecast`` of every hour of ``days``, each day forecast at its own 00:00."""

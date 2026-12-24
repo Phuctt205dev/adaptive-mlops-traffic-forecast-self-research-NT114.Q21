@@ -10,9 +10,10 @@ from src.time_series_features import create_time_series_features, save_time_seri
 from src.mlflow_regions import region_experiment_name
 from src.time_series_preprocess import prepare_hourly_time_series, save_hourly_dataset
 from src import problem_profiles
+from src.training_configuration import NEURAL_BATCH_DAYS, NEURAL_EPOCHS
 from src.model_variants import (
     TREE_LAG_VARIANTS, RECURRENT_VARIANTS, PRODUCTION_MODEL_VARIANTS,
-    DEFAULT_PRODUCTION_MODEL_VARIANTS, normalize_selected_models,
+    DEFAULT_PRODUCTION_MODEL_VARIANTS, DAY_AHEAD_NETWORKS, HOURLY_NETWORKS, normalize_selected_models,
 )
 
 
@@ -251,6 +252,36 @@ def train_region_tree_lag_candidates(
     }
 
 
+def _train_day_ahead_network(
+    variant, data_path, artifact_root, region_id, dataset_id, training_run_id, config, region_name=None,
+):
+    from src.day_ahead_network_training import train_day_ahead_network
+
+    report = train_day_ahead_network(
+        RECURRENT_VARIANTS[variant],
+        data_path,
+        train_start_date=config["train_start_date"],
+        train_end_date=config["train_end_date"],
+        cv_splits=int(config.get("cv_splits", 3)),
+        epochs=int(config.get("neural_epochs") or NEURAL_EPOCHS),
+        batch_days=int(config.get("neural_batch_days") or NEURAL_BATCH_DAYS),
+        random_state=int(config.get("random_state", 42)),
+        final_test_ratio=float(config.get("final_test_ratio", 0.15)),
+        output_directory=str(_models_dir(artifact_root, region_id) / "training_runs" / str(training_run_id)),
+        result_directory=str(_run_root(artifact_root, region_id, training_run_id) / "results"),
+        problem_profile=problem_profiles.resolve(config),
+        shap_config=config.get("shap"),
+        shap_context={"region_id": str(region_id), "dataset_id": str(dataset_id),
+                      "training_run_id": str(training_run_id), "variant": variant},
+        feature_selection=config.get("feature_selection"),
+        experiment_name=region_experiment_name(region_name, region_id),
+        mlflow_dataset_name=f"region_{region_id}_dataset_{dataset_id}",
+        mlflow_dataset_source=str(data_path),
+    )
+    return _candidate_from_report(report, region_id=region_id, dataset_id=dataset_id, data_path=data_path,
+                                  model_role=config.get("model_role", "candidate"))
+
+
 def train_region_recurrent_candidate(
     selected_models,
     model_name,
@@ -261,7 +292,11 @@ def train_region_recurrent_candidate(
     training_run_id,
     config,
     region_name=None,
+    model_family=DAY_AHEAD_NETWORKS,
 ):
+    """Train an LSTM or GRU of a region. HOURLY_NETWORKS trains the ones before E11, for experiments only."""
+    if model_family not in {DAY_AHEAD_NETWORKS, HOURLY_NETWORKS}:
+        raise ValueError(f"Unsupported model family for LSTM and GRU: {model_family}.")
     variant = selected_recurrent_variant(selected_models, model_name)
     if variant is None:
         return {
@@ -269,6 +304,9 @@ def train_region_recurrent_candidate(
             "status": "skipped",
             "candidates": [],
         }
+    if model_family == DAY_AHEAD_NETWORKS:
+        return {"branch": variant, "status": "completed", "candidates": [_train_day_ahead_network(
+            variant, data_path, artifact_root, region_id, dataset_id, training_run_id, config, region_name)]}
     prepared = _prepare_region_time_series_inputs(
         data_path,
         artifact_root,

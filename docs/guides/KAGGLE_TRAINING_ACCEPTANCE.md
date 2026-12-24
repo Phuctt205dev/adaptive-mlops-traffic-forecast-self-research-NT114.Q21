@@ -66,9 +66,7 @@ yêu cầu dừng lan giữa hai worker. Bắt đầu bằng local để kiểm 
   "train_end_date": "2025-02-01",
   "selected_models": ["random_forest_lag", "lstm"],
   "cv_splits": 3,
-  "recurrent_epochs": 1,
-  "recurrent_sequence_length": 24,
-  "recurrent_batch_size": 64,
+  "neural_epochs": 1,
   "shap": {"enabled": false}
 }
 ```

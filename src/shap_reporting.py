@@ -62,6 +62,16 @@ def _values_array(values, expected_shape):
     return values
 
 
+def input_totals(values, value_inputs):
+    """(samples, inputs): what each input did to each forecast, over all its steps and all the numbers it became.
+
+    ``value_inputs`` names the input behind every number of a step: a network reads the weekday as
+    seven switches, but it is one input, as it is for a tree.
+    """
+    names = np.asarray(value_inputs)
+    return np.stack([values[..., names == name].sum(axis=(1, 2)) for name in dict.fromkeys(value_inputs)], axis=-1)
+
+
 def _importance(names, totals, sample_count):
     scores = totals / sample_count
     total = float(scores.sum())
@@ -75,13 +85,14 @@ def _importance(names, totals, sample_count):
 
 def explain_saved_model(model, training_inputs, *, model_name, model_path,
                         output_path, feature_names=None, target_scale=1.0,
-                        context=None, timestamps=None, sequence=False, config=None,
+                        context=None, timestamps=None, sequence=False, value_inputs=None, config=None,
                         output_units=DEFAULT_PROFILE.target_column):
     """Explain training/development samples without touching Final Test.
 
     Sequence attributions are converted back to target units (``output_units``:
-    the problem profile's target column, traffic_volume for traffic). max_seconds is
-    checked between batches, not an OS timeout. Failures preserve the candidate.
+    the problem profile's target column, traffic_volume for traffic). With ``value_inputs``
+    a sequence is explained per input (see ``input_totals``) instead of per number and step.
+    max_seconds is checked between batches, not an OS timeout. Failures preserve the candidate.
     """
     options = neural_shap_config(config) if sequence else resolve_shap_config(config)
     if not options.enabled:
@@ -112,7 +123,9 @@ def explain_saved_model(model, training_inputs, *, model_name, model_path,
             feature_names = list(sample.columns)
         sample = np.asarray(sample, dtype=np.float32 if sequence else float)
         names = list(feature_names) if feature_names is not None else []
-        if (sample.ndim != (3 if sequence else 2) or len(names) != sample.shape[-1]
+        if value_inputs is not None:
+            names = list(dict.fromkeys(value_inputs))
+        if (sample.ndim != (3 if sequence else 2) or len(value_inputs or names) != sample.shape[-1]
                 or len(set(names)) != len(names) or not np.isfinite(sample).all()):
             raise ValueError("SHAP inputs do not match the trained feature schema.")
         if not sequence and hasattr(estimator, "feature_names_in_"):
@@ -147,7 +160,8 @@ def explain_saved_model(model, training_inputs, *, model_name, model_path,
             report.update(explainer="GradientExplainer", approximate=True,
                           background_indices=background_indices.tolist(),
                           sequence_length=int(sample.shape[1]),
-                          aggregation="mean_samples_sum_timesteps_abs_shap")
+                          aggregation="mean_samples_abs_input_shap" if value_inputs is not None
+                          else "mean_samples_sum_timesteps_abs_shap")
             time_totals = np.zeros(sample.shape[1], dtype=float)
         else:
             explainer = shap.TreeExplainer(estimator, feature_perturbation="tree_path_dependent",
@@ -178,21 +192,23 @@ def explain_saved_model(model, training_inputs, *, model_name, model_path,
                 if not np.allclose(predicted, reconstructed, rtol=1e-4, atol=1e-3):
                     raise ValueError("SHAP contributions do not reconstruct predictions.")
                 max_additivity_error = max(max_additivity_error, float(np.abs(predicted - reconstructed).max()))
+            if value_inputs is not None:
+                values = input_totals(values, value_inputs)
             magnitude = np.abs(values) * target_scale
             if not np.isfinite(magnitude).all():
                 raise ValueError("SHAP contributions overflowed target units.")
-            if sequence:
+            if sequence and value_inputs is None:
                 totals += magnitude.sum(axis=(0, 1))
                 time_totals += magnitude.sum(axis=(0, 2))
             else:
                 totals += magnitude.sum(axis=0)
         report["importance"] = _importance(names, totals, len(sample))
-        if sequence:
+        if sequence and value_inputs is None:
             report["time_importance"] = [
                 {"lag_hours": len(time_totals) - index, "mean_abs_shap": float(value / len(sample))}
                 for index, value in enumerate(time_totals)
             ]
-        else:
+        elif not sequence:
             report["max_additivity_error"] = max_additivity_error
         report["status"] = "completed"
     except Exception as error:

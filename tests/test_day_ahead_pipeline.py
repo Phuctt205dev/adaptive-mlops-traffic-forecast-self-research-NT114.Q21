@@ -101,6 +101,15 @@ class DayAheadPipelineTests(unittest.TestCase):
         with self.assertRaises(AssertionError):
             verify([item])
 
+    def test_the_automatic_retrain_keeps_every_input(self):
+        info = self.run_pipeline(dataset(days=45), "2026-01-15", "2026-02-15", cv_splits=2,
+                                 selected_models=["random_forest_lag"],
+                                 feature_selection={"enabled": True, "mode": "refresh", "profiles": {}})
+        self.assertEqual(info["feature_profiles"]["random_forest_lag"]["mode"], "full")
+        self.assertEqual(info["model_input_features"], input_columns())
+        self.assertEqual(list(joblib.load(info["model_file"]).feature_names_in_), input_columns())
+        self.assertEqual(len(self.fitted), 4)   # two folds, the scored fit, the served fit
+
     def test_a_window_that_starts_with_the_data_uses_its_first_days_as_history(self):
         info = self.run_pipeline(dataset(days=40), "2026-01-01", "2026-02-10", cv_splits=2,
                                  selected_models=["xgboost_lag"])

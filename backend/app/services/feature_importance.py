@@ -14,7 +14,7 @@ from backend.app.db.models import Dataset, ModelVersion, Region, TrainingRun
 from backend.app.services import storage
 from src import problem_profiles
 from src.day_ahead_features import is_past_target
-from src.model_variants import RECURRENT_VARIANTS, TREE_LAG_VARIANTS
+from src.model_variants import DAY_AHEAD_TREES, RECURRENT_VARIANTS, TREE_LAG_VARIANTS
 
 
 MODEL_ROOT = Path("models").resolve()
@@ -66,9 +66,9 @@ def report_bytes(reference):
         return body.read(MAX_REPORT_BYTES + 1)
 
 
-def _label(name, problem):
-    if is_past_target(name, problem):
-        return problem.label(problem.history_value_column)
+def _label(name, problem, model_family=None):
+    if model_family == DAY_AHEAD_TREES and is_past_target(name, problem):
+        return problem.label(problem.history_value_column)   # one group, like the history LSTM and GRU read
     for column in problem.categorical_features:
         if name.startswith(column + "_"):
             return problem.label(column) or column.replace("_", " ").capitalize()
@@ -78,7 +78,7 @@ def _label(name, problem):
     return CALENDAR_LABELS.get(name) or own or name.replace("_", " ").capitalize()
 
 
-def grouped_features(importance, problem=None):
+def grouped_features(importance, problem=None, model_family=None):
     problem = problem or problem_profiles.DEFAULT_PROFILE
     if not isinstance(importance, list) or not 1 <= len(importance) <= 1000:
         raise ValueError("Invalid SHAP importance rows")
@@ -89,7 +89,7 @@ def grouped_features(importance, problem=None):
         if not isinstance(name, str) or not name or len(name) > 200 or name in seen or not math.isfinite(score) or score < 0:
             raise ValueError("Invalid SHAP feature or score")
         seen.add(name)
-        label = _label(name, problem)
+        label = _label(name, problem, model_family)
         group = groups.setdefault(label, {"label": label, "mean_abs_shap": 0.0, "features": []})
         group["mean_abs_shap"] += score
         group["features"].append(name)
@@ -178,7 +178,7 @@ def model_feature_importance(region, model, run, dataset, expected_run_id=None):
                     or (run.configuration_json or {}).get("recurrent_sequence_length", length) != length
                     or report.get("output_units") != problem.target_column):
                 raise ValueError("Neural report does not match the sequence/preprocessor")
-        features = grouped_features(report["importance"], problem)
+        features = grouped_features(report["importance"], problem, context.get("model_family"))
         return {**result, "status": "ready", "message": None, "features": features,
                 "sample_count": report["sample_count"], "generated_at": report["created_at"],
                 "transformed_feature_count": len(report["importance"]),

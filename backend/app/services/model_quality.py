@@ -116,7 +116,7 @@ def _predict_points(model_version, training_run, dataset, rows, problem=None):
             values = predictions.day_ahead_history(dataset, problem).replay(model, times)["forecast"]
         except NotEnoughHistoryError as error:
             raise ApplicationError("prediction_history_insufficient", str(error), 409) from None
-        return {when.to_pydatetime(): float(values[when]) for when in times}
+        return {when.to_pydatetime(): float(values[when.floor("h")]) for when in times}
     if family == "tree_autoregressive":
         # Walk history once. A target enters history only AFTER its prediction.
         hourly, audit = predictions._hourly_context(dataset)

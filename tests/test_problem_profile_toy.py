@@ -22,7 +22,7 @@ import numpy as np
 import pandas as pd
 
 from src import problem_profiles
-from src.day_ahead_features import DayAheadHistory, input_columns, source_column
+from src.day_ahead_features import DayAheadHistory, input_columns
 from src.model_variants import DAY_AHEAD_TREES, WEATHER_CALENDAR_TREES
 from src.problem_profiles import NumericColumn, ProblemProfile
 
@@ -203,7 +203,7 @@ class ToyProblemEndToEndTests(unittest.TestCase):
         self.assertEqual(names, input_columns(TOY))
         self.assertIn("rentals_lag_24h", names)
         self.assertFalse([name for name in names if name.startswith("traffic")])
-        self.assertFalse(set(map(lambda name: source_column(name, TOY), names)) & TRAFFIC_ONLY)
+        self.assertFalse(set(names) & TRAFFIC_ONLY)
 
         history = DayAheadHistory.from_rows(self.raw, TOY)
         training = SimpleNamespace(configuration_json={"model_family": DAY_AHEAD_TREES,

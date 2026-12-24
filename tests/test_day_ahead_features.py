@@ -128,7 +128,8 @@ class TrainingAndServingTests(unittest.TestCase):
 
     def test_after_a_week_each_weekday_looks_back_on_the_first_week_again(self):
         frame, origin = dataset(), pd.Timestamp("2026-01-25")
-        frame.loc[at(frame, "2026-02-03 00:00"), "is_holiday"] = "Holiday"   # the tenth day
+        for holiday in ("2026-01-28", "2026-02-03"):   # the fourth and the tenth day
+            frame.loc[at(frame, f"{holiday} 00:00"), "is_holiday"] = "Holiday"
         history = DayAheadHistory.from_rows(frame)
         month = history.forecast(SameHourYesterday(), origin, days=30)
         self.assertEqual(len(month), 30 * 24)
@@ -141,7 +142,7 @@ class TrainingAndServingTests(unittest.TestCase):
         # The calendar is the day's own.
         self.assertEqual(month["month"].iloc[::24].tolist(), [1] * 7 + [2] * 23)
         self.assertEqual([str(when.date()) for when in month.index[month["is_holiday"] == 1].normalize().unique()],
-                         ["2026-02-03"])
+                         ["2026-01-28", "2026-02-03"])
         pd.testing.assert_frame_equal(month.iloc[:7 * 24], history.forecast(SameHourYesterday(), origin, days=7))
 
     def test_replay_starts_every_day_again_from_the_recorded_traffic(self):

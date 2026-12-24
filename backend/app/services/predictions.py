@@ -169,11 +169,25 @@ def day_ahead_history(dataset: Dataset, problem) -> DayAheadHistory:
     return _day_ahead_history_cached(dataset.storage_uri, dataset.sha256, problem)
 
 
-def _forecast_day_ahead(model_version, dataset, problem, origin, days: int) -> pd.DataFrame:
-    """Inputs and forecasts of ``days`` days, all made at 00:00 of ``origin``."""
+def _day_ahead_origin(day: pd.Timestamp, now: pd.Timestamp, first: pd.Timestamp) -> pd.Timestamp:
+    """The 00:00 at which a day-ahead model forecasts ``day``; ``first`` is the first hour after its training.
+
+    A day that has started or passed is forecast from its own 00:00. A later day is forecast from
+    00:00 today: the hours in between are not known yet, even when the dataset already holds them.
+    On synthetic data a model can be trained past today; its first day after training then stands
+    for today.
+    """
+    return min(day, max(now, first).normalize())
+
+
+def _forecast_day_ahead(model_version, dataset, problem, origin, days: int, *, replay=False) -> pd.DataFrame:
+    """Inputs and forecasts of ``days`` days, all made at 00:00 of ``origin``; ``replay`` makes each at its own 00:00."""
     model = _load_model(model_version)
     try:
-        return day_ahead_history(dataset, problem).forecast(model, origin, days)
+        history = day_ahead_history(dataset, problem)
+        if replay:
+            return history.replay(model, pd.date_range(origin, periods=days, freq="D"))
+        return history.forecast(model, origin, days)
     except NotEnoughHistoryError as error:
         raise ApplicationError("prediction_history_insufficient", str(error), 409) from None
 
@@ -257,9 +271,10 @@ def get_prediction_window(
         region, model_version, training_run, dataset = _active_models(db, region_id)
         production = _production_frame(training_run, dataset)
     first, last = production["date_time"].min(), production["date_time"].max()
-    now = _region_hour(region)
-    limit = now.normalize() + pd.Timedelta(days=MAX_DAYS_AHEAD, hours=23)
-    limited = _family(training_run) == DAY_AHEAD_TREES and first <= now <= last
+    forecast_end = last
+    if _family(training_run) == DAY_AHEAD_TREES:
+        origin = _day_ahead_origin(last.normalize(), _region_hour(region), first)
+        forecast_end = min(last, origin + pd.Timedelta(days=MAX_DAYS_AHEAD, hours=23))
     return {
         "region_id": region_id,
         "active_model_version_id": model_version.id,
@@ -270,7 +285,7 @@ def get_prediction_window(
         "production_start_at": first.to_pydatetime(),
         "production_end_at": last.to_pydatetime(),
         # The last hour the active model can be asked for now (added 24/12/2026).
-        "forecast_end_at": (min(limit, last) if limited else last).to_pydatetime(),
+        "forecast_end_at": forecast_end.to_pydatetime(),
         "available_points": int(len(production)),
         "problem": problem_display(run_problem(training_run, dataset)),
     }
@@ -742,6 +757,9 @@ def _compute_forecast_dashboard(
     production_end = production["date_time"].max().to_pydatetime()
     now = _region_hour(region).to_pydatetime()
     start = now if production_start <= now <= production_end else production_start
+    day_ahead = _family(training_run) == DAY_AHEAD_TREES
+    if day_ahead:
+        start = start.replace(minute=0, second=0, microsecond=0)   # its forecasts are for whole hours
 
     hourly_targets = [start + timedelta(hours=offset) for offset in range(24)]
     daily_targets = []
@@ -750,10 +768,14 @@ def _compute_forecast_dashboard(
         daily_targets.extend(day_start + timedelta(hours=hour) for hour in range(24))
 
     problem = run_problem(training_run, dataset)
-    if _family(training_run) == DAY_AHEAD_TREES:
-        # The week is forecast at 00:00 of its first day: today, when the data covers today.
-        week = _forecast_day_ahead(model_version, dataset, problem, start, days=7)
-        predicted_by_time = {when.to_pydatetime(): float(value) for when, value in week["forecast"].items()}
+    if day_ahead:
+        # The hours the Prediction page answers for, with the same forecasts (_day_ahead_origin):
+        # a week from 00:00 today, or, when the data has ended, each day from its own 00:00.
+        first, last = pd.Timestamp(production_start).floor("h"), pd.Timestamp(production_end)
+        origin = pd.Timestamp(start).normalize()
+        week = _forecast_day_ahead(model_version, dataset, problem, origin,
+                                   days=min(7, (last.normalize() - origin).days + 1), replay=now > production_end)
+        predicted_by_time = {when.to_pydatetime(): float(value) for when, value in week.loc[first:last, "forecast"].items()}
     else:
         predicted_by_time = _predict_dataset_hours(
             model_version, training_run, dataset, production, hourly_targets + daily_targets, problem)
@@ -825,17 +847,11 @@ def _predict_day_ahead(
     dataset: Dataset,
     payload: PredictionCreate,
 ) -> tuple[float, dict]:
-    """One hour from a day-ahead model, with the inputs it used and when the forecast is made.
-
-    A day that has started or passed is forecast from its own 00:00. A later day is forecast
-    from 00:00 today, because the hours in between are not known yet even when the dataset
-    already holds them. A dataset that does not cover today is replayed: every day from its 00:00.
-    """
+    """One hour from a day-ahead model, with the inputs it used and when the forecast is made."""
     target, production_start, production_end = _production_target(_production_frame(training_run, dataset), payload)
-    target, now = target.floor("h"), _region_hour(region)
-    day = target.normalize()
-    origin = min(day, now.normalize()) if production_start <= now <= production_end else day
-    days_ahead = (day - origin).days
+    target = target.floor("h")
+    origin = _day_ahead_origin(target.normalize(), _region_hour(region), production_start)
+    days_ahead = (target - origin).days
     if days_ahead > MAX_DAYS_AHEAD:
         raise ApplicationError(
             "prediction_too_far_ahead",

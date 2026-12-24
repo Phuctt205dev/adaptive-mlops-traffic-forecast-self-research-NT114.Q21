@@ -151,7 +151,7 @@ báo. Mỗi loại model được tính lại đúng cách nó dự báo trên w
 
 Dự báo từ mốc càng gần thì càng dễ đúng, nên MAE của hai loại khác nhau
 **không đo cùng một việc**. Khi so hai model trước lúc Activate, API thêm
-`note` nêu rõ điều này và hộp thoại xác nhận hiện lại nguyên văn.
+`note` nêu rõ điều này và trang Models hiện lại nguyên văn.
 
 API giữ `window=replay`, `hours=1..336`, `start_at` và hai mode phục vụ
 đối chiếu kỹ thuật. Observed chỉ dùng với replay riêng, không là mặc định

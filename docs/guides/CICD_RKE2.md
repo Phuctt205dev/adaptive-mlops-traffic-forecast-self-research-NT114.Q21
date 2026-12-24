@@ -12,7 +12,7 @@
 > Auto đang bật theo lựa chọn đã lưu. Xem [luồng hiện hành](CICD_UNIFIED_FLOW.md)
 > và [cách đọc Actions để trình bày](ACTIONS_DEMO.md). Mốc rollback/tạm tắt CD
 > ngày 06/11 là lịch sử. Các bước Enable/Apply bên dưới là hướng dẫn vận hành,
-> không phải yêu cầu chạy lại gói đã hoàn tất. `deliver.ps1` chỉ nhận role release
+> không phải yêu cầu chạy lại gói đã hoàn tất. `deploy_job.py deliver` chỉ nhận role release
 > v2; gói v1 dùng controller/artifact gốc để phục hồi giao dịch lịch sử.
 
 Phương án đã được người dùng chốt ngày 05/11/2026: **CI kiểm chứng → duyệt một lần trên GitHub → runner Windows triển khai qua Tailscale → Verify**. Thiết lập ban đầu và nghiệm thu live vẫn là các bước riêng, không suy ra đã hoàn thành từ việc có workflow trong source.
@@ -33,6 +33,8 @@ thu live của bản nâng cấp phải tra handoff; tài liệu source không t
 | `scripts/cicd/deploy.py` | Plan/Apply/Verify/Rollback; patch có kiểm UID/resourceVersion/spec, không apply manifest nền. |
 | `scripts/cicd/maintenance.py` | Giữ khóa PostgreSQL trong Job riêng xuyên suốt thay pod để chặn yêu cầu công việc mới lọt giữa bước kiểm idle và rollout. |
 | `scripts/cicd/cache_sync.py` | Nạp uploader của release sau kiểm hash và compatibility contract; sidecar dùng cùng image digest với release. |
+| `scripts/cicd/deploy_job.py` | Các bước của job deploy, giống nhau trên Windows và Linux. |
+| `scripts/cicd/linux_runner.py` | Dựng và chạy runner deploy trên máy Linux, trong container. |
 | `scripts/cicd/setup.ps1` | Thiết lập một lần theo các action tường minh; mặc định Check chỉ đọc. |
 | `deployment/rke2/` | Baseline không chứa bí mật, RBAC và ba file runtime/DAG được theo dõi trong Git. |
 
@@ -49,7 +51,8 @@ attempt đã chọn. CI còn chạy, thất bại hoặc bị rerun sang attempt
 chặn trước claim; mode/epoch/ownership vẫn do CAS hiện có kiểm. Khi transaction
 đã nhận quyền thì quy tắc không hủy rollout giữa chừng tiếp tục giữ nguyên.
 
-Runner chạy kiểm thử offline `tests.test_prepare_artifact`, sau đó helper tải
+Runner chạy kiểm thử offline `tests.test_prepare_artifact` và `tests.test_deploy_job`,
+kiểm chính máy đó (kubectl, token, đúng cụm), sau đó helper tải
 artifact của đúng CI push đã thành công. Metadata phải khớp run/commit, có đúng
 một artifact chưa hết hạn và SHA256. Helper dùng GET từ
 [GitHub Artifact API](https://docs.github.com/en/rest/actions/artifacts), giữ TLS
@@ -64,7 +67,7 @@ kiểm. Bộ `roles_release.verify` và kiểm image/deployment binding hiện c
 tục chạy; không sửa manifest/hash để chấp nhận gói thiếu.
 
 Thư mục hoàn chỉnh chỉ xuất hiện sau khi tất cả kiểm tra đạt. Workflow dùng
-thư mục đó để gọi `deliver.ps1`, vẫn kiểm lại gói trước Apply. `cd_state begin`
+thư mục đó để gọi `deploy_job.py deliver`, vẫn kiểm lại gói trước Apply. `cd_state begin`
 chạy sau bước chuẩn bị, nên lỗi tải mới không giữ ownership của một transaction
 chưa triển khai. Chính sách chặn Auto khi workflow lỗi vẫn giữ nguyên.
 Lỗi khóa truy cập Windows lúc đổi tên thư mục được thử lại ngắn, có giới hạn;
@@ -134,6 +137,25 @@ RepairRunner dùng công cụ cấu hình runner chính thức để đăng ký 
 
 Máy cần bật, Tailscale và runner hoạt động khi deploy. Bản đầu chưa cài service/Task Scheduler tự khởi động sau đăng nhập hoặc reboot; chạy StartRunner lại khi mở phiên Windows mới. GitHub có thể giữ job chờ khi runner offline.
 
+## Runner trên máy Linux
+
+Job deploy nhận **bất kỳ** runner nào có nhãn `rke2-deploy`, Windows hoặc Linux; máy nào đang bật thì máy đó làm. Các bước nằm trong `scripts/cicd/deploy_job.py`, không phụ thuộc PowerShell. Máy nhận job được kiểm kubectl, token và đúng cụm **trước** khi nhận quyền phát hành.
+
+Máy cần Docker và Tailscale. Runner chạy trong container: không thấy thư mục cá nhân, không có quyền root, tự chạy lại sau khi khởi động máy.
+
+```bash
+python3 scripts/cicd/linux_runner.py build
+python3 scripts/cicd/linux_runner.py access --admin-kubeconfig <file quản trị của chủ cụm>
+python3 scripts/cicd/linux_runner.py register
+python3 scripts/cicd/linux_runner.py start
+python3 scripts/cicd/linux_runner.py status
+```
+
+- `access` xin token 30 ngày cho ServiceAccount `traffic-delivery` và cất trong Docker volume. File quản trị chỉ dùng ở bước này, không đưa vào container. Lệnh không apply RBAC. **Gia hạn:** chạy lại đúng lệnh này; token của máy Windows không bị ảnh hưởng.
+- `register` hỏi token đăng ký. **Chủ repo** lấy ở Settings → Actions → Runners → New self-hosted runner (chuỗi sau `--token`, sống một giờ).
+- `runner/job_guard.sh` chạy trước mỗi job và từ chối mọi job không phải push hoặc chạy tay trên `master`, vì repo public.
+- `stop` chỉ dùng khi không có release đang chạy. Máy ngủ hoặc tắt thì job chờ máy khác, tối đa khoảng 24 giờ.
+
 Repo hiện là public: chỉ giao job phát hành từ nhánh tin cậy cho runner có quyền cụm; không chạy mã PR chưa tin cậy trên máy này. Cổng duyệt bảo vệ workflow deploy đã cấu hình, không biến máy Windows thành môi trường cách ly cho mọi workflow khác trong repo.
 
 Khi dựng lại, kiểm Settings → Actions để workflow từ **mọi cộng tác viên ngoài repo** phải được maintainer duyệt (`all_external_contributors`), kể cả người đã từng có PR được merge. Thiết lập này đã được cấu hình trong đợt kích hoạt; không ảnh hưởng luồng push/duyệt release của chủ repo.
@@ -163,7 +185,7 @@ Push nhánh mặc định → **01 Application Delivery** kiểm source/image/ar
 
 Runner xác minh artifact đúng commit và image digest. Preflight kiểm namespace UID, trạng thái training, migration head, budget cache của ứng viên, disk staging có reserve và entrypoint. Manifest mới dùng cache6Gi, restore tối đa80% cho binary active/preprocessor, metadata và các prefix phụ trợ; model lịch sử tải khi cần. Đây là source ứng viên, chưa chứng minh production đã đổi từ cache4Gi. Xem [model cache](MODEL_ARTIFACT_CACHE.md). Runner giữ khóa bảo trì từ Job độc lập, pause DAG theo trạng thái đã ghi rồi cập nhật hai worker/API. Trong cửa sổ giữ khóa, các request ứng dụng chịu barrier có thể tạm trả busy; không cam kết zero downtime. Auth/health và một số route đọc vùng không bị barrier này chặn.
 
-Script Windows chọn **một** executable Python/kubectl theo thứ tự PATH; `Get-Command` có thể trả nhiều Application và không được truyền cả mảng vào toán tử `&`. Khi đã nạp các biến RKE2_* cần thiết, có thể kiểm chính wrapper bằng `deliver.ps1 -ArtifactDirectory <artifact> -ExpectedCommit <sha> -Action Plan`: kiểm file và server dry-run, không Apply. Workflow thông thường giữ mặc định Apply, sau đó tự Verify.
+Khi đã đặt các biến môi trường như bước **Deliver the approved immutable release** của workflow, có thể kiểm riêng bằng `python scripts/cicd/deploy_job.py deliver --action Plan`: kiểm file và server dry-run, không Apply. Workflow thông thường giữ mặc định Apply, sau đó tự Verify.
 
 Verify kiểm mọi replica đang hoạt động, release thực chạy, API readiness và import/graph/hash DAG; pod Failed/Completed lịch sử không tính là replica ready. Cuối cùng khôi phục pause state, xác nhận fingerprint active model/dataset không đổi và thả khóa. Chạy lại đúng release đã có chỉ Verify, không tạo rollout hoặc Job bảo trì mới.
 

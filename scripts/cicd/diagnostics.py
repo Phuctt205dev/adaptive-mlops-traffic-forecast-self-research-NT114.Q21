@@ -92,11 +92,11 @@ def failure_reason(receipt):
 
 
 NEXT_STEPS = {
-    'unauthorized': 'The cluster access token was refused; it lives 30 days and has probably expired. On the Windows '
-                    'runner, rename results/cicd/private/kubeconfig.json and run scripts/cicd/setup.ps1 -Action CreateAccess.',
+    'unauthorized': 'The cluster access token was refused; it lives 30 days and has probably expired. Renew it on the '
+                    'machine that ran this job (docs/guides/CICD_RKE2.md, "Gia hạn").',
     'forbidden': 'The delivery account lacks a permission. The cluster owner compares it with '
                  'kubectl diff -f deployment/rke2/delivery-rbac.yaml.',
-    'unreachable': 'The Windows runner could not reach the cluster. Check Tailscale on that machine and that the nodes are up.',
+    'unreachable': 'The runner could not reach the cluster. Check Tailscale on that machine and that the nodes are up.',
     'rollout': 'New pods did not become ready in time. Start from the pod table below, then read the logs of that pod.',
     'capacity': 'A release runs old and new pods side by side for a while. Free resources on the named node first.',
 }
@@ -208,10 +208,19 @@ def report(directory, commit, run_id, attempt, outcome, *, claimed=False):
 ACCESS_WARNING_DAYS = 14
 
 
+RENEW_ACCESS = ('(Windows runner: scripts/cicd/setup.ps1 -Action CreateAccess; '
+                'Linux runner: scripts/cicd/linux_runner.py access).')
+
+
+def runner_kubeconfig():
+    """Delivery kubeconfig of this machine: its own setting wins over the repository-wide path."""
+    return os.environ.get('TRAFFIC_KUBECONFIG') or os.environ.get('RKE2_KUBECONFIG')
+
+
 def access_warning(kubeconfig, *, now=None):
     """Warning text when the delivery token is near expiry, else ''.
 
-    Reads only kubeconfig.expiry.json, the non-secret record setup.ps1 writes next to the
+    Reads only kubeconfig.expiry.json, the non-secret record the runner setup writes next to the
     kubeconfig; never the kubeconfig itself. A missing or unreadable record yields no warning.
     """
     if not kubeconfig:
@@ -227,9 +236,9 @@ def access_warning(kubeconfig, *, now=None):
     when = re.sub(r'[^0-9A-Za-z :+-]', '', str(record.get('expires_at', '')))[:40]
     if days < 0:
         return (f'CD access expired ({when}). Releases fail until the user renews it '
-                '(scripts/cicd/setup.ps1 -Action CreateAccess).')
+                + RENEW_ACCESS)
     return (f'CD access expires in {days} day(s) ({when}). Ask the user to renew it before then '
-            '(scripts/cicd/setup.ps1 -Action CreateAccess).')
+            + RENEW_ACCESS)
 
 
 def main():
@@ -242,7 +251,7 @@ def main():
         outcome = 'failure'
     text = report(args.directory, os.environ['EXPECTED_COMMIT'], os.environ['GITHUB_RUN_ID'],
                   os.environ['GITHUB_RUN_ATTEMPT'], outcome, claimed=os.environ.get('CLAIM_BEGAN') == 'true')
-    warning = access_warning(os.environ.get('RKE2_KUBECONFIG'))
+    warning = access_warning(runner_kubeconfig())
     if warning:
         print(f'::warning title=CD access expires soon::{warning}')
         text += f'\n> **Warning:** {warning}\n'

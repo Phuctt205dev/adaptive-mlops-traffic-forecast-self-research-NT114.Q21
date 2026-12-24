@@ -128,6 +128,8 @@ Thay schema/storage/data cần kế hoạch backup/restore riêng trước khi l
 
 ## Runner Windows
 
+Máy Linux: xem [Runner trên máy Linux](CICD_RKE2.md#runner-trên-máy-linux).
+
 `runner.ps1` bổ sung startup theo **tài khoản Windows hiện tại khi đăng nhập**
 và supervisor kiểm listener. Nó dùng registration và `StartRunner` hiện có,
 giữ CA/Git longpaths, không đăng ký lại runner hoặc thay kubeconfig.

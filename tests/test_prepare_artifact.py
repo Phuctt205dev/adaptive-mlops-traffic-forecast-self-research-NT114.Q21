@@ -319,11 +319,10 @@ class ArtifactPreparationTests(unittest.TestCase):
         deploy = workflow.split('\n  deploy:\n')[1].split('\n  record-result:\n')[0]
         self.assertLess(deploy.index('id: package'), deploy.index('id: claim'))
         package = deploy.split('id: package')[1].split('\n      - name:')[0]
-        self.assertIn('prepare_artifact.py', package)
-        self.assertIn('$LASTEXITCODE', package)
+        self.assertIn('deploy_job.py prepare', package)
         self.assertNotIn('continue-on-error', package)
         self.assertIn('ARTIFACT_DIRECTORY: ${{ steps.package.outputs.artifact_directory }}', deploy)
-        self.assertIn('-ArtifactDirectory $env:ARTIFACT_DIRECTORY', deploy)
+        self.assertIn('deploy_job.py deliver', deploy)
         self.assertNotIn('download-artifact@', deploy)
 
 

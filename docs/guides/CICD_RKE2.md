@@ -139,7 +139,7 @@ Máy cần bật, Tailscale và runner hoạt động khi deploy. Bản đầu c
 
 ## Runner trên máy Linux
 
-Job deploy nhận **bất kỳ** runner nào có nhãn `rke2-deploy`, Windows hoặc Linux; máy nào đang bật thì máy đó làm. Các bước nằm trong `scripts/cicd/deploy_job.py`, không phụ thuộc PowerShell. Máy nhận job được kiểm kubectl, token và đúng cụm **trước** khi nhận quyền phát hành.
+Job deploy nhận **bất kỳ** runner nào có nhãn `rke2-deploy`, Windows hoặc Linux; máy nào đang bật thì máy đó làm. Các bước nằm trong `scripts/cicd/deploy_job.py`, không phụ thuộc PowerShell. Máy nhận job được kiểm kubectl, token, đúng cụm và chỗ ghi file hoàn tác **trước** khi nhận quyền phát hành.
 
 Máy cần Docker và Tailscale. Runner chạy trong container: không thấy thư mục cá nhân, không có quyền root, tự chạy lại sau khi khởi động máy.
 
@@ -153,6 +153,7 @@ python3 scripts/cicd/linux_runner.py status
 
 - `access` xin token 30 ngày cho ServiceAccount `traffic-delivery` và cất trong Docker volume. File quản trị chỉ dùng ở bước này, không đưa vào container. Lệnh không apply RBAC. **Gia hạn:** chạy lại đúng lệnh này; token của máy Windows không bị ảnh hưởng.
 - `register` hỏi token đăng ký. **Chủ repo** lấy ở Settings → Actions → Runners → New self-hosted runner (chuỗi sau `--token`, sống một giờ).
+- Container chỉ được **đọc** thư mục chứa token. File ghi cách hoàn tác từng thay đổi của bản phát hành (`role-transactions/`) vì vậy nằm ở thư mục nhà của runner, một Docker volume còn giữ lại khi `stop`. Máy Windows vẫn để file này cạnh kubeconfig.
 - `runner/job_guard.sh` chạy trước mỗi job và từ chối mọi job không phải push hoặc chạy tay trên `master`, vì repo public.
 - `stop` chỉ dùng khi không có release đang chạy. Máy ngủ hoặc tắt thì job chờ máy khác, tối đa khoảng 24 giờ.
 

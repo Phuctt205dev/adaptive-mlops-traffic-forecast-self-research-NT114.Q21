@@ -217,6 +217,16 @@ def runner_kubeconfig():
     return os.environ.get('TRAFFIC_KUBECONFIG') or os.environ.get('RKE2_KUBECONFIG')
 
 
+def transaction_folder(kubeconfig):
+    """Where a release records how to undo each change before making it: beside the private kubeconfig.
+
+    The container of the Linux runner mounts that folder read-only. There it is the runner's own home
+    folder, a volume that outlives the container.
+    """
+    beside = Path(kubeconfig).resolve().parent
+    return (beside if os.access(beside, os.W_OK) else Path.home()) / 'role-transactions'
+
+
 def access_warning(kubeconfig, *, now=None):
     """Warning text when the delivery token is near expiry, else ''.
 

@@ -185,17 +185,23 @@ class DayAheadHistory:
 
         Nothing from that moment on is read, except which of those days are holidays.
         """
-        position, origin = self._position(origin), pd.Timestamp(origin).normalize()
-        weather = self.weather[[position - 1]]
-        holiday = dict(zip(self.days[position:], self.holiday[position:]))
-        first_week = [self.target[position - HISTORY_DAYS:position]]   # what each weekday looks back on
-        forecasts = []
-        for ahead, day in enumerate(pd.date_range(origin, periods=days, freq="D")):
-            one, past = pd.DatetimeIndex([day]), first_week[ahead % 7]
-            rows = _rows(self.profile, one, [holiday.get(day, 0)], past[None], weather).set_index(_hours_of(one))
-            forecasts.append(self._predict(model, rows))
-            if ahead < 6:   # the next day has only this forecast to look back on
-                first_week.append(np.vstack([past[1:], forecasts[-1]["forecast"].to_numpy()]))
+        position = self._position(origin)
+        dates = pd.date_range(pd.Timestamp(origin).normalize(), periods=days, freq="D")
+        holiday = np.append(self.holiday, np.zeros(days, dtype=int))[position:position + days]
+
+        def predict(ahead, past):
+            weather = np.repeat(self.weather[[position - 1]], len(ahead), axis=0)
+            rows = _rows(self.profile, dates[ahead], holiday[ahead], np.stack(past), weather)
+            return self._predict(model, rows.set_index(_hours_of(dates[ahead])))
+
+        # What each weekday of the first week looks back on: the day before it is a forecast.
+        past, forecasts = [self.target[position - HISTORY_DAYS:position]], []
+        for ahead in range(min(days, 7)):
+            forecasts.append(predict([ahead], [past[ahead]]))
+            past.append(np.vstack([past[ahead][1:], forecasts[-1]["forecast"].to_numpy()]))
+        if days > 7:
+            later = np.arange(7, days)
+            forecasts.append(predict(later, [past[ahead % 7] for ahead in later]))
         return pd.concat(forecasts)
 
     def _predict(self, model, rows) -> pd.DataFrame:

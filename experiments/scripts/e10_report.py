@@ -1,7 +1,7 @@
 """E10 figures, drawn from the saved results of steps 2 and 3; only the example week is computed here.
 
-The example week is the one the design quotes: GD1351_R from 06/04/2020, two weeks after the lockdown, with the LightGBM
-models that step 2 used for that week (trained on 29/03/2020).
+The example week is the one the design quotes: GD1351_R from 06/04/2020, two weeks after the lockdown, with LightGBM
+models trained on the data before 01/03/2020, so neither has learned a single day of the lockdown.
 Output: outputs/e10/example_week.csv, figures/E10-1..E10-3
 """
 import matplotlib
@@ -32,7 +32,7 @@ def save_figure(fig, name):
     print(f"wrote figures/{name}")
 
 
-def example_week(start="2020-04-06", trained="2020-03-29"):
+def example_week(start="2020-04-06", trained="2020-03-01"):
     data, day = e10.load("GD1351_R"), pd.Timestamp(trained)
     hours = e10.scored_hours(data, start, pd.Timestamp(start) + 7 * e10.DAY)
     table = pd.DataFrame({"actual": data.tables["new"].loc[hours, data.target],
@@ -58,7 +58,7 @@ def figure_example(table):
         ax.axvline(day, color="#e0e0e0", lw=0.8, zorder=0)
     ax.set_ylim(0, None)
     ax.set_ylabel("Số xe mỗi giờ", color=INK)
-    ax.set_title("Glasgow GD1351_R, tuần 06/04/2020 (hai tuần sau phong tỏa): cây cũ vẫn đoán theo nếp trước dịch",
+    ax.set_title("Glasgow GD1351_R, tuần 06/04/2020 (hai tuần sau phong tỏa); hai mô hình chỉ học đến hết 29/02/2020",
                  loc="left", fontsize=11, color=INK)
     ax.legend(frameon=False, fontsize=9, ncol=4, loc="upper center", bbox_to_anchor=(0.5, -0.14))
     clean(ax)
@@ -106,14 +106,15 @@ def figure_horizon(table):
         ax.set_xticks([1, 7, 14, 21, 30])
         ax.set_title(situation, loc="left", fontsize=10.5, color=INK)
         clean(ax)
-    axes[0, 0].text(4, 1, "7 ngày nối tiếp", ha="center", fontsize=8.5, color=MUTED)
-    fig.supxlabel("Dự báo cho ngày thứ mấy (1 = hôm nay, dự báo lúc 00:00)", fontsize=10, color=INK, y=0.055)
-    fig.supylabel("WAPE (%), càng thấp càng tốt", fontsize=10, color=INK)
+    axes[0, 0].text(8.2, 1.2, "← nền xám: 7 ngày nối tiếp", fontsize=8.5, color=MUTED)
+    fig.text(0.52, 0.052, "Dự báo cho ngày thứ mấy (1 = hôm nay, dự báo lúc 00:00)", ha="center", fontsize=10, color=INK)
+    for ax in axes[:, 0]:
+        ax.set_ylabel("WAPE (%), thấp là tốt", color=INK)
     fig.suptitle("Dự báo xa 1 đến 30 ngày, LightGBM (cây cũ được biết trước thời tiết thật của cả 30 ngày)", x=0.01,
                  ha="left", fontsize=11, color=INK)
     handles, labels = axes[0, 0].get_legend_handles_labels()
     fig.legend(handles, labels, frameon=False, fontsize=9, ncol=3, loc="lower center")
-    fig.tight_layout(rect=(0, 0.06, 1, 1))
+    fig.tight_layout(rect=(0, 0.075, 1, 1))
     save_figure(fig, "E10-3-du-bao-xa.png")
 
 

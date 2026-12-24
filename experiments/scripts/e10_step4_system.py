@@ -1,7 +1,8 @@
 """E10 step 4: the same comparison through the system's own training function, run_pipeline (E10 design 3.5).
 
 Three regions trained as from the website (three trees, 3 folds, 15% final test) with the old and the new inputs.
-Reports what the Models page would show, the training time and the size of the saved model.
+Reports what the Models page would show, the training time and the size of the saved model. The processor time (all
+threads added up) hardly depends on what else the machine is doing, so it is the one to compare.
 Usage: e10_step4_system.py [dataset]
 Output: outputs/e10/step4_system.csv
 """
@@ -30,11 +31,12 @@ def one(dataset, family):
     data = e10.load(dataset)
     with tempfile.TemporaryDirectory() as folder, patch.object(pipeline, "mlflow", pipeline._NullMLflow()), \
             contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-        began = time.perf_counter()
+        began, processor = time.perf_counter(), time.process_time()
         info = pipeline.run_pipeline(start, end, data_path=str(e10.ROOT / path), data_audit_path="", artifact_root=folder,
                                      cv_splits=3, random_state=e10.SEED, shap_config={"enabled": False},
                                      problem_profile=profile, model_family=family)
-        seconds, size = time.perf_counter() - began, os.path.getsize(info["model_file"]) / 2**20
+        seconds, processor = time.perf_counter() - began, time.process_time() - processor
+        size = os.path.getsize(info["model_file"]) / 2**20
     test_start = pd.Timestamp(info["split_policy"]["final_test_start"])
     test = data.tables["new"]
     test = test[(test.index >= test_start) & (test.index < pd.Timestamp(end))]
@@ -42,10 +44,11 @@ def one(dataset, family):
     rows = [{"dataset": dataset, "family": family, "algorithm": item["model_name"], "cv_mae": item["validation_MAE"],
              "test_mae": item["test_MAE"], "selected": bool(item.get("selected")), "last_week_test_mae": week,
              "test_start": test_start, "test_hours": len(test), "seconds_all_trees": seconds,
+             "cpu_seconds_all_trees": processor,
              "model_mb": size if item.get("selected") else None} for item in info["model_comparison"]]
     best = next(row for row in rows if row["selected"])
     print(f"{dataset:9s} {family:16s} best {best['algorithm']:12s} CV {best['cv_mae']:.1f}  test {best['test_mae']}  "
-          f"last week {week:.1f}  {seconds:.0f} s  {size:.1f} MB  test from {test_start}", flush=True)
+          f"last week {week:.1f}  {seconds:.0f} s ({processor:.0f} s CPU)  {size:.1f} MB  test from {test_start}", flush=True)
     return rows
 
 

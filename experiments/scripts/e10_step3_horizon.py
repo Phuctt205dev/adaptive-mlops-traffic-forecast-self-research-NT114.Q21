@@ -43,7 +43,9 @@ def one(situation):
         parts.append(part.dropna())
     table = pd.concat(parts)
     rows = [{"situation": situation, "day_ahead": day, "hours": len(g), "origins": len(parts),
-             **{f"{way}_wape": e10.wape(g.actual, g[way]) for way in ("week", "old", "new")}}
+             **{f"{way}_wape": e10.wape(g.actual, g[way]) for way in ("week", "old", "new")},
+             # Above zero: forecasts too high on the whole, in percent of the traffic.
+             **{f"{way}_bias": 100 * (g[way].sum() / g.actual.sum() - 1) for way in ("week", "old", "new")}}
             for day, g in table.groupby("day_ahead")]
     show = {r["day_ahead"]: r for r in rows}
     print(f"{situation:18s} {time.perf_counter() - began:4.0f} s  " + "  ".join(

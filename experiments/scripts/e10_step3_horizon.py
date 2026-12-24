@@ -1,8 +1,9 @@
 """E10 step 3: how good is a forecast 1 to 30 days ahead (E10 design 3.4)?
 
-At 00:00 of every third day the system's own ``DayAheadHistory.forecast`` forecasts 30 days in a row: later days look
-back on the forecasts of the days before, and the weather stays at its last known value. Compared with repeating the
-last known week, and with the trees before the change, which are given the actual weather of the forecast hour.
+At 00:00 of every third day the system's own ``DayAheadHistory.forecast`` forecasts 30 days in a row: in the first week
+a day looks back on the forecasts of the days before it, a later day on the same days as its weekday of the first week,
+and the weather stays at its last known value. Compared with repeating the last known week, and with the trees before
+the change, which are given the actual weather of the forecast hour.
 LightGBM, new model every 28 days. Every origin is followed by 30 days of data, so all days count the same origins.
 Usage: e10_step3_horizon.py [situation words ...]
 Output: outputs/e10/step3_horizon.csv

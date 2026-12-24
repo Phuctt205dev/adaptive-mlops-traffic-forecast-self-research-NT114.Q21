@@ -40,9 +40,12 @@ export function activationDecision(check, error = null, words = problemWords()) 
     };
   }
   if (lastWeek) {
-    return { ask: true, title: `${check.candidate_version} is weaker than a simple guess`, lines: [summary, lastWeek] };
+    return {
+      ask: true, title: `${check.candidate_version} is weaker than a simple guess`,
+      lines: [summary, check.note, lastWeek].filter(Boolean),
+    };
   }
-  return { ask: false, note: `${check.candidate_version} activated. ${summary}` };
+  return { ask: false, note: [`${check.candidate_version} activated.`, summary, check.note].filter(Boolean).join(" ") };
 }
 
 // Saved at registration (E1 proposal 3): the model's test error against

@@ -134,6 +134,24 @@ class TrainingAndServingTests(unittest.TestCase):
         cut = DayAheadHistory.from_rows(frame[pd.to_datetime(frame["date_time"]) < origin])
         pd.testing.assert_frame_equal(cut.forecast(SameHourYesterday(), origin, days=7), week, check_freq=False)
 
+    def test_after_a_week_each_weekday_looks_back_on_the_first_week_again(self):
+        frame, origin = dataset(), pd.Timestamp("2026-01-25")
+        frame.loc[at(frame, "2026-02-03 00:00"), "is_holiday"] = "Holiday"   # the tenth day
+        history = DayAheadHistory.from_rows(frame)
+        month = history.forecast(SameHourYesterday(), origin, days=30)
+        self.assertEqual(len(month), 30 * 24)
+        past = [name for name in input_columns() if day_ahead.is_past_target(name)]
+        for ahead in range(7, 30):
+            day, same_weekday = (month.iloc[24 * k:24 * (k + 1)] for k in (ahead, ahead % 7))
+            np.testing.assert_array_equal(day[past].to_numpy(), same_weekday[past].to_numpy())
+            self.assertEqual(set(day["day"]), set(same_weekday["day"]))
+            np.testing.assert_array_equal(day["forecast"].to_numpy(), same_weekday["forecast"].to_numpy())
+        # The calendar is the day's own.
+        self.assertEqual(month["month"].iloc[::24].tolist(), [1] * 7 + [2] * 23)
+        self.assertEqual([str(when.date()) for when in month.index[month["is_holiday"] == 1].normalize().unique()],
+                         ["2026-02-03"])
+        pd.testing.assert_frame_equal(month.iloc[:7 * 24], history.forecast(SameHourYesterday(), origin, days=7))
+
     def test_replay_starts_every_day_again_from_the_recorded_traffic(self):
         history = DayAheadHistory.from_rows(dataset())
         days = pd.to_datetime(["2026-01-25 05:00", "2026-01-25 18:00", "2026-01-27 01:00"])

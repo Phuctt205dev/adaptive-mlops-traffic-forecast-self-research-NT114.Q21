@@ -14,7 +14,8 @@ made. ``_rows`` is the only place that computes inputs and it only receives the 
 Training, forecasts and Model Quality all build their rows here, so a model always meets the
 inputs it was trained on. Later days are forecast one after the other: the forecast of a day
 takes the place of the traffic nobody has seen yet, and the weather stays at its last known
-value.
+value. This stops after a week, because forecasts made from forecasts drift away: a later day
+looks back on the same days as its weekday in the first week.
 """
 from __future__ import annotations
 
@@ -185,15 +186,16 @@ class DayAheadHistory:
         Nothing from that moment on is read, except which of those days are holidays.
         """
         position, origin = self._position(origin), pd.Timestamp(origin).normalize()
-        past, weather = self.target[position - HISTORY_DAYS:position], self.weather[[position - 1]]
+        weather = self.weather[[position - 1]]
         holiday = dict(zip(self.days[position:], self.holiday[position:]))
+        first_week = [self.target[position - HISTORY_DAYS:position]]   # what each weekday looks back on
         forecasts = []
-        for day in pd.date_range(origin, periods=days, freq="D"):
-            one = pd.DatetimeIndex([day])
+        for ahead, day in enumerate(pd.date_range(origin, periods=days, freq="D")):
+            one, past = pd.DatetimeIndex([day]), first_week[ahead % 7]
             rows = _rows(self.profile, one, [holiday.get(day, 0)], past[None], weather).set_index(_hours_of(one))
             forecasts.append(self._predict(model, rows))
-            # The next day has only this forecast to look back on.
-            past = np.vstack([past[1:], forecasts[-1]["forecast"].to_numpy()])
+            if ahead < 6:   # the next day has only this forecast to look back on
+                first_week.append(np.vstack([past[1:], forecasts[-1]["forecast"].to_numpy()]))
         return pd.concat(forecasts)
 
     def _predict(self, model, rows) -> pd.DataFrame:

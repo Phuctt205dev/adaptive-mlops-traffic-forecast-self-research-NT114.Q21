@@ -48,6 +48,14 @@ test("a model worse than repeating last week is pointed out even when it beats t
   assert.equal(activationDecision(compared("better", { candidate_vs_last_week_percent: -12 })).ask, false);
 });
 
+test("two models that forecast from different moments are never compared without saying so", () => {
+  const note = "The two errors do not measure the same task: model_v2 forecasts a whole day at 00:00, model_v1 …";
+  assert.ok(activationDecision(compared("worse", { note })).lines.includes(note));
+  assert.ok(activationDecision(compared("better", { note, candidate_vs_last_week_percent: 40 })).lines.includes(note));
+  assert.ok(activationDecision(compared("better", { note })).note.endsWith(note));
+  assert.doesNotMatch(activationDecision(compared("better", { note: null })).note, /null|undefined/);
+});
+
 test("models table warns only when a saved test result loses to last week", async () => {
   const { lastWeekWarning } = await import("../src/activationCheck.js");
   const saved = (change) => ({ naive_baseline: { method: "same_hour_last_week", paired_points: 239,

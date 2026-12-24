@@ -62,7 +62,7 @@ Mỗi dòng là một giờ của ngày cần dự báo. Mô hình nhìn 36 số
 
 - **Một chỗ tính duy nhất:** [src/day_ahead_features.py](../src/day_ahead_features.py). Huấn luyện, dự báo trên web và Model Quality cùng gọi nó, nên mô hình luôn gặp đúng loại đầu vào đã học.
 - **Giờ thiếu** được điền chỉ từ những giờ trước nó (luật của [E5](E5-du-lieu-lap-thieu.md)). Giờ không có số xe thật thì không dùng để học và không chấm điểm.
-- **Dự báo nhiều ngày:** đoán ngày 1, rồi dùng chính số đoán đó làm "số xe đã qua" cho ngày 2, và cứ thế. Thời tiết giữ ở giá trị cuối cùng đã biết.
+- **Dự báo nhiều ngày:** đoán ngày 1, rồi dùng chính số đoán đó làm "số xe đã qua" cho ngày 2, và cứ thế. Thời tiết giữ ở giá trị cuối cùng đã biết. *(Từ ngày thứ 8 đã đổi trước khi chấm, xem 3.9.)*
 - **Chấm công bằng:** mô hình được chấm trên một ngày thì không được học bất kỳ giờ nào từ 00:00 của ngày đó trở đi.
 
 ### 3.2 Bước 1 — chọn bộ đầu vào (chỉ trên nhóm dò)
@@ -125,4 +125,14 @@ Chạy lại sáu cách cập nhật của E9 trên năm tình huống của E9,
 
 ### 3.9 Thay đổi so với thiết kế này
 
-*(chưa có)*
+**24/12/2026, trước khi chấm bước 3: đổi cách dự báo từ ngày thứ 8.** Thiết kế ở mục 3.1 cho dự báo nối tiếp đủ 30 ngày. Thử trên **nhóm dò** thì sai số phình dần, vì dự báo cứ dựa trên dự báo. Cách mới chỉ nối tiếp 7 ngày; từ ngày thứ 8, mô hình nhìn lại đúng những ngày mà ngày cùng thứ trong tuần đầu đã nhìn, riêng lịch (tháng, ngày lễ) là của chính ngày đó.
+
+| WAPE gộp ngày 8–30, LightGBM, nhóm dò | Lặp lại tuần trước | Nối tiếp đủ 30 ngày | **Nối tiếp 7 ngày, rồi nhìn lại tuần đầu** |
+| --- | --- | --- | --- |
+| GD1501_A COVID | 25,5% | 29,9% | **26,2%** |
+| I‑94 07/2016 | 11,2% | 10,7% | **9,4%** |
+| Thuê xe 04–09/2012 | 22,0% | 26,2% | **22,3%** |
+
+Cách mới thấp hơn cách cũ 12–15% ở cả ba nơi. Bước 2 đã chạy trước khi đổi nhưng chỉ chấm ngày thứ 1, nên không bị ảnh hưởng.
+
+**Đã thử thêm, chưa dùng: mô hình học thẳng việc đoán trước 1–7 ngày**, thay vì nối tiếp. Số đo và lý do ở mục 4.4.

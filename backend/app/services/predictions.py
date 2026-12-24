@@ -43,8 +43,8 @@ from src.time_series_preprocess import prepare_hourly_time_series
 
 logger = logging.getLogger(__name__)
 
-# A day-ahead model reaches later days on its own forecasts, one day after the other, so how
-# far it may be asked is limited: the website's "Next month" is 30 days from today.
+# How many days after today a day-ahead model can be asked for: the website's "Next month".
+# From the second week on, a day repeats what its weekday of the first week looked back on (E10).
 MAX_DAYS_AHEAD = 30
 
 

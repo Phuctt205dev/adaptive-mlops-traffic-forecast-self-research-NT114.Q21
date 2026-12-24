@@ -76,8 +76,9 @@ export function madeAtText(snapshot) {
   const days = Number(snapshot.days_ahead) || 0;
   const text = `Forecast made at ${wallTimeText(snapshot.forecast_origin)} with the data recorded before it.`;
   if (!days) return text;
-  return `${text} ${days === 1 ? "The day in between is forecast too: it has" : `The ${days} days in between are forecast too: they have`} `
-    + "not happened yet.";
+  if (days === 1) return `${text} The day in between is forecast too: it has not happened yet.`;
+  if (days < 7) return `${text} The ${days} days in between are forecast too: they have not happened yet.`;
+  return `${text} The ${days} days in between have not happened yet, so past values come from the first week's forecast.`;
 }
 
 // The hours the page may ask for. Servers before 24/12/2026 do not send forecast_end_at.

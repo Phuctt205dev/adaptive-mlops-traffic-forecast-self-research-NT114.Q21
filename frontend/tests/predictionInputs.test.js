@@ -68,6 +68,7 @@ test("the page says when the forecast was made and what lies in between", () => 
   assert.equal(madeAtText({ ...SNAPSHOT, days_ahead: 0 }), `Forecast made at ${origin} with the data recorded before it.`);
   assert.match(madeAtText({ ...SNAPSHOT, days_ahead: 1 }), / The day in between is forecast too: it has not happened yet\.$/);
   assert.match(madeAtText(SNAPSHOT), / The 3 days in between are forecast too: they have not happened yet\.$/);
+  assert.match(madeAtText({ ...SNAPSHOT, days_ahead: 30 }), / The 30 days in between have not happened yet, so past values come from the first week's forecast\.$/);
 });
 
 test("the last hour that can be asked for comes from the server when it sends one", () => {

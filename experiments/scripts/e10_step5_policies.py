@@ -9,7 +9,6 @@ import json
 import sys
 from concurrent.futures import ProcessPoolExecutor
 
-import numpy as np
 import pandas as pd
 
 import e9_common as e9

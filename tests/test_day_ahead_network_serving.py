@@ -1,4 +1,4 @@
-"""Everything of tests/test_day_ahead_serving.py again, with the files of an LSTM and a GRU (E11).
+"""Everything of tests/test_day_ahead_serving.py again, with the files of an LSTM and a GRU (E12).
 
 The networks were served from another path: one hour at a time, knowing the hour before it.
 Now every page forecasts them like the trees, so the same tests must hold.

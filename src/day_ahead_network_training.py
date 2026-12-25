@@ -1,4 +1,4 @@
-"""Train, score and save an LSTM or GRU that forecasts a whole day (experiment E11).
+"""Train, score and save an LSTM or GRU that forecasts a whole day (experiment E12).
 
 The trees in src/pipeline.py and the networks here answer the same question and are scored on
 the same hours: the same recorded hours of the window, the same cross-validation folds, the same
@@ -29,7 +29,7 @@ from src.training_configuration import NEURAL_BATCH_DAYS, NEURAL_EPOCHS, seed_gl
 from src.training_progress import enabled as progress_enabled, epoch_callbacks, report as report_progress, set_fold, start_fit
 from src.training_splits import cv_folds, split_window
 
-# E11 step 6, on eight retraining days: an LSTM that also learned the last 15% of the window, the test
+# E12 step 6, on eight retraining days: an LSTM that also learned the last 15% of the window, the test
 # hours, forecast the next four weeks better on 7 of them. A GRU did on 5, and the rule asked for 6.
 SERVED_NETWORK_LEARNS_THE_WHOLE_WINDOW = {"LSTM": True, "GRU": False}
 

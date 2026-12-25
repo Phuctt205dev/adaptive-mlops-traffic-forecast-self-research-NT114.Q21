@@ -1,15 +1,15 @@
-"""E11 step 3: how good is a forecast 1 to 30 days ahead (E11 design 3.4)? From the saved forecasts, nothing is trained.
+"""E12 step 3: how good is a forecast 1 to 30 days ahead (E12 design 3.4)? From the saved forecasts, nothing is trained.
 
 The origins, hours and rules of step 3 of E10: at 00:00 of every third day the network of seed 42 forecasts 30 days in a
 row. Next to it, repeating the last known week and the LightGBM of E10.
-Usage: e11_step3_horizon.py
-Output: outputs/e11/step3_horizon.csv
+Usage: e12_step3_horizon.py
+Output: outputs/e12/step3_horizon.csv
 """
 import pandas as pd
 
-import e11_common as e11
-from e11_common import e10
-from e11_step2_score import forecasts
+import e12_common as e12
+from e12_common import e10
+from e12_step2_score import forecasts
 
 
 def one(situation, network, trees):
@@ -31,8 +31,8 @@ def one(situation, network, trees):
 
 def main():
     trees = pd.read_csv(e10.OUT / "step3_horizon.csv").set_index(["situation", "day_ahead"])
-    table = pd.DataFrame([row for situation in e10.SCORING for network in e11.NETWORKS for row in one(situation, network, trees)])
-    e11.save(table, "step3_horizon.csv")
+    table = pd.DataFrame([row for situation in e10.SCORING for network in e12.NETWORKS for row in one(situation, network, trees)])
+    e12.save(table, "step3_horizon.csv")
     periods = pd.cut(table.day_ahead, [0, 1, 7, 14, 30], labels=["1", "2-7", "8-14", "15-30"])
     total = table.actual_mean * table.hours
     sums = table[["week_wape", "lightgbm_wape", "new_wape"]].mul(total, axis=0).assign(total=total)

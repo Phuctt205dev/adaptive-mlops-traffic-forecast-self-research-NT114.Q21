@@ -2,7 +2,7 @@
 import math
 import random
 
-# LSTM and GRU (experiment E11). One epoch reads every training day once.
+# LSTM and GRU (experiment E12). One epoch reads every training day once.
 NEURAL_EPOCHS = 40
 NEURAL_BATCH_DAYS = 32
 

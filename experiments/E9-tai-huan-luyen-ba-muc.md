@@ -1,6 +1,6 @@
 # E9 — Tái huấn luyện theo ba mức có tốt hơn cách đang chạy không?
 
-> **Cập nhật:** 24/12/2026 · **Trạng thái:** thiết kế (mục 1–3) đã được người dùng duyệt 24/12, **trước khi chạy** (commit `0a7667c`); bốn con số được người dùng duyệt trước khi chấm (`4872df8`); đã chạy, đã kiểm; chờ người dùng xác nhận. Mới thử trên máy, chưa lên hệ thống.
+> **Cập nhật:** 24/12/2026 · **Trạng thái:** thiết kế (mục 1–3) đã được người dùng duyệt 24/12, **trước khi chạy** (commit `0a7667c`); bốn con số được người dùng duyệt trước khi chấm (`4872df8`); đã chạy, đã kiểm; đã lên hệ thống 24/12 (PR #56).
 > **Kết luận ngắn:** Cơ chế ba mức (Bình thường → Cảnh báo → Retrain) dùng đủ ba tiêu chí của đề cương và cho sai số **ngang** cách đang chạy, đạt 3/4 tiêu chí đặt ra. Nó trượt tiêu chí bắt kịp khi số xe giảm 30%: 14/17 model, cần 16. Cải thiện lớn nhất lại đến từ chỗ khác: hệ thống đang bỏ 15% dữ liệu mới nhất khi huấn luyện bản cuối. Cho học hết thì sai số giảm ở cả 5 tình huống, năm COVID giảm 19,5% MAE.
 > **Kiểm lại 24/12 với đầu vào mới của nhóm cây ([E10](E10-dau-vao-nhom-cay.md), mục 4.6):** ba mức vẫn ngang cách cũ và bốn ngưỡng giữ nguyên. Sai số trong bảng dưới đây là của đầu vào cũ.
 
@@ -363,7 +363,7 @@ MAE của 28 ngày sau mỗi thời điểm retrain ([step6_summary.csv](outputs
 
 **Cả hai loại chuyển sang học 100%** (cần tốt hơn ở ≥ 6/8). Kết quả cùng chiều với LightGBM ở bước 2. Chỉ có 8 thời điểm và mỗi bản huấn luyện một lần với một seed, nên con số phần trăm chỉ là ước lượng; hai thời điểm −0,3% và −0,6% coi như ngang nhau.
 
-**Ghi chú 25/12:** từ [E11](E11-lstm-gru-du-bao-ca-ngay.md), LSTM và GRU dự báo cả ngày và học theo cách khác. Đo lại ở đúng tám thời điểm này (E11 mục 4.6, ba seed): LSTM vẫn học 100% (tốt hơn 7/8); GRU chỉ tốt hơn 5/8, không đạt luật ở trên, nên bản phục vụ của GRU mới chỉ học 85%.
+**Ghi chú 25/12:** từ [E12](E12-lstm-gru-du-bao-ca-ngay.md), LSTM và GRU dự báo cả ngày và học theo cách khác. Đo lại ở đúng tám thời điểm này (E12 mục 4.6, ba seed): LSTM vẫn học 100% (tốt hơn 7/8); GRU chỉ tốt hơn 5/8, không đạt luật ở trên, nên bản phục vụ của GRU mới chỉ học 85%.
 
 ### 4.7 Bước 7 — mã của hệ thống có quyết định giống thực nghiệm không?
 
@@ -397,7 +397,7 @@ Lượt chạy đầu lộ ra một lỗi hiển thị: số ngày liên tiếp 
 Ngoài các giới hạn biết trước ở mục 3.10:
 
 - Nhóm chấm mô phỏng chỉ có 17 model của một cảm biến; một model là 6 điểm %. Chênh lệch 82% và 88% là đúng một model.
-- LSTM và GRU mới đo ở 8 thời điểm, một seed, 3 epoch (E11 mục 4.6 đo lại với ba seed); RandomForest và XGBoost chưa đo riêng (dùng chung đường huấn luyện với LightGBM).
+- LSTM và GRU mới đo ở 8 thời điểm, một seed, 3 epoch (E12 mục 4.6 đo lại với ba seed); RandomForest và XGBoost chưa đo riêng (dùng chung đường huấn luyện với LightGBM).
 - Khi học 100%, điểm test lưu cùng model là của bản học 85%, không phải của bản đem dùng.
 - "Đáng retrain" tính ở ngày thứ 14 sau thay đổi, khi cửa sổ 24 tháng mới có 2 tuần dữ liệu mới. Chưa thử cho dữ liệu mới trọng số cao hơn.
 

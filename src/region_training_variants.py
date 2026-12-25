@@ -294,7 +294,7 @@ def train_region_recurrent_candidate(
     region_name=None,
     model_family=DAY_AHEAD_NETWORKS,
 ):
-    """Train an LSTM or GRU of a region. HOURLY_NETWORKS trains the ones before E11, for experiments only."""
+    """Train an LSTM or GRU of a region. HOURLY_NETWORKS trains the ones before E12, for experiments only."""
     if model_family not in {DAY_AHEAD_NETWORKS, HOURLY_NETWORKS}:
         raise ValueError(f"Unsupported model family for LSTM and GRU: {model_family}.")
     variant = selected_recurrent_variant(selected_models, model_name)

@@ -190,7 +190,7 @@ def main(name, data_path, train_start, train_end, work_dir, *options):
                   dataset_id=name, training_run_id="e1", config=config, region_name="offline")
     for model in ("lstm", "gru"):
         started = time.perf_counter()
-        # E1 measured the networks of that time, which forecast one hour ahead (the ones after E11 forecast a day).
+        # E1 measured the networks of that time, which forecast one hour ahead (the ones after E12 forecast a day).
         branch = train_region_recurrent_candidate(MODELS, model, **common, model_family=HOURLY_NETWORKS)
         summary["models"].update(region_variant_results(
             branch["candidates"], "system: train_region_recurrent_candidate", out))

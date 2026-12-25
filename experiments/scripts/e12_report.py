@@ -1,15 +1,15 @@
-"""E11 figures, drawn from the saved results; nothing is trained.
+"""E12 figures, drawn from the saved results; nothing is trained.
 
 The example week comes from the exploration group (Glasgow GD1501_A, stable year): the ordinary week whose errors are
-closest to those of the whole year, so it is not picked by eye. It needs outputs/e11/fits (e11_fits.py --group probe);
+closest to those of the whole year, so it is not picked by eye. It needs outputs/e12/fits (e12_fits.py --group probe);
 without them the saved week is drawn.
-Output: outputs/e11/example_week.csv, figures/E11-1..E11-3
+Output: outputs/e12/example_week.csv, figures/E12-1..E12-3
 """
 import pandas as pd
 
-import e11_common as e11
+import e12_common as e12
 from e10_report import BLUE, GREY, INK, MUTED, ORANGE, clean, comma, plt, save_figure
-from e11_common import e10
+from e12_common import e10
 
 GREEN, PINK = "#00b894", "#c2378b"
 WAYS = (("week", "Cùng giờ tuần trước", GREY, "s"), ("old", "Mạng cũ, tự đoán cả ngày", ORANGE, "D"),
@@ -19,7 +19,7 @@ SEEN = ("Mạng cũ, được biết số xe thật của giờ ngay trước", 
 
 
 def example_week():
-    from e11_step2_score import HOUR, OLD, forecasts, seed_way
+    from e12_step2_score import HOUR, OLD, forecasts, seed_way
     situation, network = EXAMPLE
     dataset, start, end = e10.PROBE[situation]
     data = e10.load(dataset)
@@ -33,7 +33,7 @@ def example_week():
     year = 100 * error.sum() / table.actual.sum()
     week = (whole / year).sub(1).abs().max(axis=1).idxmin()
     print("whole year", year.round(1).to_dict(), "week of", week.date(), whole.loc[week].round(1).to_dict())
-    e11.save(table.loc[week:week + 7 * e10.DAY - pd.Timedelta(hours=1)].reset_index(), "example_week.csv", digits=1)
+    e12.save(table.loc[week:week + 7 * e10.DAY - pd.Timedelta(hours=1)].reset_index(), "example_week.csv", digits=1)
 
 
 def figure_example(table):
@@ -55,13 +55,13 @@ def figure_example(table):
     axes[1].set_ylabel("Số xe mỗi giờ", color=INK)
     fig.suptitle(f"Glasgow GD1501_A, tuần {days[0]:%d/%m/%Y}, {EXAMPLE[1]}", x=0.01, ha="left", fontsize=11, color=INK)
     fig.tight_layout()
-    save_figure(fig, "E11-1-hai-bai-toan.png")
+    save_figure(fig, "E12-1-hai-bai-toan.png")
 
 
 def figure_scores(table):
     situations = list(e10.SCORING)[::-1]
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.6), sharey=True, sharex=True)
-    for ax, network in zip(axes, e11.NETWORKS):
+    for ax, network in zip(axes, e12.NETWORKS):
         part = table[table.network == network].set_index("situation").loc[situations]
         for y, (_, row) in enumerate(part.iterrows()):
             values = [row[f"{way}_wape"] for way, *_ in WAYS]
@@ -82,7 +82,7 @@ def figure_scores(table):
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, frameon=False, fontsize=9, ncol=4, loc="lower center")
     fig.tight_layout(rect=(0, 0.06, 1, 1))
-    save_figure(fig, "E11-2-nhom-cham.png")
+    save_figure(fig, "E12-2-nhom-cham.png")
 
 
 def figure_horizon(table):
@@ -109,16 +109,16 @@ def figure_horizon(table):
     handles, labels = axes[0, 0].get_legend_handles_labels()
     fig.legend(handles, labels, frameon=False, fontsize=9, ncol=4, loc="lower center")
     fig.tight_layout(rect=(0, 0.075, 1, 1))
-    save_figure(fig, "E11-3-du-bao-xa.png")
+    save_figure(fig, "E12-3-du-bao-xa.png")
 
 
 def main():
-    if any((e11.OUT / "fits").glob("GD1501_A_ổn_định.*")):
+    if any((e12.OUT / "fits").glob("GD1501_A_ổn_định.*")):
         example_week()
-    figure_example(pd.read_csv(e11.OUT / "example_week.csv", parse_dates=["date_time"]).set_index("date_time"))
+    figure_example(pd.read_csv(e12.OUT / "example_week.csv", parse_dates=["date_time"]).set_index("date_time"))
     for name, draw in (("step2_score.csv", figure_scores), ("step3_horizon.csv", figure_horizon)):
-        if (e11.OUT / name).exists():
-            draw(pd.read_csv(e11.OUT / name))
+        if (e12.OUT / name).exists():
+            draw(pd.read_csv(e12.OUT / name))
 
 
 if __name__ == "__main__":

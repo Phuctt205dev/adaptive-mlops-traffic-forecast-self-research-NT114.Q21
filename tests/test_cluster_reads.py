@@ -58,6 +58,14 @@ class ClusterReadTests(unittest.TestCase):
                 self.assertNotIn('private-token', str(caught.exception))
                 self.assertNotIn('private-profile', str(caught.exception))
 
+    def test_a_lost_link_is_recognized_in_the_words_of_each_system(self):
+        for stderr in ('Unable to connect to the server: dial tcp 10.0.0.1:6443: connectex: A connection attempt failed',
+                       'read tcp: wsarecv: An existing connection was forcibly closed by the remote host.',
+                       'dial tcp 10.0.0.1:6443: connect: no route to host', 'http2: client connection lost'):
+            with self.subTest(stderr=stderr):
+                result, run, _ = self.run_call([self.response(1, stderr), self.response()], 'get', 'pods', '-o', 'json')
+                self.assertEqual((result, run.call_count), ({'items': []}, 2))
+
     def test_writes_and_exec_are_never_replayed_after_transport_error(self):
         for operation in ('patch', 'create', 'delete', 'exec', 'rollout'):
             with self.subTest(operation=operation), \

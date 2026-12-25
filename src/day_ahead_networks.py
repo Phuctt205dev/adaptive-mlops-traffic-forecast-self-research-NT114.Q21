@@ -1,4 +1,4 @@
-"""LSTM and GRU that forecast a whole day at its 00:00, like the trees (experiment E11).
+"""LSTM and GRU that forecast a whole day at its 00:00, like the trees (experiment E12).
 
 A network gets the rows of src/day_ahead_features.py: the same inputs, known at the same
 moment, as the trees. It reads the 24 rows of a day as one sequence, one step per hour, and
@@ -57,7 +57,7 @@ def ordinary_days(rows: pd.DataFrame, target: np.ndarray, level: str) -> np.ndar
     The target is divided by the level of the last 7 days. When a road reopens, or a dead sensor
     that wrote zeros comes back, that level is close to nothing and those days look many times
     too busy. A few of them stretch the scale of the target so far that all other days look alike:
-    11 days of zeros almost doubled the error of a GRU (E11).
+    after 14 days of zeros in a window of 6 months the error was 18.5% instead of 14.0% (E12).
     Each day is compared with what is usual for its weekday, because a road that is only busy on
     Sundays is ordinary.
     """
@@ -82,7 +82,7 @@ def learn_scales(values: np.ndarray, names: list[str], target: np.ndarray, input
     What a network answers to a number far from all it has learned is a matter of luck, so each
     number is also kept between its smallest and largest value of the training days. Trees do that by
     themselves. Without these two rules the error in the first months of the 2020 lockdown was 14% or
-    26%, depending on the seed (E11).
+    26%, depending on the seed (E12).
     """
     scales = {"inputs": list(inputs), "names": list(names), "level": level,
               "lowest_level": _lowest_level(target),

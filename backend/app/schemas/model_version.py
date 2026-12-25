@@ -86,7 +86,7 @@ class TrainingRunCreate(BaseModel):
             "gru",
         ]
     )
-    # LSTM and GRU (E11). The recurrent_* settings of the older ones are ignored: an epoch meant something else.
+    # LSTM and GRU (E12). The recurrent_* settings of the older ones are ignored: an epoch meant something else.
     neural_epochs: int = Field(default=NEURAL_EPOCHS, ge=1, le=200)
     neural_batch_days: int = Field(default=NEURAL_BATCH_DAYS, ge=1, le=366)
     # Hardware Kaggle gives LSTM/GRU. CPU never waits in Kaggle's GPU queue (the default since

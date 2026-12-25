@@ -1,4 +1,4 @@
-"""E11 step 1, question 8: what should a network learn from a closed road (E11 section 4.1)? Exploration group only.
+"""E12 step 1, question 8: what should a network learn from a closed road (E12 section 4.1)? Exploration group only.
 
 Two weeks of the training days are set to zero, as a closed road or a dead sensor records them, from 100 to 86 days
 before the first scored day. The 91 scored days and their inputs stay as recorded. A window of 24 months and one of 6
@@ -7,8 +7,8 @@ months. Ways:
   before    closed, every day teaches (the system until 25/12/2026)
   reopened  closed, the first days after it teach nothing (src/day_ahead_networks.py, ordinary_days)
   both      closed, the days whose last 7 days were all zero teach nothing either
-Usage: e11_step1c_closure.py [--workers 3]
-Output: outputs/e11/step1c_closure.csv
+Usage: e12_step1c_closure.py [--workers 3]
+Output: outputs/e12/step1c_closure.csv
 """
 import argparse
 from concurrent.futures import ProcessPoolExecutor
@@ -17,8 +17,8 @@ from unittest.mock import patch
 import numpy as np
 import pandas as pd
 
-import e11_common as e11
-from e11_common import DAY, e10
+import e12_common as e12
+from e12_common import DAY, e10
 from src.day_ahead_features import HOURS, DayAheadHistory, input_columns
 from src.day_ahead_networks import _lowest_level, ordinary_days
 
@@ -43,7 +43,7 @@ def one(task):
         return ordinary_days(rows, target, level) & (useful | (way != "both"))
 
     with patch.object(training, "ordinary_days", teaches):
-        model = training.fit_network(network, rows, rows[data.target], input_columns(profile), level=e11.level_column(profile), random_state=seed)
+        model = training.fit_network(network, rows, rows[data.target], input_columns(profile), level=e12.level_column(profile), random_state=seed)
     forecast = data.history.replay(model, pd.date_range(day, periods=91))["forecast"]
     hours = e10.scored_hours(data, day, day + 91 * DAY)
     return {"dataset": dataset, "months": months, "network": network, "seed": seed, "way": way, "hours": len(hours),
@@ -55,7 +55,7 @@ def main():
     parser.add_argument("--workers", type=int, default=3)
     workers = parser.parse_args().workers
     tasks = [(dataset, months, network, seed, way) for dataset in SCORED for months in (24, 6)
-             for network in e11.NETWORKS for seed in SEEDS for way in WAYS]
+             for network in e12.NETWORKS for seed in SEEDS for way in WAYS]
     rows = []
     for first in range(0, len(tasks), 12 * workers):
         with ProcessPoolExecutor(workers) as pool:
@@ -64,7 +64,7 @@ def main():
     table = pd.DataFrame(rows)
     print(table.pivot_table(index=["months", "dataset", "network"], columns="way", values="wape", sort=False).round(1).to_string())
     print(table.pivot_table(index="months", columns="way", values=["wape", "target_spread"], sort=False).round(2).to_string())
-    e11.save(table, "step1c_closure.csv")
+    e12.save(table, "step1c_closure.csv")
 
 
 if __name__ == "__main__":

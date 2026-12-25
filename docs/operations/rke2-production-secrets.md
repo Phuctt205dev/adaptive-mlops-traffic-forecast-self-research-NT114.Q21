@@ -28,6 +28,28 @@ Không dán giá trị secret vào chat, issue hay commit. Trước khi sửa, s
 ngoài git:
 `kubectl -n $NS get secret traffic-secrets -o yaml > ~/traffic-secrets.backup.yaml && chmod 600 ~/traffic-secrets.backup.yaml`.
 
+## Trước khi làm: tên deployment và cách khởi động lại API
+
+**Slot đang phục vụ thay đổi sau mỗi lần phát hành.** Tài liệu này viết `api`, `tree-next`, `neural-next`; hãy thay bằng
+tên thật đọc từ Service:
+
+```bash
+kubectl -n $NS get svc traffic-api traffic-training-tree traffic-training-worker -o custom-columns=SVC:.metadata.name,SLOT:.spec.selector.app
+```
+
+**Không chạy `rollout restart` thẳng cho API.** Mỗi node chỉ chứa một bản API và chỉ node-02, node-03 được dùng, nên với
+`maxSurge: 1, maxUnavailable: 0` bản thứ ba không có chỗ và lệnh đứng yên (25/12/2026). Đổi tạm để thay tại chỗ, từng bản một
+(web vẫn còn một bản phục vụ), rồi trả lại:
+
+```bash
+API=api-next    # slot đang phục vụ
+kubectl -n $NS patch deployment $API --type merge -p '{"spec":{"strategy":{"rollingUpdate":{"maxSurge":0,"maxUnavailable":1}}}}'
+kubectl -n $NS rollout restart deployment/$API && kubectl -n $NS rollout status deployment/$API
+kubectl -n $NS patch deployment $API --type merge -p '{"spec":{"strategy":{"rollingUpdate":{"maxSurge":1,"maxUnavailable":0}}}}'
+```
+
+**Đã làm 25/12/2026:** bước 1–5 và (6). Còn `APP_ENV=production`: chờ bản có thay đổi nêu ở mục "Bật production".
+
 ## Thứ tự đổi (mỗi bước độc lập, làm khi không có training đang chạy)
 
 | Bước | Key | Ai dùng | Ảnh hưởng khi đổi |
@@ -86,12 +108,19 @@ Tên đăng nhập nằm ở key `AIRFLOW_ADMIN_USERNAME` của `traffic-config`
 ### 5. MinIO root (làm trong khung bảo trì)
 
 MinIO đọc root credential từ biến môi trường lúc khởi động. Mọi client đọc cùng hai key này, nên phải khởi động
-lại tất cả: `minio`, `mlflow`, `api`, worker đang phục vụ, `airflow-*`. Trước khi làm, sao lưu Postgres và MinIO
+lại tất cả: `minio`, `mlflow`, `api`, worker đang phục vụ, `airflow-*`. API chỉ tiếp tục phục vụ trong lúc MinIO khởi động
+lại nếu bản đang chạy đã có thay đổi "serving-ready không hỏi MinIO, MLflow" (25/12/2026); bản cũ hơn sẽ rút cả hai pod
+và web ngừng. Trước khi làm, sao lưu Postgres và MinIO
 (xem `backup-restore.md`). Cách an toàn hơn về lâu dài: tạo access key riêng cho ứng dụng bằng `mc admin user svcacct`
 và trỏ `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` của các role vào key đó. Việc này cần sửa
 `deployment/rke2/roles/*.json` và nên làm thành một thay đổi riêng.
 
 ## Bật production
+
+**Điều kiện:** manifest API đang chạy phải cấp `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` cho cả hai init container
+`restore-cache` và `artifact-sync` (thêm 25/12/2026). Với manifest cũ hơn, hai init này thấy khóa `AWS_*` mặc định nên
+từ chối khởi động ở chế độ production: ngày 25/12 bản API mới kẹt ở `restore-cache`, chỉ còn một pod phục vụ trong
+hơn 4 phút, tới khi đặt lại `APP_ENV=development`. **Quay về bản phát hành cũ hơn cũng phải đặt lại `development` trước.**
 
 Sau khi đổi xong các bước 1–5, kiểm tra lại mà không in giá trị:
 
@@ -109,8 +138,10 @@ Khi các key mà API kiểm tra đều `ok` (`AIRFLOW_SQL_ALCHEMY_CONN`, `DATABA
 
 ```bash
 kubectl -n $NS patch configmap traffic-config --type merge -p '{"data":{"APP_ENV":"production"}}'
-kubectl -n $NS rollout restart deployment/api && kubectl -n $NS rollout status deployment/api
 ```
 
-Nếu API không lên được, đặt lại `APP_ENV` thành `development` rồi khởi động lại API. Log khởi động liệt kê đúng tên
+Rồi khởi động lại API tại chỗ theo mục "Trước khi làm" ở trên. Không dùng `rollout restart` trần: mỗi node chỉ chứa
+một pod API nên lệnh sẽ chờ mãi.
+
+Nếu API không lên được, đặt lại `APP_ENV` thành `development`; pod đang kẹt tự khởi động lại sau 1–3 phút. Log khởi động liệt kê đúng tên
 các key còn yếu (không in giá trị).

@@ -1,12 +1,12 @@
-"""E11 steps 4 and 5: what the Models page will show (E11 design 3.5 and 3.6).
+"""E12 steps 4 and 5: what the Models page will show (E12 design 3.5 and 3.6).
 
 LSTM and GRU of the three regions of step 4 of E10, trained by the system's own function: 3 folds, final test on the
-last 15%, then a last fit on the whole window. Three ways: the networks before E11 ("old"), the new ones ("new"), and
+last 15%, then a last fit on the whole window. Three ways: the networks before E12 ("old"), the new ones ("new"), and
 the new ones with the input selection the system turns on at a retrain ("selected"). Then the two demo regions, whose
 data is synthetic, with the new networks only. The saved explanation (SHAP) is left out, as in E10. The processor time
 hardly depends on what else the machine is doing.
-Usage: e11_step4_system.py [--workers 4] [word ...]   (words filter "region network way" and replace only those rows)
-Output: outputs/e11/step4_system.csv
+Usage: e12_step4_system.py [--workers 4] [word ...]   (words filter "region network way" and replace only those rows)
+Output: outputs/e12/step4_system.csv
 """
 import argparse
 import contextlib
@@ -20,8 +20,8 @@ from unittest.mock import patch
 
 import pandas as pd
 
-import e11_common as e11
-from e11_common import e10
+import e12_common as e12
+from e12_common import e10
 import e10_step4_system as e10_step4
 import e10_step6_synthetic as e10_step6
 
@@ -32,7 +32,7 @@ OLD_START = {"I-94": "2015-07-02"}   # the older networks refuse 2015-07-01: the
 
 def tasks():
     for region in WINDOWS:
-        for network in e11.NETWORKS:
+        for network in e12.NETWORKS:
             for way in FAMILIES if region in e10_step4.WINDOWS else ("new",):
                 yield region, network, way
 
@@ -53,7 +53,7 @@ def one(task):
     with tempfile.TemporaryDirectory() as folder, patch.object(time_series_cross_validation, "_load_mlflow", return_value=None), \
             contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
         began, processor = time.perf_counter(), time.process_time()
-        done = train_region_recurrent_candidate([network.lower()], network, str(e10.ROOT / file), folder, "e11", "e11", "e11", config,
+        done = train_region_recurrent_candidate([network.lower()], network, str(e10.ROOT / file), folder, "e12", "e12", "e12", config,
                                                 model_family=getattr(model_variants, FAMILIES[way]))["candidates"][0]
         seconds, processor = time.perf_counter() - began, time.process_time() - processor
         size = os.path.getsize(done["model_file"]) / 2**20
@@ -72,7 +72,7 @@ def main():
     args = parser.parse_args()
     todo = [task for task in tasks() if all(word in " ".join(task) for word in args.words)]
     rows = []
-    # One process per run. ProcessPoolExecutor(max_tasks_per_child=...) stopped for good in e11_fits.py (Python 3.11).
+    # One process per run. ProcessPoolExecutor(max_tasks_per_child=...) stopped for good in e12_fits.py (Python 3.11).
     with get_context("spawn").Pool(args.workers, maxtasksperchild=1) as pool:
         for result in pool.imap_unordered(one, todo):
             rows.append(result)
@@ -81,12 +81,12 @@ def main():
                   f"{row['cpu_seconds']:.0f} s CPU  {row['model_mb']:.2f} MB  {row['inputs']} inputs  {row['folds']}", flush=True)
     if args.words:          # the other runs stay as they were saved
         done = {(row["region"], row["network"], row["way"]) for row in rows}
-        saved = pd.read_csv(e11.OUT / "step4_system.csv", keep_default_na=False, na_values=[""]).to_dict("records")
+        saved = pd.read_csv(e12.OUT / "step4_system.csv", keep_default_na=False, na_values=[""]).to_dict("records")
         rows += [row for row in saved if (row["region"], row["network"], row["way"]) not in done]
     order = {task: number for number, task in enumerate(tasks())}
     table = pd.DataFrame(sorted(rows, key=lambda row: order[row["region"], row["network"], row["way"]]))
     print(table.round(2).to_string(index=False))
-    e11.save(table, "step4_system.csv")
+    e12.save(table, "step4_system.csv")
 
 
 if __name__ == "__main__":

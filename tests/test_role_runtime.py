@@ -181,6 +181,36 @@ class DrainTests(unittest.TestCase):
         self.assertEqual(app.state.serving_lifecycle.inflight, 0)
 
 
+class ServingReadyTests(unittest.TestCase):
+    """Kubernetes stops sending viewers to a copy that is not serving-ready. Both copies share
+    MinIO and MLflow, so waiting for those would take the whole website down with them."""
+
+    def ready(self, *, database='healthy', stores='healthy', warmed=True):
+        from backend.app.api.routes import health
+        app = FastAPI()
+        install_lifecycle(app)
+        app.state.serving_lifecycle.warmed = warmed
+        with patch.object(health, '_database_health', return_value={'status': database}), \
+                patch.object(health, '_http_health', return_value={'status': stores}):
+            client = TestClient(app)     # no lifespan: the active models are not loaded here
+            return client.get('/api/v1/health/serving-ready')
+
+    def test_a_copy_keeps_serving_while_the_file_store_and_mlflow_are_down(self):
+        response = self.ready(stores='unhealthy')
+        self.assertEqual((response.status_code, response.json()['status']), (200, 'ready'))
+
+    def test_a_copy_without_the_database_or_its_models_is_not_ready(self):
+        self.assertEqual(self.ready().status_code, 200)
+        self.assertEqual(self.ready(database='unhealthy').status_code, 503)
+        self.assertEqual(self.ready(warmed=False).status_code, 503)
+
+    def test_the_full_health_page_still_reports_the_file_store(self):
+        from backend.app.api.routes import health
+        with patch.object(health, '_database_health', return_value={'status': 'healthy'}), \
+                patch.object(health, '_http_health', return_value={'status': 'unhealthy'}):
+            self.assertEqual(health.readiness().status_code, 503)
+
+
 class MemoryS3:
     def __init__(self):
         self.objects = {}

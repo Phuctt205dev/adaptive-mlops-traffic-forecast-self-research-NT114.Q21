@@ -5,7 +5,7 @@
 | Mô hình | `model_family` | Lý do đổi và số đo |
 | --- | --- | --- |
 | RandomForest, XGBoost, LightGBM | `tree_day_ahead` | [E10](../../experiments/E10-dau-vao-nhom-cay.md) |
-| LSTM, GRU | `neural_day_ahead` | [E11](../../experiments/E11-lstm-gru-du-bao-ca-ngay.md) |
+| LSTM, GRU | `neural_day_ahead` | [E12](../../experiments/E12-lstm-gru-du-bao-ca-ngay.md) |
 
 Năm mô hình làm **cùng một bài**: lúc 00:00, dự báo 24 giờ của ngày đó, từ cùng 16 đầu vào, và được chấm trên cùng
 các giờ. Vì vậy MAE trên trang Models so được với nhau, và việc hệ thống chọn mô hình theo MAE là công bằng.
@@ -44,14 +44,14 @@ Một ngày là một chuỗi 24 bước, mỗi bước là một giờ. Mạng 
   phải có, kể cả khi bộ chọn đầu vào bỏ bớt cột khác.
 - Số nào nằm ngoài khoảng đã gặp lúc học thì lấy số gần nhất trong khoảng đó. Trong ba tháng đầu của đợt phong tỏa
   2020, đổi seed làm sai số của LSTM dao động từ 12,6% đến 15,5%. Thiết kế trước đó không có luật này và còn đọc cả
-  mức 7 ngày làm đầu vào thì dao động từ 14,7% đến 25,6% (E11 mục 4.1).
+  mức 7 ngày làm đầu vào thì dao động từ 14,7% đến 25,6% (E12 mục 4.1).
 - Các phép đổi này nằm ở `src/day_ahead_networks.py`, dùng chung cho huấn luyện, dự báo và SHAP. Tệp
   `*_preprocessors.pkl` đi kèm mô hình chỉ chứa số thuần, không chứa lớp nào của dự án.
 - Huấn luyện ở `src/day_ahead_network_training.py`, hình dạng mạng ở `src/models/recurrent.py` (`build_day_network`).
 
 **Hai ô cài đặt trên form train:** *Epochs* (mặc định 40) và *Batch size (days)* (mặc định 32). Tốc độ học giảm dần về 0
 theo số epoch, nên mạng luôn học đủ số epoch đã chọn, không dừng sớm. Tăng số epoch không làm mạng tốt hơn: 80 epoch
-cho kết quả kém 40 epoch, và cửa sổ càng ngắn thì càng rõ (E11 mục 4.1).
+cho kết quả kém 40 epoch, và cửa sổ càng ngắn thì càng rõ (E12 mục 4.1).
 
 ## Dự báo trên web
 
@@ -74,7 +74,7 @@ cho kết quả kém 40 epoch, và cửa sổ càng ngắn thì càng rõ (E11 m
 - Kết quả lưu kèm `forecast_origin`, `days_ahead` và những đầu vào mô hình đã đọc.
 - **Ngày 5–7 là chỗ yếu nhất khi giao thông đang đổi nhanh**, vì sai lệch của ngày trước cộng dồn sang ngày sau. Trong
   năm COVID ở cảm biến GD1351_R, dự báo cho ngày thứ 7 còn kém cách lặp lại tuần trước: LSTM sai 26,7%, GRU 22,5%,
-  LightGBM 21,8%, lặp lại tuần trước 20,5% (E10 và E11 mục 4.3). Lúc đó chỉ nên tin dự báo cho hôm nay và ngày mai.
+  LightGBM 21,8%, lặp lại tuần trước 20,5% (E10 và E12 mục 4.3). Lúc đó chỉ nên tin dự báo cho hôm nay và ngày mai.
 
 ## Chấm điểm
 
@@ -83,7 +83,7 @@ Luật chia nằm ở `src/training_splits.py`, năm mô hình dùng chung.
 
 Bản đem phục vụ: cây và LSTM học lại **100%** cửa sổ sau khi chấm xong ([E9](../../experiments/E9-tai-huan-luyen-ba-muc.md)).
 GRU thì **dùng luôn bản đã được chấm**, tức là học 85% đầu: học thêm 15% cuối chỉ tốt hơn ở 5/8 lần thử, chưa đủ 6 lần như
-luật đã đặt ra (E11 mục 4.6). Muốn đổi thì sửa `SERVED_NETWORK_LEARNS_THE_WHOLE_WINDOW` trong
+luật đã đặt ra (E12 mục 4.6). Muốn đổi thì sửa `SERVED_NETWORK_LEARNS_THE_WHOLE_WINDOW` trong
 `src/day_ahead_network_training.py`.
 
 ## Khi phát hành và khi quay lại bản cũ
@@ -111,7 +111,7 @@ luật đã đặt ra (E11 mục 4.6). Muốn đổi thì sửa `SERVED_NETWORK_
 
 - **Đoạn dài toàn số 0** (đường đóng, cảm biến hỏng ghi số 0): LSTM, GRU bỏ qua mấy ngày đầu sau khi có xe trở lại, vì
   so với mức 7 ngày trước đó thì những ngày này trông đông gấp nhiều lần (`ordinary_days` trong
-  `src/day_ahead_networks.py`, E11 mục 4.1 câu 8). Sai số vẫn tăng nhẹ nếu cửa sổ train ngắn. Nếu biết chắc là cảm
+  `src/day_ahead_networks.py`, E12 mục 4.1 câu 8). Sai số vẫn tăng nhẹ nếu cửa sổ train ngắn. Nếu biết chắc là cảm
   biến hỏng thì nên xóa hẳn những giờ đó khỏi dataset thay vì để số 0.
 - Chưa dùng bản tin dự báo thời tiết. Nếu có, đó là đầu vào đáng thử nhất.
 - **Cửa sổ train quá ngắn thì mô hình có thể kém cách lặp lại tuần trước.** Thử trên thuê xe với cây: học 3–4 tháng thì

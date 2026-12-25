@@ -66,7 +66,7 @@ def build_day_network(
     dropout_rate=0.2,
     learning_rate=0.003,
 ):
-    """Build an LSTM or GRU that reads a day hour by hour and answers for each hour (E11).
+    """Build an LSTM or GRU that reads a day hour by hour and answers for each hour (E12).
 
     What it reads is prepared in src/day_ahead_networks.py. The learning rate falls to zero
     along a cosine over ``updates`` steps, so the network settles by itself and no days have

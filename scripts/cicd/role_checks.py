@@ -63,7 +63,7 @@ def fixtures(directory):
 
 
 def day_networks(directory, models):
-    """LSTM and GRU that forecast a whole day (E11): 24 steps in, 24 forecasts out, scales of plain numbers."""
+    """LSTM and GRU that forecast a whole day (E12): 24 steps in, 24 forecasts out, scales of plain numbers."""
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     import joblib
     import numpy as np

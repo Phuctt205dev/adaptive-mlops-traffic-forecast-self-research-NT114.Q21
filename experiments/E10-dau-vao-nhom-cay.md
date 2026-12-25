@@ -123,7 +123,7 @@ Chạy lại sáu cách cập nhật của E9 trên năm tình huống của E9,
 ### 3.8 Giới hạn biết trước
 
 - **Đã thử nhanh trước khi viết thiết kế này.** Một bộ đầu vào gần giống bộ đầy đủ đã được thử với LightGBM trên cả tám tình huống giao thông ở mục 2 và 3, nên kết quả LightGBM của nhóm chấm không còn hoàn toàn bất ngờ. XGBoost, RandomForest, phần thuê xe 10–12/2012, bước 3 và bước 4 thì chưa từng chạy.
-- Chỉ sửa nhóm cây. LSTM, GRU vẫn dự báo từng giờ và được biết số xe của giờ ngay trước, nên MAE của hai nhóm **chưa so được với nhau** (đã sửa ở [E11](E11-lstm-gru-du-bao-ca-ngay.md)).
+- Chỉ sửa nhóm cây. LSTM, GRU vẫn dự báo từng giờ và được biết số xe của giờ ngay trước, nên MAE của hai nhóm **chưa so được với nhau** (đã sửa ở [E12](E12-lstm-gru-du-bao-ca-ngay.md)).
 - Chưa dùng bản tin dự báo thời tiết. Nếu có, nó thay được phần "thời tiết đã đo".
 - Ba cảm biến Glasgow ở cùng thành phố và cùng thời gian, nên nhóm dò và nhóm chấm không độc lập hoàn toàn.
 
@@ -363,7 +363,7 @@ Cây mới vẫn hơn cách chép tuần trước 13–21%, nhưng **kém cây c
 | --- | --- | --- |
 | 1 | Đầu vào mới là mặc định khi train nhóm cây; Dashboard, Prediction và Model Quality dùng cùng cách tính | Làm trong cùng PR với file này ([hướng dẫn](../docs/guides/DAY_AHEAD_FORECASTS.md)) |
 | 2 | Train lại từng vùng rồi Activate thì mới có đầu vào mới; mô hình cũ vẫn chạy như trước | Người dùng làm trên web |
-| 3 | Cho LSTM, GRU cũng dự báo cả ngày từ 00:00, để năm mô hình cùng làm một bài toán | Xong ở [E11](E11-lstm-gru-du-bao-ca-ngay.md) |
+| 3 | Cho LSTM, GRU cũng dự báo cả ngày từ 00:00, để năm mô hình cùng làm một bài toán | Xong ở [E12](E12-lstm-gru-du-bao-ca-ngay.md) |
 
 **So với dự đoán ở mục 3.7:** XGBoost và RandomForest đúng (chênh LightGBM tối đa 0,5 và 0,7 điểm). Sai số ngày thứ 7 chỉ gấp 1,02–1,31 lần ngày thứ 1, tốt hơn dự đoán ở 5/6 tình huống. Thời gian huấn luyện đúng: gấp 0,8–1,7 lần trước (tính bằng thời gian CPU, năm vùng ở mục 4.5 và 4.7).
 

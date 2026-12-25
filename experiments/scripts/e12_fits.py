@@ -1,14 +1,14 @@
-"""E11 step 2, first half: every network that is scored, and its forecasts (E11 design 3.3 and 3.4).
+"""E12 step 2, first half: every network that is scored, and its forecasts (E12 design 3.3 and 3.4).
 
 One task = one fit: a period, a network, a seed and the 00:00 at which it was trained. The network forecasts the
 28 days that follow, each day from its own 00:00. The networks of seed 42 also forecast 30 days in a row from every
 third day, like step 3 of E10. On the exploration group a network serves 91 days (61 for the bike rentals).
-"old" are the networks before E11, trained as the system trained them (72 hours, 3 epochs, batch 32). They need the
+"old" are the networks before E12, trained as the system trained them (72 hours, 3 epochs, batch 32). They need the
 hour right before the forecast hour, so within a day they read their own forecasts; the weather of those hours is the
 one that was measured later, which nobody has at 00:00. Their one-hour-ahead forecasts are kept for comparison.
 Finished tasks are skipped, so the script can be stopped and started again.
-Usage: e11_fits.py [--workers 4] [--group scoring|probe] [word ...]   (words filter "period network kind seed date")
-Output: outputs/e11/fits/*.csv.gz (not in git; e11_step2_score.py turns them into tables)
+Usage: e12_fits.py [--workers 4] [--group scoring|probe] [word ...]   (words filter "period network kind seed date")
+Output: outputs/e12/fits/*.csv.gz (not in git; e12_step2_score.py turns them into tables)
 """
 import argparse
 import time
@@ -17,22 +17,22 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 import numpy as np
 import pandas as pd
 
-import e11_common as e11
-from e11_common import DAY, EVERY, e10
+import e12_common as e12
+from e12_common import DAY, EVERY, e10
 
-FITS, HORIZON, STEP = e11.OUT / "fits", 30, 3
+FITS, HORIZON, STEP = e12.OUT / "fits", 30, 3
 SEQUENCE, OLD_EPOCHS, OLD_BATCH = 72, 3, 32
 
 
 def every(situation):
-    return e11.PROBE_EVERY.get(situation, EVERY)
+    return e12.PROBE_EVERY.get(situation, EVERY)
 
 
 def tasks(group):
     for situation, (_dataset, start, end) in getattr(e10, group.upper()).items():
         for day in pd.date_range(start, pd.Timestamp(end) - DAY, freq=f"{every(situation)}D"):
-            for name in e11.NETWORKS:
-                for seed in e11.SEEDS:
+            for name in e12.NETWORKS:
+                for seed in e12.SEEDS:
                     yield situation, name, "new", seed, day
                 yield situation, name, "old", e10.SEED, day
 
@@ -43,7 +43,7 @@ def path(task):
 
 
 def new_network(dataset, name, seed, day, days, origins):
-    history, network = e10.load(dataset).history, e11.fit(dataset, name, day, seed)
+    history, network = e10.load(dataset).history, e12.fit(dataset, name, day, seed)
     block = history.replay(network, days)["forecast"]
     ahead = [history.forecast(network, origin, HORIZON)[["forecast"]].assign(origin=origin) for origin in origins]
     return block.to_frame("forecast"), ahead

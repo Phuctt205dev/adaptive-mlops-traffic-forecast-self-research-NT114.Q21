@@ -4,7 +4,7 @@ The dataset of a region may already hold the hours that are being forecast (synt
 runs into the future, real data is replayed). A forecast must not use them: today is
 forecast from its 00:00, and later days from today's 00:00. The three pages must also show
 the same forecast for the same hour. tests/test_day_ahead_network_serving.py runs all of this
-again with an LSTM and a GRU (E11).
+again with an LSTM and a GRU (E12).
 """
 from datetime import UTC, datetime
 from io import BytesIO

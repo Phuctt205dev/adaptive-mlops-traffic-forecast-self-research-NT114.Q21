@@ -1,10 +1,10 @@
-"""E11 step 1: which network should forecast a whole day? Every design that was tried, on the exploration group only.
+"""E12 step 1: which network should forecast a whole day? Every design that was tried, on the exploration group only.
 
-E11 design 3.2. A new network every 91 days (61 for the bike rentals) makes 18 fits per design and seed. This script
+E12 design 3.2. A new network every 91 days (61 for the bike rentals) makes 18 fits per design and seed. This script
 trains them side by side in one graph, with the cells, first weights, loss (Huber) and optimizer (Adam) of Keras,
-which takes a tenth of the time. The chosen design was then trained by the system itself: e11_fits.py --group probe.
-Usage: e11_step1_designs.py [--workers 4] [word ...]   (words filter "design network"; without words, all are saved)
-Output: outputs/e11/step1_designs.csv
+which takes a tenth of the time. The chosen design was then trained by the system itself: e12_fits.py --group probe.
+Usage: e12_step1_designs.py [--workers 4] [word ...]   (words filter "design network"; without words, all are saved)
+Output: outputs/e12/step1_designs.csv
 """
 import argparse
 import time
@@ -14,8 +14,8 @@ from dataclasses import dataclass, replace
 import numpy as np
 import pandas as pd
 
-import e11_common as e11
-from e11_common import DAY, e10
+import e12_common as e12
+from e12_common import DAY, e10
 from src.day_ahead_features import is_past_target
 from src.day_ahead_networks import SMALLEST_LEVEL
 
@@ -98,7 +98,7 @@ def calendar(days, holiday, kind):
 
 def dataset_days(dataset):
     """Every day of a dataset with what was known at its 00:00."""
-    data, table = e10.load(dataset), e11.whole_days(dataset)
+    data, table = e10.load(dataset), e12.whole_days(dataset)
     days, history = table.index[::24], data.history
     rows = (days - history.days[0]).days.to_numpy()[:, None] - np.arange(14, 0, -1)
     return {"days": days, "holiday": history.holiday[rows[:, -1] + 1], "actual": table[data.target].to_numpy().reshape(-1, 24),
@@ -267,7 +267,7 @@ class Networks:
 def fits(design):
     """One entry per network: the days it learns and the days it forecasts."""
     for situation, (dataset, start, end) in e10.PROBE.items():
-        d, every, start, end = dataset_days(dataset), e11.PROBE_EVERY[situation], pd.Timestamp(start), pd.Timestamp(end)
+        d, every, start, end = dataset_days(dataset), e12.PROBE_EVERY[situation], pd.Timestamp(start), pd.Timestamp(end)
         for day in pd.date_range(start, end - DAY, freq=f"{every}D"):
             first = max(d["first"], day - pd.DateOffset(months=design.months))
             learn = np.flatnonzero((d["days"] >= first) & (d["days"] < day))
@@ -359,7 +359,7 @@ def main():
     table = pd.concat(tables)
     print(summary(table).round(2).to_string())
     if not args.words:
-        e11.save(table, "step1_designs.csv")
+        e12.save(table, "step1_designs.csv")
 
 
 if __name__ == "__main__":

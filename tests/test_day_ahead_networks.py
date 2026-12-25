@@ -1,4 +1,4 @@
-"""LSTM and GRU that forecast a whole day at its 00:00, like the trees (E11).
+"""LSTM and GRU that forecast a whole day at its 00:00, like the trees (E12).
 
 They read the same inputs as the trees and are scored on the same hours, so their errors can be
 compared. What is tested here: nothing of a scored day reaches the network that is scored on it,
@@ -309,7 +309,7 @@ class ScoredFits(TrainingCase):
         self.assertEqual(candidate["final_fit"], {"window": "development_and_test", "rows": 744, "development_rows": 624})
 
     def test_the_gru_that_was_scored_is_the_one_that_serves(self):
-        # E11 step 6: learning the last 15% as well helped the LSTM, for the GRU it was not shown.
+        # E12 step 6: learning the last 15% as well helped the LSTM, for the GRU it was not shown.
         candidate = self.train(dataset(days=50), model="GRU")
         self.assertEqual([options["purpose"] for *_rest, options in self.fits], ["cv_full"] * 2 + ["final"])
         rows, target, *_rest = self.fits[-1]

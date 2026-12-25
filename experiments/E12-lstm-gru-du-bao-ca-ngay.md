@@ -1,4 +1,4 @@
-# E11 — LSTM, GRU dự báo cả ngày từ 00:00 thì tốt đến đâu?
+# E12 — LSTM, GRU dự báo cả ngày từ 00:00 thì tốt đến đâu?
 
 > **Cập nhật:** 25/12/2026 · **Trạng thái:** đã chạy, đã kiểm. Đạt 4/5 tiêu chí.
 > **Kết luận ngắn:** Trước đây LSTM, GRU được biết số xe thật của giờ ngay trước, nên sai số của chúng không so được với cây. Nay chúng dự báo **cả ngày một lần, lúc 00:00**, từ đúng những thông tin của cây. Trên dữ liệu thật, mạng mới hơn cách chép tuần trước và hơn mạng cũ ở **12/12 ô**. So với LightGBM, **GRU sai ít hơn 5,4%, LSTM ngang** (−1,9%). Train tốn ít hơn một nửa CPU.
@@ -25,7 +25,7 @@ Sau [E10](E10-dau-vao-nhom-cay.md), ba mô hình cây dự báo **cả ngày m�
 - **So như hiện nay thì dễ chọn nhầm.** Ở thuê xe, hai mạng trông tốt hơn hẳn LightGBM (khoảng 15% so với 20,5%), và trên production hệ thống đã chọn GRU ([E8](E8-bai-toan-thue-xe.md)). Nhưng khi phải dự báo cho ngày mai thì GRU loại đó sai 24,3%, kém cả cách chép tuần trước.
 - **Mạng cũ học chưa tốt.** Dù được biết giờ ngay trước, nó vẫn kém LightGBM ở ba trong bốn nơi. Vậy không chỉ cần đổi bài toán, mà còn phải xem lại mạng nên đọc gì và học thế nào.
 
-![Một tuần, ba cách](figures/E11-1-hai-bai-toan.png)
+![Một tuần, ba cách](figures/E12-1-hai-bai-toan.png)
 
 *Cách đọc hình:* một tuần bình thường của nhóm dò (tuần có sai số gần với cả năm nhất, không chọn bằng mắt), mô hình GRU. Hình trên và hình giữa là **cùng một mạng cũ**: được biết giờ ngay trước thì sai 16,2%, tự đoán cả ngày thì sai 20,7% và đường dự báo trễ hơn thực tế. Hình dưới là mạng mới, làm đúng bài khó đó, sai 14,1%.
 
@@ -35,8 +35,8 @@ Sau [E10](E10-dau-vao-nhom-cay.md), ba mô hình cây dự báo **cả ngày m�
 
 | Từ | Nghĩa |
 | --- | --- |
-| *Mạng cũ* | LSTM, GRU trước E11: đọc 72 giờ liền trước để đoán một giờ (`neural_sequence`) |
-| *Mạng mới* | LSTM, GRU của E11: lúc 00:00 đoán cả 24 giờ của ngày (`neural_day_ahead`) |
+| *Mạng cũ* | LSTM, GRU trước E12: đọc 72 giờ liền trước để đoán một giờ (`neural_sequence`) |
+| *Mạng mới* | LSTM, GRU của E12: lúc 00:00 đoán cả 24 giờ của ngày (`neural_day_ahead`) |
 | *Cây* | RandomForest, XGBoost, LightGBM với đầu vào của E10 (`tree_day_ahead`) |
 | *Cùng giờ tuần trước* | Mốc ngây thơ: lấy đúng số xe của giờ này tuần trước, không cần mô hình |
 | *WAPE* | Tổng số xe đoán lệch chia tổng số xe thật, tính bằng % |
@@ -166,17 +166,18 @@ Mạng được chấm chỉ học 85% đầu của cửa sổ, vì 15% cuối d
 
 ### 3.10 Thay đổi so với thiết kế này
 
-Ba thay đổi, đều có **trước khi tính điểm lần nào** trên nhóm chấm:
+Bốn thay đổi. Ba điều đầu có **trước khi tính điểm lần nào** trên nhóm chấm:
 
-1. **Sửa một lỗi mà lượt soát mã độc lập tìm ra: đoạn dài toàn số 0 làm hỏng mạng.** Đường đóng một tuần, hoặc cảm biến hỏng ghi số 0, thì mức 7 ngày gần bằng 0. Chia cho mức đó, mấy ngày đầu sau khi mở lại trông đông gấp nhiều lần bình thường, và kéo giãn thang số đến mức mọi ngày khác trông như nhau. Nay những ngày đó không dùng để học. Cách sửa được chọn và đo trên nhóm dò (mục 4.1, câu 8). **Không cửa sổ học nào của nhóm chấm có ngày như vậy**, nên mọi mạng được chấm giống hệt trước và sau khi sửa. Trên nhóm dò chỉ I‑94 có hai ngày bị bỏ (11 và 12/06/2015, ngay sau đoạn mất dữ liệu 308 ngày); số của nó ở mục 4.1 đã được tính lại.
-2. Tệp dự báo mà `e11_fits.py` ghi có một cột thời gian mang sai tên. Đã sửa tên cột, con số không đổi.
+1. **Sửa một lỗi mà lượt soát mã độc lập tìm ra: đoạn dài toàn số 0 làm hỏng mạng.** Đường đóng một tuần, hoặc cảm biến hỏng ghi số 0, thì mức 7 ngày gần bằng 0. Chia cho mức đó, mấy ngày đầu sau khi mở lại trông đông gấp nhiều lần bình thường, và kéo giãn thang số đến mức mọi ngày khác trông như nhau. Nay những ngày đó không dùng để học. Cách sửa được chọn và đo trên nhóm dò (mục 4.1, câu 8). **Không cửa sổ học nào của nhóm chấm có ngày như vậy**, nên mọi mạng được chấm giống hệt trước và sau khi sửa. Trên nhóm dò chỉ I‑94 có hai ngày bị bỏ (11 và 12/06/2015, ngay sau đoạn mất dữ liệu 308 ngày); số của nó ở bảng cuối câu 7 mục 4.1 đã được tính lại, nhích lên chưa đến 0,1 điểm.
+2. Tệp dự báo mà `e12_fits.py` ghi có một cột thời gian mang sai tên. Đã sửa tên cột, con số không đổi.
 3. Máy tính khởi động lại giữa chừng và mất 179 trong 592 lượt train đã xong. Toàn bộ được chạy lại bằng cùng mã, cùng seed.
+4. **Đổi số thực nghiệm từ E11 thành E12** sau khi chấm, vì trong lúc đó một thực nghiệm khác đã lên hệ thống với số E11 ([thử vận hành đợt 2](E11-thu-van-hanh-dot-2.md)). Các commit trước đó của thực nghiệm này vì vậy ghi "e11". Nội dung, tiêu chí và số liệu không đổi.
 
 ## 4. Kết quả
 
 ### 4.1 Bước 1 — mạng nên đọc gì và học thế nào?
 
-Con số dưới đây là **mức chênh WAPE so với LightGBM của E10**, trung bình bốn tình huống của nhóm dò; âm là tốt hơn LightGBM. Đủ 46 cách đã thử, từng tình huống và từng seed, ở [step1_designs.csv](outputs/e11/step1_designs.csv). Các câu hỏi được thử lần lượt từ trên xuống, câu sau giữ lựa chọn của câu trước.
+Con số dưới đây là **mức chênh WAPE so với LightGBM của E10**, trung bình bốn tình huống của nhóm dò; âm là tốt hơn LightGBM. Đủ 46 cách đã thử, từng tình huống và từng seed, ở [step1_designs.csv](outputs/e12/step1_designs.csv). Các câu hỏi được thử lần lượt từ trên xuống, câu sau giữ lựa chọn của câu trước.
 
 | Câu hỏi nhỏ | Các cách đã thử | So LightGBM |
 | --- | --- | --- |
@@ -203,7 +204,7 @@ Con số dưới đây là **mức chênh WAPE so với LightGBM của E10**, tr
 - **40 epoch cho mọi độ dài cửa sổ.** Đã thử cho cửa sổ ngắn học nhiều epoch hơn để bù số lần cập nhật, nhưng càng học càng kém: cửa sổ 5 tháng học 40 → 80 → 180 epoch thì chênh +18% → +24% → +32%; cửa sổ 10 tháng học 40 → 95 epoch thì +5% → +10% (GRU với thiết kế ở câu 3, mốc so vẫn là LightGBM học 24 tháng).
 - **Cửa sổ ngắn vẫn nên tránh.** Với thiết kế cuối, GRU học 24 → 10 → 5 tháng thì chênh −7,9% → −3,0% → +6,9%.
 
-**Câu 6 và 7 đến từ phép kiểm bằng mã của hệ thống.** Thiết kế sau câu 5 đã được viết vào hệ thống rồi train lại trên nhóm dò. Ở năm COVID, hai bên không khớp: WAPE của GRU là 15,0% với seed 1 và 2 nhưng 17,3% với seed 42, trong khi bản thử chỉ từ 14,6% đến 15,0%. LSTM cũng vậy. Lần theo thì ra ba tháng đầu của đợt phong tỏa. Lúc đó mạng mới có 104 ngày dữ liệu để học, và 58% số ngày có mức xe **thấp hơn mọi tuần nó từng học**. Gặp số quá lạ, mỗi seed trả lời một kiểu. WAPE của ba tháng đó, trung bình 12 seed (thấp nhất – cao nhất), chạy bằng mã hệ thống ([step1b_seeds.csv](outputs/e11/step1b_seeds.csv)):
+**Câu 6 và 7 đến từ phép kiểm bằng mã của hệ thống.** Thiết kế sau câu 5 đã được viết vào hệ thống rồi train lại trên nhóm dò. Ở năm COVID, hai bên không khớp: WAPE của GRU là 15,0% với seed 1 và 2 nhưng 17,3% với seed 42, trong khi bản thử chỉ từ 14,6% đến 15,0%. LSTM cũng vậy. Lần theo thì ra ba tháng đầu của đợt phong tỏa. Lúc đó mạng mới có 104 ngày dữ liệu để học, và 58% số ngày có mức xe **thấp hơn mọi tuần nó từng học**. Gặp số quá lạ, mỗi seed trả lời một kiểu. WAPE của ba tháng đó, trung bình 12 seed (thấp nhất – cao nhất), chạy bằng mã hệ thống ([step1b_seeds.csv](outputs/e12/step1b_seeds.csv)):
 
 | Cách | LSTM | GRU |
 | --- | --- | --- |
@@ -218,19 +219,19 @@ Bỏ đầu vào "mức" còn giúp ở nơi không có biến cố. Lượt thu
 
 Theo luật ở mục 3.2 thì "không giữ" và "giữ mọi đầu vào" là hòa (chênh dưới 1 điểm). Vẫn chọn **giữ mọi đầu vào** vì nó thu hẹp hẳn khoảng cách giữa các seed trong bảng trên, đúng điểm yếu mà phép kiểm vừa tìm ra.
 
-**Kiểm lại thiết kế cuối bằng mã của hệ thống** ([step1_system.csv](outputs/e11/step1_system.csv)). WAPE, trung bình ba seed; trong ngoặc là số của lượt thử:
+**Kiểm lại thiết kế cuối bằng mã của hệ thống** ([step1_system.csv](outputs/e12/step1_system.csv)). WAPE, trung bình ba seed; trong ngoặc là số của lượt thử:
 
 | Tình huống | Cùng giờ tuần trước | LightGBM (E10) | LSTM | GRU |
 | --- | --- | --- | --- | --- |
 | GD1501_A COVID | 17,3% | 15,3% | 14,5% (14,2) | 14,0% (14,0) |
 | GD1501_A ổn định | 20,4% | 15,1% | 14,8% (14,6) | 14,5% (14,6) |
-| I‑94 07/2016 | 10,3% | 8,1% | 7,9% (8,0) | 7,8% (7,9) |
+| I‑94 07/2016 | 10,3% | 8,1% | 8,0% (8,0) | 7,8% (7,9) |
 | Thuê xe 04–09/2012 | 21,3% | 20,5% | 18,1% (17,9) | 17,2% (17,1) |
-| **So LightGBM, trung bình bốn tình huống** | | | **−5,6%** (−6,5%) | **−8,2%** (−7,9%) |
+| **So LightGBM, trung bình bốn tình huống** | | | **−5,4%** (−6,5%) | **−8,0%** (−7,9%) |
 
 Lần này hai bên khớp: lệch nhau tối đa 0,3 điểm WAPE, và ba seed ở mỗi nơi chênh nhau không quá 0,5 điểm. Thiết kế được chốt từ đây.
 
-**Câu 8 — đoạn dài toàn số 0 thì học thế nào?** Câu này đến sau, từ lượt soát mã độc lập (mục 3.10). Đường đóng hai tuần, hoặc cảm biến hỏng ghi số 0, thì mức 7 ngày gần bằng 0. Mấy ngày đầu có xe trở lại vì thế trông đông gấp 7–20 lần mức đó, và kéo giãn thang số của mọi ngày khác. Thử trên nhóm dò: đổi 14 ngày trong dữ liệu học thành số 0, rồi chấm 91 ngày, bắt đầu gần ba tháng sau khi hết đoạn đó. WAPE trung bình hai seed ([step1c_closure.csv](outputs/e11/step1c_closure.csv)):
+**Câu 8 — đoạn dài toàn số 0 thì học thế nào?** Câu này đến sau, từ lượt soát mã độc lập (mục 3.10). Đường đóng hai tuần, hoặc cảm biến hỏng ghi số 0, thì mức 7 ngày gần bằng 0. Mấy ngày đầu có xe trở lại vì thế trông đông gấp 7–20 lần mức đó, và kéo giãn thang số của mọi ngày khác. Thử trên nhóm dò: đổi 14 ngày trong dữ liệu học thành số 0, rồi chấm 91 ngày, bắt đầu gần ba tháng sau khi hết đoạn đó. WAPE trung bình hai seed ([step1c_closure.csv](outputs/e12/step1c_closure.csv)):
 
 | Cửa sổ học | Dữ liệu | Mạng | Không đóng đường | Đóng, học hết mọi ngày (trước khi sửa) | **Bỏ mấy ngày đầu có xe trở lại** | Bỏ thêm cả ngày đang đóng |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -247,7 +248,7 @@ Lần này hai bên khớp: lệch nhau tối đa 0,3 điểm WAPE, và ba seed 
 
 ### 4.2 Bước 2 — chấm trên dữ liệu mới
 
-WAPE, mọi cách đều dự báo cả ngày lúc 00:00 ([step2_score.csv](outputs/e11/step2_score.csv)). Ở hai cột cuối, bên trái mũi tên là mạng cũ, bên phải là mạng mới:
+WAPE, mọi cách đều dự báo cả ngày lúc 00:00 ([step2_score.csv](outputs/e12/step2_score.csv)). Ở hai cột cuối, bên trái mũi tên là mạng cũ, bên phải là mạng mới:
 
 | Tình huống | Cùng giờ tuần trước | LightGBM | XGBoost | RandomForest | LSTM: cũ → mới | GRU: cũ → mới |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -258,7 +259,7 @@ WAPE, mọi cách đều dự báo cả ngày lúc 00:00 ([step2_score.csv](outp
 | I‑94 07/2017 | 10,4% | 7,2% | 7,2% | 7,3% | 10,3% → **7,1%** | 11,2% → **7,1%** |
 | Thuê xe 10–12/2012 | 32,1% | 23,9% | 24,5% | 24,3% | 23,6% → **22,3%** | 26,2% → **20,1%** |
 
-![So trên nhóm chấm](figures/E11-2-nhom-cham.png)
+![So trên nhóm chấm](figures/E12-2-nhom-cham.png)
 
 *Cách đọc hình:* mỗi hàng là một tình huống, càng sang trái càng tốt. Điểm nào bị che là vì gần trùng với điểm nằm trên nó.
 
@@ -297,7 +298,7 @@ Mức chênh của mạng mới, trong ngoặc là khoảng tin cậy 95%:
 
 ### 4.3 Bước 3 — dự báo xa đến 30 ngày
 
-WAPE theo thứ tự **lặp lại tuần trước / LightGBM / LSTM / GRU** ([step3_horizon.csv](outputs/e11/step3_horizon.csv)):
+WAPE theo thứ tự **lặp lại tuần trước / LightGBM / LSTM / GRU** ([step3_horizon.csv](outputs/e12/step3_horizon.csv)):
 
 | Tình huống | Ngày 1 | Ngày 2–7 | Riêng ngày 7 | Ngày 8–14 | Ngày 15–30 |
 | --- | --- | --- | --- | --- | --- |
@@ -308,7 +309,7 @@ WAPE theo thứ tự **lặp lại tuần trước / LightGBM / LSTM / GRU** ([s
 | I‑94 07/2017 | 10,6 / 7,0 / 6,9 / 7,1 | 10,6 / 8,6 / 8,6 / 8,4 | 10,2 / 8,1 / 8,2 / 8,1 | 10,7 / 8,8 / 8,8 / 8,8 | 11,0 / 8,8 / 9,0 / 9,0 |
 | Thuê xe 10–12/2012 | 32,2 / 25,8 / 26,6 / 21,1 | 30,3 / 24,4 / 26,5 / 21,8 | 32,6 / 26,7 / 27,3 / 25,0 | 30,3 / 23,1 / 28,1 / 23,0 | 35,2 / 29,0 / 30,1 / 26,4 |
 
-![Dự báo xa](figures/E11-3-du-bao-xa.png)
+![Dự báo xa](figures/E12-3-du-bao-xa.png)
 
 - **Tiêu chí 4 trượt: ngày thứ 7 không kém lặp lại tuần trước ở 9/12 ô, cần 10.** Ba ô trượt (in đậm) đều ở năm COVID: LSTM kém 30% ở GD1351_R và 4% ở GD0801, GRU kém 10% ở GD1351_R.
 - **Vì sao trượt.** Trong bảy ngày đầu, ngày sau được đoán từ ngày trước cũng là số đoán, nên sai lệch cộng dồn. Tháng 4/2020, số xe vừa giảm mạnh rồi đứng lại, nhưng cả hai mạng đoán tiếp tục giảm: dự báo cho ngày thứ 7 ở GD1351_R thấp hơn thật 44–45%. GRU chỉ kém ở mấy tháng đầu đó; tính từ tháng 6/2020 thì nó lại hơn lặp lại tuần trước (18,0% so với 18,4%). LSTM còn lặp lại lỗi này vào tháng 2/2021 (thấp hơn thật 50%).
@@ -317,7 +318,7 @@ WAPE theo thứ tự **lặp lại tuần trước / LightGBM / LSTM / GRU** ([s
 
 ### 4.4 Bước 4 — qua đúng hàm huấn luyện của hệ thống
 
-Đây là con số trang Models sẽ hiện ([step4_system.csv](outputs/e11/step4_system.csv)). **MAE của mạng cũ và mạng mới không so được với nhau**: mạng cũ được biết số xe thật của giờ ngay trước.
+Đây là con số trang Models sẽ hiện ([step4_system.csv](outputs/e12/step4_system.csv)). **MAE của mạng cũ và mạng mới không so được với nhau**: mạng cũ được biết số xe thật của giờ ngay trước.
 
 | Vùng | Mạng | MAE kiểm tra chéo: cũ → mới | MAE final test: cũ → mới | CPU để train: cũ → mới | Kích thước: cũ → mới |
 | --- | --- | --- | --- | --- | --- |
@@ -365,7 +366,7 @@ Bật bộ chọn SHAP như khi retrain trên web:
 
 ### 4.6 Bước 6 — bản phục vụ học 85% hay 100% dữ liệu?
 
-MAE của 28 ngày sau mỗi thời điểm retrain, trung bình ba seed ([step6_share.csv](outputs/e11/step6_share.csv)):
+MAE của 28 ngày sau mỗi thời điểm retrain, trung bình ba seed ([step6_share.csv](outputs/e12/step6_share.csv)):
 
 | Dữ liệu | Ngày retrain | LSTM: 85% → 100% | GRU: 85% → 100% |
 | --- | --- | --- | --- |
@@ -423,7 +424,7 @@ MAE của 28 ngày sau mỗi thời điểm retrain, trung bình ba seed ([step6
 
 Ngoài các giới hạn biết trước ở mục 3.9:
 
-- **Chưa tách được phần nào là nhờ mạng, phần nào là nhờ cách đưa số vào.** Cây học thẳng số xe, mạng thì học hình dạng của một ngày (chia cho mức 7 ngày). Thử nhanh trên nhóm dò: cho LightGBM cũng học tỉ lệ so với mức đó thì sai số giảm trung bình 4,9% (thuê xe −13%, GD1501_A COVID −9%, ổn định −0,6%, I‑94 tăng 3%). Trên cùng nhóm dò, LSTM và GRU hơn LightGBM hiện tại 5,6% và 8,2%. Vậy có lẽ phần lớn lợi thế của mạng đến từ cách đưa số, không phải từ bản thân mạng.
+- **Chưa tách được phần nào là nhờ mạng, phần nào là nhờ cách đưa số vào.** Cây học thẳng số xe, mạng thì học hình dạng của một ngày (chia cho mức 7 ngày). Thử nhanh trên nhóm dò: cho LightGBM cũng học tỉ lệ so với mức đó thì sai số giảm trung bình 4,9% (thuê xe −13%, GD1501_A COVID −9%, ổn định −0,6%, I‑94 tăng 3%). Trên cùng nhóm dò, LSTM và GRU hơn LightGBM hiện tại 5,4% và 8,0%. Vậy có lẽ phần lớn lợi thế của mạng đến từ cách đưa số, không phải từ bản thân mạng.
 - **Dữ liệu tăng nhanh hoặc đổi đột ngột** mới chỉ có hai trường hợp thật: đợt phong tỏa 2020 ở Glasgow và lượt thuê xe tăng năm 2012. Đoạn đóng đường ở mục 4.1 câu 8 là giả lập.
 - **Kết luận 85% hay 100% của GRU dựa trên tám thời điểm**, sát ngưỡng (5 so với 6) và trung bình hai cách gần bằng nhau. Nếu sau này có thêm dữ liệu thì nên đo lại.
 - Mạng cũ chỉ được chấm với một seed (42), như hệ thống từng train.
@@ -436,20 +437,20 @@ Ngoài các giới hạn biết trước ở mục 3.9:
 Từ gốc repo, Python 3.11 với `requirements/ci.txt` (TensorFlow 2.21.0, Keras 3.14.1, numpy 2.4.6, scikit-learn 1.9.0, SHAP 0.50.0), chỉ dùng CPU, seed 42, 1 và 2. Thời gian đo trên máy 8 luồng, chạy cùng lúc với việc khác:
 
 ```bash
-python -B experiments/scripts/e11_step1_designs.py            # 46 cách, nhóm dò (chạy thành nhiều đợt, không đo tổng thời gian)
-python -B experiments/scripts/e11_step1b_seeds.py             # 12 seed ở ba tháng đầu phong tỏa, ≈ 13 phút
-python -B experiments/scripts/e11_step1c_closure.py           # câu 8: đoạn toàn số 0, 64 lần train, ≈ 12 phút, 2 tiến trình
-python -B experiments/scripts/e11_fits.py --group probe       # train mạng cho nhóm dò bằng mã hệ thống
-python -B experiments/scripts/e11_step2_score.py --group probe   # kiểm lại thiết kế cuối (mục 4.1), vài giây
-python -B experiments/scripts/e11_fits.py                     # 592 lần train cho nhóm chấm, ≈ 5 giờ, 3–4 tiến trình, máy đang bận
-python -B experiments/scripts/e11_step2_score.py              # bảng bước 2, vài giây, sau e11_fits.py
-python -B experiments/scripts/e11_step3_horizon.py            # bảng bước 3, vài giây, sau e11_fits.py
-python -B experiments/scripts/e11_step4_system.py             # bước 4 và 5, 22 lượt train, ≈ 25 phút, 3 tiến trình
-python -B experiments/scripts/e11_step6_share.py              # bước 6, 96 lần train, ≈ 19 phút, 2 tiến trình
-python -B experiments/scripts/e11_report.py                   # ba hình, từ số đã lưu
+python -B experiments/scripts/e12_step1_designs.py            # 46 cách, nhóm dò (chạy thành nhiều đợt, không đo tổng thời gian)
+python -B experiments/scripts/e12_step1b_seeds.py             # 12 seed ở ba tháng đầu phong tỏa, ≈ 13 phút
+python -B experiments/scripts/e12_step1c_closure.py           # câu 8: đoạn toàn số 0, 64 lần train, ≈ 12 phút, 2 tiến trình
+python -B experiments/scripts/e12_fits.py --group probe       # train mạng cho nhóm dò bằng mã hệ thống
+python -B experiments/scripts/e12_step2_score.py --group probe   # kiểm lại thiết kế cuối (mục 4.1), vài giây
+python -B experiments/scripts/e12_fits.py                     # 592 lần train cho nhóm chấm, ≈ 5 giờ, 3–4 tiến trình, máy đang bận
+python -B experiments/scripts/e12_step2_score.py              # bảng bước 2, vài giây, sau e12_fits.py
+python -B experiments/scripts/e12_step3_horizon.py            # bảng bước 3, vài giây, sau e12_fits.py
+python -B experiments/scripts/e12_step4_system.py             # bước 4 và 5, 22 lượt train, ≈ 25 phút, 3 tiến trình
+python -B experiments/scripts/e12_step6_share.py              # bước 6, 96 lần train, ≈ 19 phút, 2 tiến trình
+python -B experiments/scripts/e12_report.py                   # ba hình, từ số đã lưu
 ```
 
-`e11_fits.py` dừng rồi chạy lại thì làm tiếp phần còn thiếu. Dự báo của từng mạng (`outputs/e11/fits/`) không đưa vào Git vì nặng; các bảng tính từ đó thì có. Không script nào chạm vào database, kho file hay cụm.
+`e12_fits.py` dừng rồi chạy lại thì làm tiếp phần còn thiếu. Dự báo của từng mạng (`outputs/e12/fits/`) không đưa vào Git vì nặng; các bảng tính từ đó thì có. Không script nào chạm vào database, kho file hay cụm.
 
 ## 8. Nguồn tham khảo
 

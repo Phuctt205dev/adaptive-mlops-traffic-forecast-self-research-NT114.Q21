@@ -1,4 +1,4 @@
-"""Inputs of every model: what is known at 00:00 of the day being forecast (experiments E10 and E11).
+"""Inputs of every model: what is known at 00:00 of the day being forecast (experiments E10 and E12).
 
 A day is forecast in one go, from its own 00:00. Each row describes one hour of that day with
 

@@ -20,6 +20,7 @@ from src import region_training_variants as variants
 from src import time_series_cross_validation as cross_validation
 from src.day_ahead_features import HOURS, DayAheadHistory, input_columns
 from src.day_ahead_networks import DayAheadNetwork, day_values, learn_scales, level_column, scaled_steps
+from src.feature_selection import rank_training_features
 from src.model_variants import DAY_AHEAD_NETWORKS, HOURLY_NETWORKS
 from src.problem_profiles import BIKE_RENTALS, TRAFFIC
 from src.training_progress import reporting
@@ -195,6 +196,23 @@ class NetworkTests(unittest.TestCase):
         np.testing.assert_array_equal(input_totals(values, ["hour", "day", "day", "hour"]),
                                       [[values[0][:, [0, 3]].sum(), values[0][:, [1, 2]].sum()],
                                        [values[1][:, [0, 3]].sum(), values[1][:, [1, 2]].sum()]])
+
+    def test_an_input_counts_once_in_the_ranking_however_many_numbers_it_became(self):
+        # The switches of the hour push in both directions and cancel out: the hour did nothing to the forecast.
+        pushes = np.zeros((2, HOURS, 5))
+        pushes[..., :4], pushes[..., 4] = [5, -5, 5, -5], 1
+
+        class Explainer:
+            def __init__(self, *_arguments, **_options):
+                pass
+
+            def shap_values(self, batch, **_options):
+                return pushes[:len(batch)]
+
+        with patch("shap.GradientExplainer", Explainer):
+            kept = rank_training_features(None, np.zeros_like(pushes), ["hour"] * 4 + ["traffic_volume_lag_24h"],
+                                          sequence=True, by_input=True, shap_config=FAST_SHAP)
+        self.assertEqual(kept, ["traffic_volume_lag_24h"])
 
     def test_every_forecasting_problem_has_a_level(self):
         for problem in (TRAFFIC, BIKE_RENTALS):

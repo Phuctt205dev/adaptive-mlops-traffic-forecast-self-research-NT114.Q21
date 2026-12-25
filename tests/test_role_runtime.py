@@ -20,7 +20,7 @@ from scripts.cicd import roles_release
 from backend.app.services.lifecycle import install as install_lifecycle
 from backend.app.services.worker_runtime import WorkerGate
 from backend.app.services.training_artifacts import BranchArtifacts, ArtifactError
-from backend.app.services.training_result_bridge import TrainingResultBridge
+from backend.app.services.training_result_bridge import TrainingResultBridge, check_result
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -288,6 +288,18 @@ class PortedArtifactContractTests(unittest.TestCase):
                 self.assertEqual(Path(candidate['model_file']).read_bytes(), b'synthetic-model')
                 self.assertEqual(Path(candidate['compatibility_file']).read_bytes(), b'synthetic-compatibility')
                 self.assertEqual(bridge.read_branch(run, 'lstm')['status'], 'skipped')
+
+    def test_a_network_result_of_either_family_needs_its_own_model_and_preprocessor(self):
+        run = SimpleNamespace(configuration_json={'selected_models': ['lstm', 'gru']})
+        candidate = {'best_model_name': 'GRU', 'model_family': 'neural_day_ahead', 'model_file': 'gru.keras',
+                     'preprocessor_file': 'gru.pkl'}
+        def check(**changes):
+            check_result(run, 'gru', {'branch': 'gru', 'status': 'completed', 'candidates': [{**candidate, **changes}]})
+        check()
+        check(model_family='neural_sequence')   # a run that was packaged before the new networks
+        for changes in ({'model_family': 'tree_day_ahead'}, {'preprocessor_file': None}, {'best_model_name': 'LSTM'}):
+            with self.subTest(changes), self.assertRaises(ArtifactError):
+                check(**changes)
 
     def test_wrong_run_receipt_is_rejected_before_registration(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -65,6 +65,16 @@ Workflow vẫn **FAILED** dù rollback thành công. Summary tách deployment v�
 recovery; artifact `delivery-receipt-<commit>-<attempt>` giữ receipt/chẩn đoán
 đã lọc trong 30 ngày. Gửi link run thay vì chụp kịp pod đỏ.
 
+**Kiểm tra nặng chỉ chạy trên bản chưa có người xem (từ 25/12/2026).** Báo cáo Model Quality chiếm vài giây của nhân
+CPU duy nhất đang trả lời người xem, và bản đang bận sẽ từ chối tính (503 `quality_busy`): run 194 đã thất bại vì vậy
+dù bản mới không hỏng. Vì thế kiểm đầy đủ chỉ chạy ở `api-preview`, trước khi chuyển người xem. Trên bản đang phục vụ,
+CD kiểm danh sách vùng, khả năng train và dự báo của mọi vùng. Đánh đổi: Model Quality hỏng chỉ sau khi chuyển thì CD
+không phát hiện.
+
+**Rollback chờ được khi đứt kết nối ngắn.** Mỗi bước được thử lại sau 5, 15 và 30 giây nếu mất đường tới cụm; bước
+đổi cấu hình thì đọc lại đối tượng trước, nên không ghi đè thay đổi của người khác. Lỗi quyền, chứng chỉ hoặc rollout
+chậm vẫn dừng ngay. Nếu vẫn dừng dở, Summary có dòng "Recovery stopped because" và receipt có `rollback_failure`.
+
 Trước rollback, controller thu trạng thái pod/container, reason/exit code,
 error type và tên file/dòng traceback với budget 12 giây. Không upload raw
 spec/env, exception message, Secret hoặc log thô. Nếu mất kết nối/budget hết,

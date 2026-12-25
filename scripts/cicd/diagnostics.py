@@ -152,6 +152,9 @@ def report(directory, commit, run_id, attempt, outcome, *, claimed=False):
             'do not re-run yet. Check the recovery first (docs/guides/CD_MODES.md).'))
     lines += ['- Commit: `' + commit + '`', '- Recovery: **' + recovery + '**',
              '- Evidence retention: 30 days (sanitized receipt/diagnostics artifact).']
+    stopped = receipt.get('rollback_failure')
+    if isinstance(stopped, dict) and receipt.get('recovery_required'):
+        lines.append('- Recovery stopped because: **' + (plain(stopped.get('reason')) or 'no reason was left') + '**')
     if receipt.get('failed_phase') or receipt.get('phase'):
         lines.append('- Phase: `'+identifier(receipt.get('failed_phase') or receipt.get('phase'))+'`')
     if receipt.get('components'):

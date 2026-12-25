@@ -149,7 +149,7 @@ class DeliveryOrdering(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             op=self.operator(directory);op.api=Mock();op.cluster=Mock()
             op.cluster.remote.return_value={'read_only':True,'requests':7,'errors':0}
-            op.business('api-preview');op.business(light=True)
+            op.business('api-preview',light=False);op.business()
             full,light=[call.args[1] for call in op.cluster.remote.call_args_list]
             self.assertTrue(full.endswith("print(json.dumps(run_check('http://api-preview:8000/api/v1')))"))
             self.assertTrue(light.endswith("print(json.dumps(run_check('http://traffic-api:8000/api/v1',light=True,patience=90)))"))
@@ -169,11 +169,13 @@ class DeliveryOrdering(unittest.TestCase):
         paths=ask();self.assertEqual(len(paths),10);self.assertEqual({seconds for _,seconds in paths},{90})
         self.assertIn('/admin/regions/two/model-quality?hours=24',[path for path,_ in paths])
 
-    def test_only_the_last_check_of_a_release_is_light(self):
-        with tempfile.TemporaryDirectory() as directory:
+    def test_only_copies_that_nobody_uses_get_the_full_check(self):
+        # A copy in use refuses a Model Quality report while it is busy (503). That failed the healthy release of 25/12/2026.
+        for target,preview_is_light in (('api-next',False),('api',True)):   # new API copies; API unchanged, so preview is in use
+          with self.subTest(target=target),tempfile.TemporaryDirectory() as directory:
             op=self.operator(directory)
-            op.plan=Mock(return_value={'idle':{'active':0,'running':0,'paused':False,'drift_paused':False},'active':'api','target':'api-next',
-                'changes':{},'airflow_changed':True,'originals':{},'targets':{'api':'api-next','tree':'train-tree','neural':'train-neural'}})
+            op.plan=Mock(return_value={'idle':{'active':0,'running':0,'paused':False,'drift_paused':False},'active':'api','target':target,
+                'changes':{},'airflow_changed':True,'originals':{},'targets':{'api':target,'tree':'train-tree','neural':'train-neural'}})
             for name in ('pause','api','start_guard','health','route','endpoints','peer','public_health','monitor_start','monitor_check','monitor_stop',
                          'airflow','retire_api','wait_retired','retire_workers','release_guard','resource_proof','business'):
                 setattr(op,name,Mock())
@@ -183,7 +185,69 @@ class DeliveryOrdering(unittest.TestCase):
                 op.apply()
             self.assertTrue(op.state['completed'])
             self.assertEqual([(call.args,call.kwargs) for call in op.business.call_args_list],
-                             [((),{}),(('api-preview',),{}),((),{}),((),{'light':True})])
+                             [((),{}),(('api-preview',),{'light':preview_is_light}),((),{}),((),{})])
+            op.business.reset_mock(return_value=True,side_effect=True)
+
+    def link_error(self,category='connection',operation='exec'):
+        from scripts.cicd.deploy import ClusterOperationError
+        return ClusterOperationError((operation,'pod-name'),category,1)
+
+    def interrupted_rollback(self,directory,answers):
+        """One Service to undo; `answers` decides what each patch does: an error, or 'lost' (applied, answer lost)."""
+        op=self.operator(directory);before={'selector':{'app':'api'}};live={'metadata':{'uid':'u','name':'traffic-api'},'spec':{'selector':{'app':'api-next'}}}
+        op.inverses=[{'kind':'service','name':'traffic-api','uid':'u','before':before,'after':digest(canonical(live['spec']))}]
+        op.state.update(dag_was_paused=False,drift_was_paused=False)
+        op.cluster=Mock();op.get=Mock(side_effect=lambda *args:copy.deepcopy(live));op.pause=Mock();op.resource_proof=Mock()
+        def patch_once(kind,value,operations):
+            answer=answers.pop(0) if answers else None
+            if answer in (None,'lost'):live['spec']=before
+            if answer is not None:raise self.link_error() if answer=='lost' else answer
+        op.patch=Mock(side_effect=patch_once)
+        return op,live
+
+    def test_rollback_waits_out_a_lost_link_and_never_repeats_a_change_that_was_made(self):
+        for answers,patches in (([self.link_error(),self.link_error('timeout')],3),(['lost'],1)):
+            with self.subTest(patches=patches),tempfile.TemporaryDirectory() as directory,patch('scripts.cicd.roles_deploy.time.sleep') as sleep:
+                op,live=self.interrupted_rollback(directory,answers)
+                op.rollback()
+                self.assertEqual(live['spec'],{'selector':{'app':'api'}});self.assertEqual(op.patch.call_count,patches)
+                self.assertTrue(op.state['rolled_back']);self.assertFalse(op.state['recovery_required'])
+                self.assertEqual(len(op.state['rollback_retries']),sleep.call_count)
+
+    def test_rollback_repeats_other_steps_but_not_a_refusal_or_a_slow_rollout(self):
+        with tempfile.TemporaryDirectory() as directory,patch('scripts.cicd.roles_deploy.time.sleep') as sleep:
+            op=self.operator(directory);op.cluster=Mock();call=op.cluster.call
+            call.side_effect=[self.link_error(),self.link_error('exec_transport'),'done']
+            op.undo_all=Mock(side_effect=lambda:self.assertEqual(op.cluster.call('exec','p'),'done'))
+            op.rollback();self.assertEqual(call.call_count,3);self.assertIs(op.cluster.call,call)
+            self.assertEqual([entry.args[0] for entry in sleep.call_args_list],[5,15])
+            for error in (self.link_error('forbidden'),self.link_error('remote_exit'),self.link_error('process_timeout','rollout')):
+                call.reset_mock();call.side_effect=[error,'done']
+                op.undo_all=Mock(side_effect=lambda:op.cluster.call('exec','p'))
+                with self.assertRaises(RuntimeError):op.rollback()
+                self.assertEqual(call.call_count,1);self.assertIs(op.cluster.call,call)
+            call.reset_mock();call.side_effect=self.link_error()
+            with self.assertRaises(RuntimeError):op.rollback()
+            self.assertEqual(call.call_count,4)
+
+    def test_rollback_stops_when_someone_else_changed_the_object_during_the_outage(self):
+        with tempfile.TemporaryDirectory() as directory,patch('scripts.cicd.roles_deploy.time.sleep') as sleep:
+            op,live=self.interrupted_rollback(directory,[self.link_error()])
+            sleep.side_effect=lambda seconds:live.update(spec={'selector':{'app':'other'}})
+            with self.assertRaisesRegex(RuntimeError,'External resource drift'):op.rollback()
+            self.assertEqual(op.patch.call_count,1)
+
+    def test_a_failed_rollback_leaves_its_reason_in_the_receipt_and_the_report(self):
+        from scripts.cicd import diagnostics
+        with tempfile.TemporaryDirectory() as directory:
+            op=self.operator(directory);op.path=Path(directory)/('delivery-'+'a'*40+'-7-1.json')
+            op.plan=Mock(return_value={'idle':{'active':0,'running':0,'paused':False,'drift_paused':False},'changes':{'api':{}},'active':'api','target':'api-next'})
+            op.pause=Mock(side_effect=RuntimeError('Release stopped'));op.monitor_stop=Mock();op.cluster=Mock()
+            op.rollback=Mock(side_effect=self.link_error())
+            with self.assertRaisesRegex(RuntimeError,'Release stopped'):op.apply()
+            self.assertTrue(op.state['recovery_required']);self.assertEqual(op.state['rollback_failure']['category'],'connection')
+            text=diagnostics.report(directory,'a'*40,'7','1','failure')
+            self.assertIn('Recovery stopped because',text if isinstance(text,str) else chr(10).join(text))
 
     def test_everything_that_reads_the_secret_also_gets_the_object_store_keys(self):
         # Production mode refuses the default AWS_* values, which a container that
@@ -203,7 +267,7 @@ class DeliveryOrdering(unittest.TestCase):
             op=self.operator(directory)
             op.inverses=[{'kind':'deployment','name':'api','uid':'u','before':{'replicas':0},'after':digest(canonical({'replicas':2}))}]
             op.get=Mock(return_value={'metadata':{'uid':'u'},'spec':{'replicas':3}})
-            op.patch=Mock()
+            op.patch=Mock();op.cluster=Mock()
             with self.assertRaisesRegex(RuntimeError,'External resource drift'):
                 op.rollback()
             op.patch.assert_not_called()

@@ -48,7 +48,7 @@ kubectl -n $NS rollout restart deployment/$API && kubectl -n $NS rollout status 
 kubectl -n $NS patch deployment $API --type merge -p '{"spec":{"strategy":{"rollingUpdate":{"maxSurge":1,"maxUnavailable":0}}}}'
 ```
 
-**Đã làm 25/12/2026:** bước 1, 2, 3, 4 và (6). Còn bước 5 (MinIO) và `APP_ENV=production`.
+**Đã làm 25/12/2026:** bước 1–5 và (6). Còn `APP_ENV=production`: chờ bản có thay đổi nêu ở mục "Bật production".
 
 ## Thứ tự đổi (mỗi bước độc lập, làm khi không có training đang chạy)
 
@@ -117,6 +117,11 @@ và trỏ `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` của các role vào key �
 
 ## Bật production
 
+**Điều kiện:** manifest API đang chạy phải cấp `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` cho cả hai init container
+`restore-cache` và `artifact-sync` (thêm 25/12/2026). Với manifest cũ hơn, hai init này thấy khóa `AWS_*` mặc định nên
+từ chối khởi động ở chế độ production: ngày 25/12 bản API mới kẹt ở `restore-cache`, chỉ còn một pod phục vụ trong
+hơn 4 phút, tới khi đặt lại `APP_ENV=development`. **Quay về bản phát hành cũ hơn cũng phải đặt lại `development` trước.**
+
 Sau khi đổi xong các bước 1–5, kiểm tra lại mà không in giá trị:
 
 ```bash
@@ -133,8 +138,10 @@ Khi các key mà API kiểm tra đều `ok` (`AIRFLOW_SQL_ALCHEMY_CONN`, `DATABA
 
 ```bash
 kubectl -n $NS patch configmap traffic-config --type merge -p '{"data":{"APP_ENV":"production"}}'
-kubectl -n $NS rollout restart deployment/api && kubectl -n $NS rollout status deployment/api
 ```
 
-Nếu API không lên được, đặt lại `APP_ENV` thành `development` rồi khởi động lại API. Log khởi động liệt kê đúng tên
+Rồi khởi động lại API tại chỗ theo mục "Trước khi làm" ở trên. Không dùng `rollout restart` trần: mỗi node chỉ chứa
+một pod API nên lệnh sẽ chờ mãi.
+
+Nếu API không lên được, đặt lại `APP_ENV` thành `development`; pod đang kẹt tự khởi động lại sau 1–3 phút. Log khởi động liệt kê đúng tên
 các key còn yếu (không in giá trị).

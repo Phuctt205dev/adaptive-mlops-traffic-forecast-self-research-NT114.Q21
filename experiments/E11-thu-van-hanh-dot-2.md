@@ -31,7 +31,7 @@
 - **Luôn ghi kèm:** lượt chậm nhất, số yêu cầu lỗi, số lượt máy đo không mở được (tính là lỗi).
 - **Số đợt 1 chấm lại bằng cùng cách** (15/12, 1 lần): 1.348 yêu cầu, 0 lỗi; phút tệ nhất 1,55 s; lượt chậm nhất 2,21 s; khoảng ngày 0,21 s → đạt.
 
-### Phép thử 2 — Tắt một bản sao API khi có người xem (NHÁP, chưa khóa, chưa đo)
+### Phép thử 2 — Tắt một bản sao API khi có người xem (khóa 25/12 16:24, trước khi đo)
 
 - **Cách đo:** giống đợt 1 (câu 5.1). 30 người xem liên tục; tắt lần lượt một trong hai bản API, xen kẽ "nhẹ nhàng" (được báo trước) và "đột ngột" (giống mất điện). Chờ bản mới sẵn sàng rồi thêm 90 giây mới tắt tiếp.
 - **Số lần tắt:** 6 (3 nhẹ nhàng, 3 đột ngột), bằng đợt 1 để so được; kế hoạch ghi 5.
@@ -42,7 +42,8 @@
 | Bản mới sẵn sàng | ≤ 60 s ở **từng lần** | Đợt 1, câu 5.1 |
 
 - **Vì sao gộp phần lỗi:** 2 phút với 30 người chỉ có khoảng 120 yêu cầu, nên một lần tắt chỉ cần 2 lỗi đã vượt 1%. Gộp 6 lần có khoảng 720 yêu cầu thì tỉ lệ mới có nghĩa. Bảng kết quả vẫn ghi số lỗi của từng lần.
-- **Số đợt 1 tính theo cách này:** 2/723 yêu cầu lỗi (0,28%); bản mới sẵn sàng sau 31–50,6 s; có một yêu cầu treo 90 s.
+- **Cách đếm một yêu cầu:** tính vào một lần tắt nếu nó đang chạy dở lúc tắt hoặc bắt đầu trong 2 phút sau đó, kể cả khi nó bị treo rồi mới lỗi sau 2 phút.
+- **Số đợt 1 tính theo cách này:** 2/727 yêu cầu lỗi (0,28%); bản mới sẵn sàng sau 31–50,6 s; có một yêu cầu treo 90 s.
 
 ### Phép thử 3 — Phát hành bản mới khi có 30 người xem
 
@@ -73,6 +74,10 @@ Chưa khóa. Bảng dự kiến nằm trong kế hoạch; tiêu chí, lý do c�
 - **Sửa:** chỉ hỏi model đã nạp và cơ sở dữ liệu. Trang kiểm tra đầy đủ `/health/ready` vẫn báo MinIO, MLflow.
 - **Ảnh hưởng tới số đã đo:** phép 1 đo trước khi sửa; thay đổi này không đụng tới cách tính hay tốc độ mở trang.
 
+**Kiểm chứng bản sửa bằng việc thật (25/12, 16:14–16:23).** Đổi khóa MinIO, phải khởi động lại MinIO (khoảng 40 giây), API, MLflow, phần train và Airflow khi có 30 người xem: 0/538 yêu cầu lỗi, phút tệ nhất 2,07 s. Trước bản sửa, MinIO dừng là cả hai bản API bị rút khỏi phục vụ. Đây không phải một phép thử có tiêu chí khóa trước, chỉ ghi lại.
+
+- **Lỗi thao tác trong lúc đó:** bật `APP_ENV=production` cùng lúc làm bản API mới không khởi động được, vì bước chuẩn bị `restore-cache` không được cấp khóa `AWS_*` và tưởng còn khóa mặc định. Trong 4 phút 22 giây chỉ có một bản API phục vụ. Đã tắt riêng chế độ này; cần sửa cấu hình rồi mới bật lại.
+
 ### 3.1 Phép thử 1 — 60 người cùng xem: **ĐẠT, 5/5 lần** (25/12, 00:04–01:10, cùng một buổi)
 
 | Lần | Giờ | Yêu cầu lỗi | 95% lượt mở trang, phút tệ nhất | Lượt chậm nhất | Khoảng ngày, 95% | CPU node cao nhất | Kết quả |
@@ -89,3 +94,45 @@ Chưa khóa. Bảng dự kiến nằm trong kế hoạch; tiêu chí, lý do c�
 - **Vì sao nhanh hơn, và không được nói quá:** giữa hai đợt, API được thêm phần giữ kết quả dự báo 30 giây để dùng lại (PR #47) và giữ sẵn model của mọi vùng trong bộ nhớ (PR #50); model của hai vùng cũng đổi sang cách tính mới. Không đo riêng nên không biết mỗi thay đổi góp bao nhiêu.
 - **Giới hạn riêng của phép này:** 60 người chỉ xem hai vùng, nên nhiều lượt nhận kết quả đã có sẵn chứ không tính lại từ đầu. Số này nói về lúc nhiều người xem cùng vài vùng, không nói về lúc mỗi người xem một vùng khác nhau.
 - **Phiên bản hệ thống:** master `26abd8a`, sau khi đổi khóa (25/12 00:00). Số liệu gốc: `cluster-performance-check/runs/20261225-*-stress` (không vào Git).
+
+### 3.2 Phép thử 3 — Phát hành khi có 30 người xem: lần 1 **KHÔNG ĐẠT** (25/12, 15:41–16:03)
+
+Phát hành PR #63 (run 192, thay cả API và hai phần train), 30 người xem ở cả 5 vùng.
+
+| Tiêu chí | Kết quả | Ngưỡng | |
+| --- | --- | --- | --- |
+| Phát hành thành công | Bản mới phục vụ từ 15:53:38, CI/CD xong 16:01, không quay về bản cũ | Thành công | Đạt |
+| Yêu cầu lỗi | 0 / 1.351 | 0 | Đạt |
+| 95% lượt mở trang, phút tệ nhất | **3,46 s** (phút 15:58) | ≤ 3 s | **Không đạt** |
+
+- **22 trong 23 phút đạt**; phút tệ thứ hai là 2,32 s, ngay sau khi chuyển người xem (15:54). Lượt chậm nhất 3,47 s. Luôn có ít nhất 2 bản API sẵn sàng.
+- **Mốc thời gian:** gộp 15:40:53 → bắt đầu đưa lên 15:49 → bản mới sẵn sàng 15:51:48 → chuyển người xem 15:53:38 → tắt xong bản cũ 15:58:39 → xong 16:01. Từ lúc gộp tới lúc bản mới phục vụ: 12 phút 45 giây.
+- **Vì sao phút 15:58 chậm:** ba yêu cầu mất 2,7–3,1 s. Hai trong số đó trùng lúc CI/CD kiểm tra lần cuối và bắt chính bản API đang phục vụ tính báo cáo Model Quality (mất 2,8 s ở một vùng). Yêu cầu còn lại (15:58:28, Hồ Chí Minh) xảy ra trước đó, chưa rõ nguyên nhân.
+- **Lưu ý khi đọc:** mỗi phút chỉ có 30 lượt, nên hai lượt chậm là đủ làm phút đó vượt ngưỡng. Ngưỡng đã khóa trước khi đo nên giữ nguyên kết quả không đạt.
+- **So với đợt 1** (15/12, chấm cùng cách): đợt 1 có phút 3,80 s và 3,12 s, rồi bị quay về bản cũ.
+- **Đã sửa (25/12, chưa đo lại):** lần kiểm cuối của CI/CD chỉ kiểm dự báo của mọi vùng, không tính Model Quality nữa. Bản phát hành vẫn được kiểm đầy đủ hai lần: trước khi chuyển người xem sang và ngay sau khi chuyển.
+- **Đo lại thế nào (viết trước khi đo):** cần **3 lần phát hành mới** sau khi sửa, cùng tiêu chí, cả ba đều phải đạt. Lần 1 giữ làm số "trước khi sửa". Lần phát hành bản sửa này là lần thứ nhất trong ba lần đó.
+- Số liệu gốc: `cluster-performance-check/runs/20261225-153923-release`.
+
+### 3.3 Phép thử 2 — Tắt một bản API khi có 30 người xem: **ĐẠT** (25/12, 16:27–16:44, 6 lần tắt)
+
+| Tiêu chí | Kết quả | Ngưỡng | |
+| --- | --- | --- | --- |
+| Yêu cầu lỗi trong 2 phút sau khi tắt, gộp 6 lần | 0 / 727 (0%) | ≤ 1% | Đạt |
+| Bản mới sẵn sàng, lần chậm nhất | **59,6 s** | ≤ 60 s từng lần | Đạt, sát ngưỡng |
+
+| Lần | Kiểu tắt | Lúc | Sẵn sàng sau | Lỗi / yêu cầu | Yêu cầu chậm nhất |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Báo trước | 16:29:07 | 57,9 s | 0 / 121 | 0,58 s |
+| 2 | Đột ngột | 16:31:37 | 42,3 s | 0 / 121 | 0,47 s |
+| 3 | Báo trước | 16:33:52 | 58,9 s | 0 / 121 | 1,11 s |
+| 4 | Đột ngột | 16:36:26 | 39,3 s | 0 / 121 | 0,93 s |
+| 5 | Báo trước | 16:38:37 | 59,6 s | 0 / 121 | 0,43 s |
+| 6 | Đột ngột | 16:41:08 | 41,7 s | 0 / 122 | 0,73 s |
+
+- Cả buổi đo: 0/976 yêu cầu lỗi.
+- **So với đợt 1** (cùng cách chấm): lỗi 2/727 → 0/727, không còn yêu cầu treo 90 s. Nhưng **bản mới sẵn sàng chậm hơn**: báo trước 46–51 s → 58–60 s, đột ngột 31–36 s → 39–42 s. Chưa đo riêng nguyên nhân.
+- **Đối chiếu với giờ do Kubernetes ghi:** lần 5 là 58 s, lần 6 là 41 s. Công cụ đo lệch 1–2 giây, nên các lần báo trước chỉ cách ngưỡng khoảng 1–2 giây; không nên coi là còn dư.
+- **Thời gian đi đâu (lần 5, 58 s):** 17 s chờ bản cũ tắt hẳn (mỗi máy chỉ chứa một bản API), 20 s chuẩn bị (trong đó 14 s tải file từ kho), 21 s khởi động và nạp model.
+- **Lưu ý khi đọc:** người xem chỉ mở 2 vùng (Glasgow, Minneapolis) như đợt 1. Đây là tắt một bản sao, chưa phải tắt cả máy chủ.
+- **Cách tắt:** `results/ops-round2-20261224/tat_ban_sao.py` tự gửi lệnh tắt khi công cụ đo báo tới lượt; đợt 1 dán lệnh tay. Số liệu gốc: `cluster-performance-check/runs/20261225-162704-podkill`.

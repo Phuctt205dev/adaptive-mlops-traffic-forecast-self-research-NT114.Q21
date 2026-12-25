@@ -7,7 +7,7 @@ import os
 import subprocess
 import sys
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
 
 from scripts.cicd import roles_deploy
 from scripts.cicd.role_manifests import ANNOTATION, CONTRACT, SLOTS
@@ -143,6 +143,60 @@ class DeliveryOrdering(unittest.TestCase):
             op.cluster.remote.side_effect=check
             op.business('api-preview')
             self.assertFalse(lock.locked())
+
+    def test_light_check_asks_every_region_for_a_forecast_but_no_quality_report(self):
+        from scripts.cicd import role_probe
+        with tempfile.TemporaryDirectory() as directory:
+            op=self.operator(directory);op.api=Mock();op.cluster=Mock()
+            op.cluster.remote.return_value={'read_only':True,'requests':7,'errors':0}
+            op.business('api-preview');op.business(light=True)
+            full,light=[call.args[1] for call in op.cluster.remote.call_args_list]
+            self.assertTrue(full.endswith("print(json.dumps(run_check('http://api-preview:8000/api/v1')))"))
+            self.assertTrue(light.endswith("print(json.dumps(run_check('http://traffic-api:8000/api/v1',light=True,patience=90)))"))
+            self.assertEqual([proof['light'] for proof in op.state['business_proofs']],[False,True])
+        client=Mock(headers={});client.get.return_value=Mock(status_code=200)
+        session=MagicMock();session.__enter__.return_value=client
+        db=MagicMock();db.__enter__.return_value.scalars.return_value=[Mock(id='one'),Mock(id='two')]
+        def ask(**options):
+            client.get.reset_mock()
+            with patch('requests.Session',return_value=session),patch('backend.app.db.session.SessionLocal',return_value=db),\
+                    patch.object(role_probe,'probe_token',return_value='t'):
+                role_probe.check('http://internal/api/v1',**options)
+            return [(call.args[0].split('/api/v1')[1],call.kwargs['timeout'][1]) for call in client.get.call_args_list]
+        self.assertEqual(ask(light=True,patience=90),[(path,90) for path in (
+            '/admin/regions','/admin/training-monitor/capabilities','/regions/one/prediction-window','/regions/two/prediction-window')])
+        self.assertEqual({seconds for _,seconds in ask(light=True)},{10})
+        paths=ask();self.assertEqual(len(paths),10);self.assertEqual({seconds for _,seconds in paths},{90})
+        self.assertIn('/admin/regions/two/model-quality?hours=24',[path for path,_ in paths])
+
+    def test_only_the_last_check_of_a_release_is_light(self):
+        with tempfile.TemporaryDirectory() as directory:
+            op=self.operator(directory)
+            op.plan=Mock(return_value={'idle':{'active':0,'running':0,'paused':False,'drift_paused':False},'active':'api','target':'api-next',
+                'changes':{},'airflow_changed':True,'originals':{},'targets':{'api':'api-next','tree':'train-tree','neural':'train-neural'}})
+            for name in ('pause','api','start_guard','health','route','endpoints','peer','public_health','monitor_start','monitor_check','monitor_stop',
+                         'airflow','retire_api','wait_retired','retire_workers','release_guard','resource_proof','business'):
+                setattr(op,name,Mock())
+            op.remote=Mock(return_value={'active':0,'running':0});op.local_work=Mock(return_value=0)
+            op.verify=Mock(side_effect=lambda:op.business() and None)
+            with patch('scripts.cicd.roles_deploy.time.sleep'):
+                op.apply()
+            self.assertTrue(op.state['completed'])
+            self.assertEqual([(call.args,call.kwargs) for call in op.business.call_args_list],
+                             [((),{}),(('api-preview',),{}),((),{}),((),{'light':True})])
+
+    def test_everything_that_reads_the_secret_also_gets_the_object_store_keys(self):
+        # Production mode refuses the default AWS_* values, which a container that
+        # only receives MINIO_ROOT_* would report. It then never starts (25/12/2026).
+        root=Path(__file__).resolve().parents[1]/'deployment'/'rke2'/'roles'
+        for role in ('api','tree','neural'):
+            pod=json.loads((root/(role+'.json')).read_text(encoding='utf-8'))['spec']['template']['spec']
+            for item in pod.get('initContainers',[])+pod['containers']:
+                if not any(source.get('secretRef',{}).get('name')=='traffic-secrets' for source in item.get('envFrom',[])):
+                    continue
+                keys={entry['name']:entry.get('valueFrom',{}).get('secretKeyRef',{}).get('key') for entry in item.get('env',[])}
+                self.assertEqual((keys.get('AWS_ACCESS_KEY_ID'),keys.get('AWS_SECRET_ACCESS_KEY')),
+                                 ('MINIO_ROOT_USER','MINIO_ROOT_PASSWORD'),role+'/'+item['name'])
 
     def test_rollback_does_not_overwrite_external_resource_change(self):
         with tempfile.TemporaryDirectory() as directory:

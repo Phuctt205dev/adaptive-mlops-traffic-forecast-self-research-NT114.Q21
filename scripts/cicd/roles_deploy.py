@@ -276,16 +276,19 @@ class RolesDelivery:
             proofs.append({'deployment':name,'pod':pod['metadata']['name'],'role':role,'source_id':actual['source_id'],'verified':True})
         return proofs
 
-    def business(self, host='traffic-api'):
+    def business(self, host='traffic-api', *, light=False):
+        # Quality reports take seconds of the one core that also answers viewers.
+        # A light check keeps every region's forecast and skips those reports.
+        options=',light=True,patience=90' if light else ''
         script = (Path(__file__).with_name('role_probe.py')).read_text(encoding='utf-8')
-        script = script.split("if __name__ == '__main__':")[0] + '\nprint(json.dumps(run_check('+repr('http://'+host+':8000/api/v1')+')))'
+        script = script.split("if __name__ == '__main__':")[0] + '\nprint(json.dumps(run_check('+repr('http://'+host+':8000/api/v1')+options+')))'
         # A quality report takes the prediction runtime lock without waiting.
         # The observer must not compete with our own full report and create
         # a false busy response. Full checks themselves continue observing HTTP.
         with self.probe_lock():
             result = self.cluster.remote(self.api(),script)
         self.require_probe(result,host)
-        self.save(business_proofs=[*self.state.get('business_proofs',[]),{'target':host,**result}])
+        self.save(business_proofs=[*self.state.get('business_proofs',[]),{'target':host,'light':light,**result}])
         return result
 
     def probe_lock(self):
@@ -843,7 +846,8 @@ class RolesDelivery:
             # Retire the legacy idle watchers before allowing queued dispatch.
             self.retire_workers(plan)
             self.save(retire_seconds={'api':api_seconds,'workers':round(time.monotonic()-started)-api_seconds})
-            self.business()
+            # This release already passed the full check on api-preview and in verify().
+            self.business(light=True)
             self.monitor_stop()
             self.save(phase='release_admission')
             self.pause(plan['idle']['paused'])

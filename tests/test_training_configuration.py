@@ -17,13 +17,14 @@ from src.preprocess import split_data
 from src import region_training_variants as variants
 from src.time_series_cross_validation import _split_by_dynamic_window
 from src.time_series_training import BASELINE_COLUMNS, CATEGORICAL_COLUMNS
+from src.training_configuration import NEURAL_BATCH_DAYS, NEURAL_EPOCHS
 
 
 def configuration(**overrides):
     return TrainingRunCreate(**{
         "train_start_date": "2025-01-01", "train_end_date": "2025-02-01",
         "cv_splits": 4, "random_state": 17, "final_test_ratio": 0.25,
-        "recurrent_sequence_length": 48, "recurrent_epochs": 7, "recurrent_batch_size": 64,
+        "neural_epochs": 7, "neural_batch_days": 64,
         **overrides,
     }).model_dump(mode="json")
 
@@ -50,6 +51,14 @@ class SystemManagedFieldTests(unittest.TestCase):
         same_shape = TrainingRunCreate.model_validate(current).model_dump(mode="json")
         self.assertEqual(again, same_shape)
 
+    def test_settings_of_the_older_networks_are_dropped_not_reused(self):
+        # An epoch of the older LSTM and GRU was 24 times longer: retrying an old run with its 3 epochs would not train.
+        old = {"train_start_date": "2025-01-01", "train_end_date": "2025-02-01",
+               "recurrent_sequence_length": 72, "recurrent_epochs": 3, "recurrent_batch_size": 32}
+        stored = TrainingRunCreate.model_validate(old).model_dump(mode="json")
+        self.assertEqual((stored["neural_epochs"], stored["neural_batch_days"]), (NEURAL_EPOCHS, NEURAL_BATCH_DAYS))
+        self.assertFalse([key for key in stored if key.startswith("recurrent_")])
+
 
 class TrainingConfigurationTests(unittest.TestCase):
     def test_tree_and_neural_reserve_the_same_latest_rows_including_rounding(self):
@@ -71,8 +80,7 @@ class TrainingConfigurationTests(unittest.TestCase):
 
     def test_invalid_values_are_rejected_before_dispatch(self):
         invalid = {"cv_splits": [0, 1, 2.5], "random_state": [-1, 4294967296],
-                   "recurrent_sequence_length": [0, -1], "recurrent_epochs": [0, 1.5],
-                   "recurrent_batch_size": [0, -1], "final_test_ratio": [0, -0.1, 0.5, float("nan"), float("inf")],
+                   "neural_epochs": [0, 1.5, 201], "neural_batch_days": [0, -1, 367], "final_test_ratio": [0, -0.1, 0.5, float("nan"), float("inf")],
                    "train_start_date": ["2025-02-30", "2025-01-01T00:00:00", "2025-02-01"],
                    "train_end_date": ["2024-12-31", "2025-01-01"]}
         for key, values in invalid.items():
@@ -101,21 +109,21 @@ class TrainingConfigurationTests(unittest.TestCase):
             for key in ("train_start_date", "train_end_date", "cv_splits", "random_state", "final_test_ratio"):
                 self.assertEqual(passed[key], config[key])
 
-    def test_both_neural_models_receive_the_same_shared_and_recurrent_settings(self):
+    def test_both_networks_receive_the_same_shared_and_neural_settings(self):
         config = configuration()
-        prepared = {"feature_df": None, "hourly_df": None, "audit_df": None}
         with tempfile.TemporaryDirectory() as temporary:
             for variant in ("lstm", "gru"):
                 with self.subTest(variant=variant), \
-                        patch.object(variants, "run_model_time_series_cross_validation", return_value={}) as train, \
-                        patch.object(variants, "_candidate_from_report", return_value={}):
-                    variants._train_variant(variant, prepared, temporary, "region", "dataset", "run", config, "unused.csv")
+                        patch("src.day_ahead_network_training.train_day_ahead_network", return_value={}) as train, \
+                        patch.object(variants, "_candidate_from_report", return_value={"model_family": "as trained"}):
+                    result = variants.train_region_recurrent_candidate(
+                        ["lstm", "gru"], variant.upper(), "unused.csv", temporary, "region", "dataset", "run", config)
+                    self.assertEqual(result["candidates"], [{"model_family": "as trained"}])
+                    self.assertEqual(train.call_args.args, (variant.upper(), "unused.csv"))
                     passed = train.call_args.kwargs
-                    for key in ("train_start_date", "train_end_date", "random_state", "final_test_ratio"):
+                    for key in ("train_start_date", "train_end_date", "random_state", "final_test_ratio", "cv_splits"):
                         self.assertEqual(passed[key], config[key])
-                    for argument, key in (("n_splits", "cv_splits"), ("sequence_length", "recurrent_sequence_length"),
-                                          ("max_epochs", "recurrent_epochs"), ("batch_size", "recurrent_batch_size")):
-                        self.assertEqual(passed[argument], config[key])
+                    self.assertEqual((passed["epochs"], passed["batch_days"]), (7, 64))
 
 
 if __name__ == "__main__":

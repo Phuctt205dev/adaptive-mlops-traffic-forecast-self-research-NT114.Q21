@@ -6,7 +6,8 @@ import numpy as np
 import pandas as pd
 
 from src import problem_profiles
-from src.shap_reporting import _values_array, _sample_indices, _take, resolve_shap_config, neural_shap_config
+from src.shap_reporting import (_values_array, _sample_indices, _take, input_totals, resolve_shap_config,
+                                neural_shap_config)
 
 MODEL_KEYS = {"RandomForest": "random_forest_lag", "XGBoost": "xgboost_lag",
               "LightGBM": "lightgbm_lag", "LSTM": "lstm", "GRU": "gru"}
@@ -82,8 +83,11 @@ def columns_for_groups(names, groups):
     return [name for name in names if feature_group(name) in groups]
 
 
-def rank_training_features(model, inputs, names, *, sequence=False, shap_config=None, retain_share=.95):
-    """Use bounded training samples/background. Fail closed to full features."""
+def rank_training_features(model, inputs, names, *, sequence=False, by_input=False, shap_config=None, retain_share=.95):
+    """Use bounded training samples/background. Fail closed to full features.
+
+    ``by_input``: ``names`` repeats an input for every number it became; they count as one input.
+    """
     import shap
     options = neural_shap_config(shap_config) if sequence else resolve_shap_config(shap_config)
     if not options.enabled:
@@ -102,7 +106,8 @@ def rank_training_features(model, inputs, names, *, sequence=False, shap_config=
         explainer = shap.GradientExplainer(model, background, batch_size=options.batch_size)
     else:
         explainer = shap.TreeExplainer(model, feature_perturbation="tree_path_dependent", model_output="raw")
-    totals = np.zeros(len(names))
+    inputs_seen = list(dict.fromkeys(names)) if by_input else names
+    totals = np.zeros(len(inputs_seen))
     for offset in range(0, len(sample), options.batch_size):
         if time.perf_counter() - started > options.max_seconds:
             raise TimeoutError("Selection SHAP time budget exceeded.")
@@ -114,11 +119,13 @@ def rank_training_features(model, inputs, names, *, sequence=False, shap_config=
         finally:
             np.random.set_state(state)
         values = _values_array(values, batch.shape)
-        totals += np.abs(values).sum(axis=(0, 1) if sequence else 0)
+        if by_input:
+            values = input_totals(values, names)
+        totals += np.abs(values).sum(axis=(0, 1) if sequence and not by_input else 0)
     if time.perf_counter() - started > options.max_seconds or not np.isfinite(totals).all():
         raise ValueError("Selection SHAP exceeded its budget or returned nonfinite values.")
     groups = {}
-    for name, score in zip(names, totals):
+    for name, score in zip(inputs_seen, totals):
         key = feature_group(name)
         groups[key] = groups.get(key, 0.) + float(score)
     total = sum(groups.values())

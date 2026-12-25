@@ -1,6 +1,10 @@
-"""Shared holdout sizing and seeding for tree and recurrent training."""
+"""Shared holdout sizing, seeding and defaults of the trainings."""
 import math
 import random
+
+# LSTM and GRU (experiment E12). One epoch reads every training day once.
+NEURAL_EPOCHS = 40
+NEURAL_BATCH_DAYS = 32
 
 
 def final_test_size(total_rows, ratio=0.15):

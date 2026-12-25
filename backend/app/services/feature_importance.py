@@ -14,7 +14,7 @@ from backend.app.db.models import Dataset, ModelVersion, Region, TrainingRun
 from backend.app.services import storage
 from src import problem_profiles
 from src.day_ahead_features import is_past_target
-from src.model_variants import DAY_AHEAD_TREES, RECURRENT_VARIANTS, TREE_LAG_VARIANTS
+from src.model_variants import DAY_AHEAD_FAMILIES, DAY_AHEAD_NETWORKS, RECURRENT_VARIANTS, TREE_LAG_VARIANTS
 
 
 MODEL_ROOT = Path("models").resolve()
@@ -67,8 +67,8 @@ def report_bytes(reference):
 
 
 def _label(name, problem, model_family=None):
-    if model_family == DAY_AHEAD_TREES and is_past_target(name, problem):
-        return problem.label(problem.history_value_column)   # one group, like the history LSTM and GRU read
+    if model_family in DAY_AHEAD_FAMILIES and is_past_target(name, problem):
+        return problem.label(problem.history_value_column)   # one group, like the history older LSTM and GRU read
     for column in problem.categorical_features:
         if name.startswith(column + "_"):
             return problem.label(column) or column.replace("_", " ").capitalize()
@@ -168,14 +168,18 @@ def model_feature_importance(region, model, run, dataset, expected_run_id=None):
         if neural:
             preprocessor_sha = metadata.get("preprocessor_sha256")
             length = report.get("sequence_length")
+            if context.get("model_family") == DAY_AHEAD_NETWORKS:   # a day of 24 hours, explained per input
+                aggregation, expected_length = "mean_samples_abs_input_shap", 24
+            else:
+                aggregation = "mean_samples_sum_timesteps_abs_shap"
+                expected_length = (run.configuration_json or {}).get("recurrent_sequence_length", length)
             if (not isinstance(preprocessor_sha, str) or not re.fullmatch("[0-9a-f]{64}", preprocessor_sha)
                     or context.get("preprocessor_sha256") != preprocessor_sha
                     or context.get("training_run_id") != str(run.id)
                     or not (run.configuration_json or {}).get("preprocessor_file")
                     or report.get("approximate") is not True
-                    or report.get("aggregation") != "mean_samples_sum_timesteps_abs_shap"
-                    or type(length) is not int or not 1 <= length <= 10000
-                    or (run.configuration_json or {}).get("recurrent_sequence_length", length) != length
+                    or report.get("aggregation") != aggregation
+                    or type(length) is not int or not 1 <= length <= 10000 or length != expected_length
                     or report.get("output_units") != problem.target_column):
                 raise ValueError("Neural report does not match the sequence/preprocessor")
         features = grouped_features(report["importance"], problem, context.get("model_family"))

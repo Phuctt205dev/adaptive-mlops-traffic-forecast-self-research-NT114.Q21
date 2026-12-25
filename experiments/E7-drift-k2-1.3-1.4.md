@@ -5,7 +5,7 @@
 
 ## 1. Vì sao cần thực nghiệm này
 
-Sau vòng 1 của E4, K2 đạt 20/23 câu; ba câu còn trượt là 1.1, 1.3 và 1.4 ([E4](E4-san-sang-chiu-loi-chiu-tai.md), mục chấm lại). Câu 1.1 cần đổi model (để sau, xem X1 ở [E6](E6-xai-chon-dac-trung.md)). Câu 1.3 và 1.4 hỏi về cách hệ thống phát hiện Drift:
+Sau vòng 1 của E4, K2 đạt 20/23 câu; ba câu còn trượt là 1.1, 1.3 và 1.4 ([E4](E4-san-sang-chiu-loi-chiu-tai.md), mục chấm lại). Câu 1.1 cần đổi model (để sau, xem X1 ở [E6](E6-xai-chon-dac-trung.md); đã đổi ngày 24–25/12 cho cả năm mô hình, xem [E10](E10-dau-vao-nhom-cay.md) và [E12](E12-lstm-gru-du-bao-ca-ngay.md)). Câu 1.3 và 1.4 hỏi về cách hệ thống phát hiện Drift:
 
 - **1.3** — số xe đổi nhẹ ±10%: không nên báo. Yêu cầu: báo ở ≤ 10% số lần kiểm.
 - **1.4** — số xe giảm đột ngột 30% hoặc 50%: phải báo nhanh. Yêu cầu: ≥ 90% số model được báo trong 7 ngày.

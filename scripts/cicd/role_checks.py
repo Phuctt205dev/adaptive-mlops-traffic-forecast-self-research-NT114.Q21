@@ -35,7 +35,8 @@ def fixtures(directory):
         joblib.dump(model, directory / (name + '.joblib'))
         expected=model.predict(frame)
         np.savez(directory/(name+'.npz'),X=x[:4],expected=expected[:4],columns=np.array(frame.columns,dtype=str))
-        result['models'][name] = {'family': 'tree', 'file': name + '.joblib', 'expected': expected.tolist(), 'compatibility':name+'.npz'}
+        result['models'][name] = {'family': 'tree', 'file': name + '.joblib', 'expected': expected.tolist(),
+                                  'compatibility':name+'.npz', 'model_family': 'tree_day_ahead'}
     scaler=StandardScaler().fit(y.reshape(-1, 1))
     joblib.dump({'target_scaler':scaler}, directory / 'preprocessor.joblib')
     import tensorflow as tf
@@ -48,8 +49,10 @@ def fixtures(directory):
         expected = model(x_neural, training=False).numpy().reshape(-1).tolist()
         model.save(directory / (name + '.keras'))  # No neural fitting needed.
         np.savez(directory/(name+'.npz'),X=x_neural,expected=np.array(expected),raw_expected=scaler.inverse_transform(np.array(expected).reshape(-1,1)))
-        result['models'][name] = {'family': 'neural', 'file': name + '.keras', 'expected': expected, 'compatibility':name+'.npz'}
+        result['models'][name] = {'family': 'neural', 'file': name + '.keras', 'expected': expected, 'compatibility':name+'.npz',
+                                  'model_family': 'neural_sequence', 'input': 'neural-input.npy', 'preprocessor': 'preprocessor.joblib'}
         tf.keras.backend.clear_session()
+    day_networks(directory, result['models'])
     for path in directory.glob('*.npz'):
         with np.load(path,allow_pickle=False) as arrays:
             for key in arrays.files:
@@ -57,6 +60,36 @@ def fixtures(directory):
     result['files'] = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in directory.iterdir() if p.is_file()}
     (directory / 'expected.json').write_text(json.dumps(result), encoding='utf-8')
     print(json.dumps({'synthetic_artifacts_created': True, 'model_count': len(result['models']), 'provider_called': False}))
+
+
+def day_networks(directory, models):
+    """LSTM and GRU that forecast a whole day (E12): 24 steps in, 24 forecasts out, scales of plain numbers."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    import joblib
+    import numpy as np
+    import pandas as pd
+    import tensorflow as tf
+    from src.day_ahead_features import DayAheadHistory, input_columns
+    from src.day_ahead_networks import DayAheadNetwork, day_values, learn_scales, level_column, scaled_steps
+    hours = pd.date_range('2026-01-01', periods=16 * 24, freq='h')
+    days = DayAheadHistory.from_rows(pd.DataFrame({'date_time': hours, 'is_holiday': None,
+        'traffic_volume': 500 + 300 * np.sin(hours.hour * np.pi / 12) + hours.dayofweek})).training_days()
+    inputs = input_columns()
+    values, names = day_values(days, inputs)
+    scales = learn_scales(values, names, days['traffic_volume'].to_numpy().reshape(-1, 24), inputs, level_column())
+    steps = scaled_steps(values, scales)[0].astype('float32')
+    np.save(directory / 'day-input.npy', steps, allow_pickle=False)
+    joblib.dump(scales, directory / 'day-preprocessor.joblib')
+    for name, layer in [('lstm_day', tf.keras.layers.LSTM), ('gru_day', tf.keras.layers.GRU)]:
+        model = tf.keras.Sequential([tf.keras.layers.Input(steps.shape[1:]), layer(2, return_sequences=True), tf.keras.layers.Dense(1)])
+        model.save(directory / (name + '.keras'))
+        day = days[inputs].iloc[:24]
+        np.savez(directory / (name + '.npz'), X=day.to_numpy(), columns=np.array(inputs, dtype=str),
+                 expected=DayAheadNetwork(model, scales).predict(day))
+        models[name] = {'family': 'neural', 'file': name + '.keras', 'compatibility': name + '.npz',
+                        'expected': model(steps, training=False).numpy().reshape(-1).tolist(), 'model_family': 'neural_day_ahead',
+                        'input': 'day-input.npy', 'preprocessor': 'day-preprocessor.joblib'}
+        tf.keras.backend.clear_session()
 
 
 def installed(name):
@@ -136,7 +169,7 @@ def check(directory):
             import tensorflow as tf
             tf.config.set_visible_devices([], 'GPU')
             model = tf.keras.models.load_model(directory / entry['file'], compile=False, safe_mode=True)
-            actual = model(np.load(directory / 'neural-input.npy', allow_pickle=False), training=False).numpy().reshape(-1)
+            actual = model(np.load(directory / entry['input'], allow_pickle=False), training=False).numpy().reshape(-1)
             tf.keras.backend.clear_session()
         np.testing.assert_allclose(actual, entry['expected'], rtol=1e-5, atol=1e-5)
         tested.append(name)
@@ -147,8 +180,8 @@ def check(directory):
         subprocess.run(['/opt/kaggle-sdk/bin/python','-m','pip','check'],check=True)
         entries=[{'model_file':str(directory/expected['models'][name]['file']),
                   'compatibility_file':str(directory/expected['models'][name]['compatibility']),
-                  'model_family':'tree_day_ahead' if expected['models'][name]['family']=='tree' else 'neural_sequence',
-                  'preprocessor_file':str(directory/'preprocessor.joblib')} for name in tested]
+                  'model_family':expected['models'][name]['model_family'],
+                  'preprocessor_file':str(directory/expected['models'][name].get('preprocessor','preprocessor.joblib'))} for name in tested]
         request=Path('/tmp/offline-serving-check.json'); request.write_text(json.dumps(entries))
         subprocess.run([sys.executable,'-B','/app/kaggle-project/scripts/cloud_training/verify_execution.py','--request',str(request)],
                        check=True,cwd='/app/kaggle-project',timeout=120)

@@ -71,7 +71,7 @@ class FakeKube:
         score = self.scores.get(model, 5 - MODELS.index(model))
         candidate = {"best_model_name": NAMES[model], "validation_MAE": round(score, 4), "selection_cv_mae": score,
             "model_file": str(weights), "compatibility_file": str(sample),
-            "model_family": "legacy_sklearn" if model.endswith("_lag") else "neural_sequence",
+            "model_family": "tree_day_ahead" if model.endswith("_lag") else "neural_day_ahead",
             "shap_reports": {NAMES[model]: {"source_report": str(report)}},
             "model_comparison": [{"model_name": NAMES[model]}]}
         result = {"branch": self.context["branch"], "status": "completed", "candidates": [candidate], "production_candidate": candidate}

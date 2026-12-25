@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from backend.app.db.models import ModelVersionStatus, TrainingRunStatus
 from src.shap_config import resolve_shap_config
+from src.training_configuration import NEURAL_BATCH_DAYS, NEURAL_EPOCHS
 
 
 class TrainingRunRead(BaseModel):
@@ -85,9 +86,9 @@ class TrainingRunCreate(BaseModel):
             "gru",
         ]
     )
-    recurrent_sequence_length: int = Field(default=72, ge=1)
-    recurrent_epochs: int = Field(default=3, ge=1)
-    recurrent_batch_size: int = Field(default=32, ge=1)
+    # LSTM and GRU (E12). The recurrent_* settings of the older ones are ignored: an epoch meant something else.
+    neural_epochs: int = Field(default=NEURAL_EPOCHS, ge=1, le=200)
+    neural_batch_days: int = Field(default=NEURAL_BATCH_DAYS, ge=1, le=366)
     # Hardware Kaggle gives LSTM/GRU. CPU never waits in Kaggle's GPU queue (the default since
     # 24/11); GPU stays selectable. Local training is always CPU and ignores it.
     neural_accelerator: Literal["gpu", "cpu"] = "cpu"

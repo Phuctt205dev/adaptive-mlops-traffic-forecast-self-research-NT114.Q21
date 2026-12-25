@@ -133,9 +133,9 @@ Trả lại từng nhóm bị bỏ vào bản đề xuất (9 lần): **Holiday 
 | --- | --- | --- | --- |
 | X1 | Cho model cây thông tin "số xe cùng giờ tuần trước" (+ tuần trước có phải lễ), hoặc đoán phần chênh so với tuần trước | 4.4: MAE 44 → 23 trên Glasgow | Sửa gốc câu 1.1 K2; cần đổi cả train và chuỗi dự báo. **Đã làm 24/12**, xem [E10](E10-dau-vao-nhom-cay.md) |
 | X2 | Bộ chọn luôn giữ Holiday, hoặc không xếp hạng thông tin hiếm chỉ bằng điểm trung bình | 4.6: Holiday chiếm 76% phần mất | Đề xuất rút gọn I-94 bớt sai; hiện bước 2% vẫn chặn được |
-| X3 | Tắt bước rút gọn cho model cây (giữ SHAP để giải thích) | 4.5: lợi nhỏ, retrain ×2–3 | Retrain cây nhanh hơn; giữ cho LSTM/GRU |
+| X3 | Tắt bước rút gọn cho model cây (giữ SHAP để giải thích) | 4.5: lợi nhỏ, retrain ×2–3 | Retrain cây nhanh hơn; giữ cho LSTM/GRU. **Đo lại 25/12** với LSTM, GRU mới (16 đầu vào): bộ chọn bỏ 2–3 đầu vào, final test không lượt nào tệ hơn quá 0,7%, xem [E12](E12-lstm-gru-du-bao-ca-ngay.md) mục 4.5 |
 
-Hạn chế: một máy Windows (sklearn 1.8.0, pandas 3.0.2 khác bản khóa image 1.9.0/2.3.3); thời gian một lần mỗi seed; một cảm biến Glasgow (GD1351_R); LSTM/GRU chỉ có số production (kiểm chéo), không có Final Test offline; bước 3c chỉ RF trên Glasgow.
+Hạn chế: một máy Windows (sklearn 1.8.0, pandas 3.0.2 khác bản khóa image 1.9.0/2.3.3); thời gian một lần mỗi seed; một cảm biến Glasgow (GD1351_R); LSTM/GRU chỉ có số production (kiểm chéo), không có Final Test offline (đã có ở [E12](E12-lstm-gru-du-bao-ca-ngay.md) mục 4.5, với LSTM/GRU loại mới); bước 3c chỉ RF trên Glasgow.
 
 ## 6. Chạy lại
 

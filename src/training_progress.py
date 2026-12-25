@@ -61,20 +61,27 @@ def report(model, stage, **details):
               "source_elapsed_seconds": round(max(0, time.monotonic() - _origin.get()), 6)})
 
 
+EPOCH_REPORTS = 10   # every report is a database write; more epochs than this report only the finished ones, evenly
+
+
 def epoch_callbacks(model, epochs):
     if _reporter.get() is None:
         return []
     from tensorflow import keras
     scope = dict(_fold.get())
+    every = -(-int(epochs) // EPOCH_REPORTS)
 
     class Progress(keras.callbacks.Callback):
         completed = 0
 
         def on_epoch_begin(self, epoch, logs=None):
-            report(model, "epoch_started", **scope, epoch=epoch + 1, epochs=int(epochs))
+            if every == 1:
+                report(model, "epoch_started", **scope, epoch=epoch + 1, epochs=int(epochs))
 
         def on_epoch_end(self, epoch, logs=None):
             self.completed = epoch + 1
+            if self.completed % every and self.completed != int(epochs):
+                return
             details = {"epoch": epoch + 1, "epochs": int(epochs), **scope}
             loss = (logs or {}).get("loss")
             if loss is not None:

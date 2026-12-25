@@ -24,6 +24,7 @@ from backend.app.services.predictions import _production_frame
 from backend.app.services.training_policy import allowed_accelerator
 from src import problem_profiles
 from src.feature_drift import calculate_feature_drift, calculate_traffic_drift
+from src.training_configuration import NEURAL_BATCH_DAYS, NEURAL_EPOCHS
 
 
 # Every automatic retrain keeps trigger_source="feature_drift" (other services
@@ -277,9 +278,8 @@ def _training_configuration(training_run: TrainingRun, current_end_at: pd.Timest
         "cv_splits": int(previous.get("cv_splits") or 3),
         "random_state": int(previous.get("random_state") or 42),
         "selected_models": selected_models,
-        "recurrent_sequence_length": int(previous.get("recurrent_sequence_length") or 72),
-        "recurrent_epochs": int(previous.get("recurrent_epochs") or 3),
-        "recurrent_batch_size": int(previous.get("recurrent_batch_size") or 32),
+        "neural_epochs": int(previous.get("neural_epochs") or NEURAL_EPOCHS),
+        "neural_batch_days": int(previous.get("neural_batch_days") or NEURAL_BATCH_DAYS),
         "neural_accelerator": allowed_accelerator("gpu" if previous.get("neural_accelerator") == "gpu" else "cpu"),
         "final_test_ratio": float(previous.get("final_test_ratio") or 0.15),
         "trigger_source": DRIFT_TRIGGER_SOURCE,

@@ -1,4 +1,5 @@
 """Cold startup and disk eviction with synthetic S3; never contacts a provider."""
+import ast
 from contextlib import redirect_stdout,nullcontext
 import hashlib
 import io
@@ -36,6 +37,13 @@ class Objects:
         return SimpleNamespace(paginate=lambda **kw:[{'Contents':[{'Key':k,'Size':len(v)} for k,v in self.files.items()]}])
 
 
+def _imports(module):
+    tree=ast.parse(Path(module.__file__).read_text(encoding='utf-8'))
+    return {name for node in ast.walk(tree) for name in
+            ([alias.name for alias in node.names] if isinstance(node,ast.Import) else
+             [node.module or ''] if isinstance(node,ast.ImportFrom) else [])}
+
+
 class BootstrapTests(unittest.TestCase):
     def test_active_tree_neural_and_preprocessor_dependencies(self):
         rows=[('file:///app/models/tree.pkl',{}),('models/lstm.keras',
@@ -44,6 +52,16 @@ class BootstrapTests(unittest.TestCase):
         for reference in ('/etc/passwd','models/../escape','models//bad','models\\bad',None):
             with self.subTest(reference=reference),self.assertRaises(ValueError):restore.model_key(reference)
         with self.assertRaises(ValueError):restore.keys_for_rows([('models/gru.keras',{'model_family':'neural_sequence'})])
+
+    def test_every_network_family_restores_its_preprocessors(self):
+        # restore_cache.py writes the families out, because a release runs it inside the image it replaces.
+        from src.model_variants import NETWORK_FAMILIES
+        for family in NETWORK_FAMILIES:
+            with self.subTest(family):
+                self.assertEqual(restore.keys_for_rows([('models/gru.keras',{'model_family':family,'preprocessor_file':'models/pre.pkl'})]),
+                                 {'models/gru.keras','models/pre.pkl'})
+                with self.assertRaises(ValueError):restore.keys_for_rows([('models/gru.keras',{'model_family':family})])
+        self.assertNotIn('src',{name.split('.')[0] for name in _imports(restore)})
 
     def test_history_larger_than_budget_does_not_block_required_artifacts(self):
         client=Mock();client.get_paginator.return_value.paginate.return_value=[{'Contents':[

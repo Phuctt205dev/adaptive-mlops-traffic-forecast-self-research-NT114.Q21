@@ -1006,6 +1006,110 @@ def _run_neural_cross_validation(
     }
 
 
+def save_report(report, params, dataset, *, dataset_name=None, dataset_source=None, tracking_uri=None,
+                experiment_name=None):
+    """Write the report and its fold table, then log the run to MLflow when MLflow is installed."""
+    fold_rows = []
+    for fold in report["folds"]:
+        fold_rows.append(
+            {
+                "fold": fold["fold"],
+                "train_start": fold["train"]["start"],
+                "train_end": fold["train"]["end"],
+                "train_rows": fold["train"]["rows"],
+                "validation_start": fold["validation"]["start"],
+                "validation_end": fold["validation"]["end"],
+                "validation_rows": fold["validation"]["rows"],
+                **fold["validation_metrics"],
+                "training_seconds": fold["training_seconds"],
+            }
+        )
+    os.makedirs(os.path.dirname(report["report_path"]), exist_ok=True)
+    pd.DataFrame(fold_rows).to_csv(report["folds_path"], index=False)
+    _save_json(report, report["report_path"])
+    mlflow = _load_mlflow()
+    if mlflow is not None:
+        tracking_uri = tracking_uri or os.getenv("MLFLOW_TRACKING_URI")
+        if tracking_uri:
+            mlflow.set_tracking_uri(tracking_uri)
+        if experiment_name:
+            set_mlflow_experiment(mlflow, experiment_name)
+        with mlflow.start_run(run_name=f"candidate_{report['model']}") as run:
+            mlflow_dataset = _build_mlflow_dataset(
+                mlflow,
+                dataset,
+                dataset_name=dataset_name,
+                dataset_source=dataset_source,
+            )
+            if mlflow_dataset is not None:
+                mlflow.log_input(mlflow_dataset, context="training")
+            run_id = _get_run_id(run)
+            if run_id:
+                report["mlflow_run_id"] = run_id
+                report["mlflow_model_uri"] = f"runs:/{run_id}/{report['variant']}"
+            mlflow.set_tags(
+                {
+                    "model_name": report["model"],
+                    "model_variant": report["variant"],
+                    "model_family": report["family"],
+                    "selection_metric": report["selection_metric"],
+                    "split_mode": report["split_policy"].get("mode", ""),
+                }
+            )
+            mlflow.log_params(params)
+            mlflow.log_metrics(
+                {
+                    "cv_MAE": float(report["cv_metrics"]["MAE"]["mean"]),
+                    "cv_MAE_std": float(report["cv_metrics"]["MAE"]["std"]),
+                    "cv_RMSE": float(report["cv_metrics"]["RMSE"]["mean"]),
+                    "cv_MAPE": float(report["cv_metrics"]["MAPE"]["mean"]),
+                    "test_MAE": float(report["final_test_metrics"]["MAE"]),
+                    "test_RMSE": float(report["final_test_metrics"]["RMSE"]),
+                    "test_MAPE": float(report["final_test_metrics"]["MAPE"]),
+                }
+            )
+            for fold in report["folds"]:
+                fold_number = int(fold["fold"])
+                fold_metrics = fold["validation_metrics"]
+                mlflow.log_metrics(
+                    {
+                        f"fold_{fold_number}_MAE": float(fold_metrics["MAE"]),
+                        f"fold_{fold_number}_RMSE": float(fold_metrics["RMSE"]),
+                        f"fold_{fold_number}_MAPE": float(fold_metrics["MAPE"]),
+                    }
+                )
+            for artifact_path in (
+                report["report_path"],
+                report["folds_path"],
+                report["predictions_path"],
+                report.get("shap_report", {}).get("source_report", ""),
+            ):
+                if os.path.exists(artifact_path):
+                    mlflow.log_artifact(artifact_path)
+            if report["model"] in RECURRENT_MODEL_NAMES:
+                if os.path.exists(report["preprocessor_path"]):
+                    mlflow.log_artifact(report["preprocessor_path"])
+                try:
+                    import mlflow.keras
+                    from tensorflow import keras
+
+                    model = keras.models.load_model(report["model_path"])
+                    mlflow.keras.log_model(model, artifact_path=report["variant"])
+                except Exception as exc:
+                    print(f"MLflow keras model logging skipped: {exc}")
+            else:
+                try:
+                    import mlflow.sklearn
+
+                    model = joblib.load(report["model_path"])
+                    mlflow.sklearn.log_model(model, artifact_path=report["variant"])
+                except Exception as exc:
+                    print(f"MLflow sklearn model logging skipped: {exc}")
+        if "mlflow_run_id" in report:
+            _save_json(report, report["report_path"])
+    return report
+
+
 def run_model_time_series_cross_validation(
     model_name,
     feature_df,
@@ -1191,113 +1295,15 @@ def run_model_time_series_cross_validation(
     if result.get("shap_report", {}).get("source_report"):
         report["artifact_paths"].append(result["shap_report"]["source_report"])
 
-    fold_rows = []
-    for fold in report["folds"]:
-        fold_rows.append(
-            {
-                "fold": fold["fold"],
-                "train_start": fold["train"]["start"],
-                "train_end": fold["train"]["end"],
-                "train_rows": fold["train"]["rows"],
-                "validation_start": fold["validation"]["start"],
-                "validation_end": fold["validation"]["end"],
-                "validation_rows": fold["validation"]["rows"],
-                **fold["validation_metrics"],
-                "training_seconds": fold["training_seconds"],
-            }
-        )
-    os.makedirs(result_directory, exist_ok=True)
-    pd.DataFrame(fold_rows).to_csv(folds_path, index=False)
-    _save_json(report, report_path)
-    mlflow = _load_mlflow()
-    if mlflow is not None:
-        tracking_uri = mlflow_tracking_uri or os.getenv("MLFLOW_TRACKING_URI")
-        if tracking_uri:
-            mlflow.set_tracking_uri(tracking_uri)
-        if experiment_name:
-            set_mlflow_experiment(mlflow, experiment_name)
-        with mlflow.start_run(run_name=f"candidate_{model_name}") as run:
-            mlflow_dataset = _build_mlflow_dataset(
-                mlflow,
-                feature_df,
-                dataset_name=mlflow_dataset_name,
-                dataset_source=mlflow_dataset_source,
-            )
-            if mlflow_dataset is not None:
-                mlflow.log_input(mlflow_dataset, context="training")
-            run_id = _get_run_id(run)
-            if run_id:
-                report["mlflow_run_id"] = run_id
-                report["mlflow_model_uri"] = f"runs:/{run_id}/{normalized_name}"
-            mlflow.set_tags(
-                {
-                    "model_name": model_name,
-                    "model_variant": normalized_name,
-                    "model_family": report["family"],
-                    "selection_metric": report["selection_metric"],
-                    "split_mode": report["split_policy"].get("mode", ""),
-                }
-            )
-            mlflow.log_params(
-                {
-                    "cv_splits": int(n_splits),
-                    "random_state": int(random_state),
-                    "sequence_length": int(sequence_length),
-                    "max_epochs": int(max_epochs) if model_name in RECURRENT_MODEL_NAMES else 0,
-                    "batch_size": int(batch_size) if model_name in RECURRENT_MODEL_NAMES else 0,
-                    "train_start_date": str(train_start_date or ""),
-                    "train_end_date": str(train_end_date or ""),
-                    "final_test_ratio": float(final_test_ratio),
-                }
-            )
-            mlflow.log_metrics(
-                {
-                    "cv_MAE": float(report["cv_metrics"]["MAE"]["mean"]),
-                    "cv_MAE_std": float(report["cv_metrics"]["MAE"]["std"]),
-                    "cv_RMSE": float(report["cv_metrics"]["RMSE"]["mean"]),
-                    "cv_MAPE": float(report["cv_metrics"]["MAPE"]["mean"]),
-                    "test_MAE": float(report["final_test_metrics"]["MAE"]),
-                    "test_RMSE": float(report["final_test_metrics"]["RMSE"]),
-                    "test_MAPE": float(report["final_test_metrics"]["MAPE"]),
-                }
-            )
-            for fold in report["folds"]:
-                fold_number = int(fold["fold"])
-                fold_metrics = fold["validation_metrics"]
-                mlflow.log_metrics(
-                    {
-                        f"fold_{fold_number}_MAE": float(fold_metrics["MAE"]),
-                        f"fold_{fold_number}_RMSE": float(fold_metrics["RMSE"]),
-                        f"fold_{fold_number}_MAPE": float(fold_metrics["MAPE"]),
-                    }
-                )
-            for artifact_path in (
-                report_path,
-                folds_path,
-                predictions_path,
-                result.get("shap_report", {}).get("source_report", ""),
-            ):
-                if os.path.exists(artifact_path):
-                    mlflow.log_artifact(artifact_path)
-            if model_name in RECURRENT_MODEL_NAMES:
-                if os.path.exists(preprocessor_path):
-                    mlflow.log_artifact(preprocessor_path)
-                try:
-                    import mlflow.keras
-                    from tensorflow import keras
-
-                    model = keras.models.load_model(model_path)
-                    mlflow.keras.log_model(model, artifact_path=normalized_name)
-                except Exception as exc:
-                    print(f"MLflow keras model logging skipped: {exc}")
-            else:
-                try:
-                    import mlflow.sklearn
-
-                    model = joblib.load(model_path)
-                    mlflow.sklearn.log_model(model, artifact_path=normalized_name)
-                except Exception as exc:
-                    print(f"MLflow sklearn model logging skipped: {exc}")
-        if "mlflow_run_id" in report:
-            _save_json(report, report_path)
-    return report
+    params = {
+        "cv_splits": int(n_splits),
+        "random_state": int(random_state),
+        "sequence_length": int(sequence_length),
+        "max_epochs": int(max_epochs) if model_name in RECURRENT_MODEL_NAMES else 0,
+        "batch_size": int(batch_size) if model_name in RECURRENT_MODEL_NAMES else 0,
+        "train_start_date": str(train_start_date or ""),
+        "train_end_date": str(train_end_date or ""),
+        "final_test_ratio": float(final_test_ratio),
+    }
+    return save_report(report, params, feature_df, dataset_name=mlflow_dataset_name, dataset_source=mlflow_dataset_source,
+                       tracking_uri=mlflow_tracking_uri, experiment_name=experiment_name)

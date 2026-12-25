@@ -1,9 +1,8 @@
 const integerFields = [
   ["cv_splits", "CV folds", 2],
   ["random_state", "Random seed", 0, 4294967295],
-  ["recurrent_sequence_length", "Sequence length", 1],
-  ["recurrent_epochs", "Epoch limit", 1],
-  ["recurrent_batch_size", "Batch size", 1],
+  ["neural_epochs", "Epochs", 1, 200],
+  ["neural_batch_days", "Batch size", 1, 366],
 ];
 
 // Admin decision 11/12/2026: Kaggle GPU is locked; LSTM and GRU train on a Kaggle CPU.

@@ -22,8 +22,10 @@ không được coi là0% để vẽ trung bình giả. Một nhóm vắng trong
 góp0 vào tổng nhóm khi đã có đủ report của lượt train.
 
 Tỷ lệ thể hiện đóng góp tương đối vào dự đoán, không phải accuracy hoặc
-chiều tăng/giảm. Model neural cộng độ lớn qua các giờ trong sequence rồi
-lấy trung bình theo chuỗi. Không so điểm SHAP
+chiều tăng/giảm. LSTM, GRU cũ (`neural_sequence`) cộng độ lớn qua các giờ trong sequence rồi
+lấy trung bình theo chuỗi. LSTM, GRU mới (`neural_day_ahead`) được giải thích từng giờ dự báo, như cây:
+mọi con số sinh ra từ một đầu vào (24 công tắc của giờ, 7 công tắc của thứ…) được cộng lại thành
+một đóng góp của đầu vào đó rồi mới lấy độ lớn. Không so điểm SHAP
 tuyệt đối của tree với neural. Biểu đồ này không chọn feature cho retrain;
 selector riêng từng model ở [SHAP_RETRAIN_SELECTION.md](SHAP_RETRAIN_SELECTION.md).
 
@@ -71,8 +73,8 @@ Bảng **Feature Scores** có cột **Active model**:
 
 Membership dựa trên `model_input_features` của model active; model cũ dùng
 tên input trong report SHAP đã xác minh nếu có. `weather_type_*` được quy
-về weather_type, is_holiday_binary về is_holiday. Cây dự báo cả ngày
-([DAY_AHEAD_TREES](DAY_AHEAD_TREES.md)) không đọc thời tiết nên các cột đó
+về weather_type, is_holiday_binary về is_holiday. Mô hình dự báo cả ngày
+([DAY_AHEAD_FORECASTS](DAY_AHEAD_FORECASTS.md)) không đọc thời tiết nên các cột đó
 hiện **Not used**; mọi cột số xe đã qua của nó gộp thành một nhóm
 **Past traffic volume** trên trang Feature Importance. Điểm SHAP bằng0 vẫn có
 thể là input **Used**. Bảng hiển thị tất cả score, bỏ giới hạn12 hàng cũ.

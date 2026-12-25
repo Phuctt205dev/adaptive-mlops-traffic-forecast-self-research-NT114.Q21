@@ -20,6 +20,7 @@ from src import pipeline
 from src.day_ahead_features import DayAheadHistory, input_columns
 from src.model_variants import DAY_AHEAD_TREES, WEATHER_CALENDAR_TREES
 from src.training_progress import reporting
+from src.training_splits import cv_folds
 from tests.test_day_ahead_features import dataset
 
 TREES = ("train_random_forest", "train_xgboost", "train_lightgbm")
@@ -75,9 +76,9 @@ class DayAheadPipelineTests(unittest.TestCase):
         errors = np.abs(scored.predict(test[input_columns()]) - test["traffic_volume"])
         self.assertAlmostEqual(info["test_MAE"], errors.mean(), places=3)
 
-    def test_folds_stop_at_midnight_only_for_the_day_ahead_trees(self):
+    def test_folds_stop_at_midnight_only_for_the_day_ahead_models(self):
         times = pd.Series(pd.date_range("2026-01-01 03:00", periods=200, freq="h"))
-        for (train, validation), (whole, same) in zip(pipeline._cv_folds(times, 3, True), pipeline._cv_folds(times, 3, False)):
+        for (train, validation), (whole, same) in zip(cv_folds(times, 3, True), cv_folds(times, 3, False)):
             np.testing.assert_array_equal(validation, same)
             midnight = times[validation[0]].normalize()
             self.assertEqual(times[train[-1]], midnight - pd.Timedelta(hours=1))

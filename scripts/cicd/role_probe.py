@@ -37,7 +37,7 @@ def probe_token(user):
     return signing_input + '.' + security._base64url_encode(signature)
 
 
-def check(base, *, light=False):
+def check(base, *, light=False, patience=None):
     import requests
     from sqlalchemy import select
     from backend.app.db.models import User, UserRole, Region
@@ -62,7 +62,7 @@ def check(base, *, light=False):
         client.headers['ngrok-skip-browser-warning'] = 'true'
         for path in paths:
             started = time.monotonic()
-            response = client.get(base.rstrip('/') + path, timeout=(3, 10 if light else 90))
+            response = client.get(base.rstrip('/') + path, timeout=(3, patience or (10 if light else 90)))
             if response.status_code != 200:
                 label=path.rsplit('/',1)[-1].split('?',1)[0]
                 if path=='/admin/regions':label='regions'
@@ -73,10 +73,10 @@ def check(base, *, light=False):
             'max_seconds':max(durations, default=0), 'errors':0}
 
 
-def run_check(base, *, light=False):
+def run_check(base, *, light=False, patience=None):
     """Keep exec successful so the controller receives sanitized failure facts."""
     try:
-        return check(base,light=light)
+        return check(base,light=light,patience=patience)
     except Exception as error:
         result={'probe_failed':True,'errors':1,'error_type':type(error).__name__}
         if isinstance(error,ProbeFailure):

@@ -402,6 +402,24 @@
             ],
             "env": [
               {
+                "name": "AWS_ACCESS_KEY_ID",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "key": "MINIO_ROOT_USER",
+                    "name": "traffic-secrets"
+                  }
+                }
+              },
+              {
+                "name": "AWS_SECRET_ACCESS_KEY",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "key": "MINIO_ROOT_PASSWORD",
+                    "name": "traffic-secrets"
+                  }
+                }
+              },
+              {
                 "name": "REGION_CLEANUP_ROLE",
                 "value": "sidecar"
               },
@@ -458,6 +476,24 @@
               "/app/deployment/rke2/runtime/role_runtime.py"
             ],
             "env": [
+              {
+                "name": "AWS_ACCESS_KEY_ID",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "key": "MINIO_ROOT_USER",
+                    "name": "traffic-secrets"
+                  }
+                }
+              },
+              {
+                "name": "AWS_SECRET_ACCESS_KEY",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "key": "MINIO_ROOT_PASSWORD",
+                    "name": "traffic-secrets"
+                  }
+                }
+              },
               {
                 "name": "REGION_CLEANUP_ROLE",
                 "value": "sidecar"

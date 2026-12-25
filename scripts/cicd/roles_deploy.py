@@ -26,6 +26,9 @@ from scripts.cicd import diagnostics
 
 SERVICES = ('traffic-api','traffic-api-training','api-peers','api-preview',
             'traffic-training-tree','traffic-training-worker')
+# While undoing a release: the failures that mean the link to the cluster was lost, and the seconds to wait before each repeat.
+LINK_ERRORS = {'timeout','connection','server_unavailable','throttled','process_timeout','exec_transport'}
+LINK_WAITS = (5,15,30)
 STATUS = "import json;from pathlib import Path;p=Path('/tmp/role-guard-status.json');print(p.read_text() if p.exists() else json.dumps({'state':'starting'}))"
 IDLE = '''import json,requests
 from sqlalchemy import text
@@ -276,9 +279,12 @@ class RolesDelivery:
             proofs.append({'deployment':name,'pod':pod['metadata']['name'],'role':role,'source_id':actual['source_id'],'verified':True})
         return proofs
 
-    def business(self, host='traffic-api', *, light=False):
-        # Quality reports take seconds of the one core that also answers viewers.
-        # A light check keeps every region's forecast and skips those reports.
+    def business(self, host='traffic-api', *, light=True):
+        # A Model Quality report takes seconds of the one core that also answers
+        # viewers, and a copy busy with viewers refuses it (503 quality_busy): on
+        # 25/12/2026 that failed a healthy release. So ask for the full check only
+        # on copies that nobody uses yet. A light check still asks every region
+        # for its forecast.
         options=',light=True,patience=90' if light else ''
         script = (Path(__file__).with_name('role_probe.py')).read_text(encoding='utf-8')
         script = script.split("if __name__ == '__main__':")[0] + '\nprint(json.dumps(run_check('+repr('http://'+host+':8000/api/v1')+options+')))'
@@ -707,6 +713,47 @@ class RolesDelivery:
             raise RuntimeError('API did not expose the verified Local capability')
 
     def rollback(self):
+        """Undo this release, waiting out short losses of the link to the cluster."""
+        call=self.cluster.call
+        def patient(*arguments,**options):
+            # Every other step below can be repeated safely. A patch is version
+            # checked: undo() reads the object again before it repeats one.
+            for wait in (*LINK_WAITS,None):
+                try:
+                    return call(*arguments,**options)
+                except ClusterOperationError as error:
+                    if arguments[0]=='patch' or not self.link_lost(error,wait):
+                        raise
+        self.cluster.call=patient
+        try:
+            self.undo_all()
+        finally:
+            self.cluster.call=call
+
+    def link_lost(self,error,wait):
+        slow_rollout=error.facts['operation']=='rollout' and error.facts['category']=='process_timeout'
+        if wait is None or slow_rollout or error.facts['category'] not in LINK_ERRORS:
+            return False
+        self.save(rollback_retries=[*self.state.get('rollback_retries',[])[-15:],{'at':now(),**error.facts}])
+        time.sleep(wait)
+        return True
+
+    def undo(self,plan,value):
+        for wait in (*LINK_WAITS,None):
+            try:
+                self.patch(plan['kind'],value,[{'op':'replace','path':'/spec','value':plan['before']}])
+                return
+            except ClusterOperationError as error:
+                if not self.link_lost(error,wait):
+                    raise
+            # The answer may have been lost after the change was made.
+            value=self.get(plan['kind'],plan['name'])
+            if value['metadata']['uid']==plan['uid'] and value['spec']==plan['before']:
+                return
+            if value['metadata']['uid']!=plan['uid'] or digest(canonical(value['spec']))!=plan['after']:
+                raise RuntimeError('External resource drift prevents automatic inverse')
+
+    def undo_all(self):
         if self.state.get('completed') and not self.state.get('recovery_required'):
             raise RuntimeError('A completed release requires a new reviewed rollback release')
         if self.state.get('guard_held') and self.guard_status().get('state')!='held':
@@ -743,7 +790,7 @@ class RolesDelivery:
                 # inverse Service operations. Finish candidate requests/cache
                 # too; never append a scale inverse while reversing another.
                 self.drain_managed(exposed,scale=False)
-            self.patch(plan['kind'],value,[{'op':'replace','path':'/spec','value':plan['before']}])
+            self.undo(plan,value)
             if plan['kind']=='deployment':
                 self.cluster.wait(plan['name'])
                 if plan['before'].get('replicas',0)==0:self.wait_retired(plan['name'])
@@ -815,7 +862,8 @@ class RolesDelivery:
                 self.cluster.wait(plan['target'])
             self.health(plan['target'],'api')
             self.route('api-preview',plan['target']); self.endpoints('api-preview',plan['target'],2)
-            self.business('api-preview')
+            # An unchanged API keeps its slot, so api-preview is then the copy in use.
+            self.business('api-preview',light=plan['target']==plan['active'])
             self.monitor_check()
             self.save(phase='stage_workers')
             for role in ('tree','neural'):
@@ -846,8 +894,7 @@ class RolesDelivery:
             # Retire the legacy idle watchers before allowing queued dispatch.
             self.retire_workers(plan)
             self.save(retire_seconds={'api':api_seconds,'workers':round(time.monotonic()-started)-api_seconds})
-            # This release already passed the full check on api-preview and in verify().
-            self.business(light=True)
+            self.business()
             self.monitor_stop()
             self.save(phase='release_admission')
             self.pause(plan['idle']['paused'])
@@ -868,8 +915,10 @@ class RolesDelivery:
                 pass
             try:
                 self.rollback()
-            except Exception:
-                self.save(recovery_required=True)
+            except Exception as problem:
+                facts=problem.facts if isinstance(problem,ClusterOperationError) else {}
+                self.save(recovery_required=True,rollback_failure={'at':now(),'error_type':type(problem).__name__,
+                                                                   'reason':public_reason(problem)[:500],**facts})
             raise
 
 

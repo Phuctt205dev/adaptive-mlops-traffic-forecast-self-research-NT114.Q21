@@ -136,3 +136,21 @@ Phát hành PR #63 (run 192, thay cả API và hai phần train), 30 người xe
 - **Thời gian đi đâu (lần 5, 58 s):** 17 s chờ bản cũ tắt hẳn (mỗi máy chỉ chứa một bản API), 20 s chuẩn bị (trong đó 14 s tải file từ kho), 21 s khởi động và nạp model.
 - **Lưu ý khi đọc:** người xem chỉ mở 2 vùng (Glasgow, Minneapolis) như đợt 1. Đây là tắt một bản sao, chưa phải tắt cả máy chủ.
 - **Cách tắt:** `results/ops-round2-20261224/tat_ban_sao.py` tự gửi lệnh tắt khi công cụ đo báo tới lượt; đợt 1 dán lệnh tay. Số liệu gốc: `cluster-performance-check/runs/20261225-162704-podkill`.
+
+### 3.4 Phép thử 3 — lần 2, tức lần thứ nhất sau khi sửa: **KHÔNG ĐẠT** (25/12, 17:01–17:15)
+
+Phát hành PR #64 (run 194), 30 người xem ở cả 5 vùng.
+
+| Tiêu chí | Kết quả | Ngưỡng | |
+| --- | --- | --- | --- |
+| Phát hành thành công | **Thất bại** ở bước kiểm tra ngay sau khi chuyển người xem; phải quay về bản cũ | Thành công | **Không đạt** |
+| Yêu cầu lỗi | 0 / 823 (đo tới 17:14:53) | 0 | Đạt trong phần đo được |
+| 95% lượt mở trang, phút tệ nhất | **5,75 s** (phút 17:05); phút 17:14 là 4,92 s | ≤ 3 s | **Không đạt** |
+
+- **Vì sao phát hành thất bại:** ngay sau khi chuyển người xem, CI/CD bắt bản đang phục vụ tính Model Quality. Bản đó đang bận trả lời người xem nên từ chối (mã 503), và CI/CD coi là bản hỏng. PR #64 chỉ làm nhẹ lần kiểm **cuối**, chưa đụng lần kiểm này.
+- **Vì sao phút 17:14 chậm:** một lượt chờ máy chủ trả lời tới 5,5 s, đúng lúc bản đó tính Model Quality mất 3,6 s (17:14:06–17:14:10). Đây là lần thứ hai thấy cùng một hiện tượng (lần 1: phút 15:58), nên nguyên nhân đã khá chắc.
+- **Vì sao phút 17:05 chậm:** do mạng từ laptop đo tới cụm: riêng việc kết nối đã mất tới 4,55 s, trong khi máy chủ trả lời lâu nhất 1,43 s, và lúc đó chưa bắt đầu thay bản nào. Vẫn giữ số này trong bảng; dù bỏ nó đi thì lần này vẫn không đạt.
+- **Tự quay về bản cũ cũng không trọn vẹn:** CI/CD bắt đầu quay về lúc 17:14:17 rồi dừng ở bước đầu. Người dùng chạy tiếp bằng đúng công cụ khôi phục của dự án, 17:22–17:27. Trong lúc chờ, người xem vẫn dùng bản mới và web vẫn trả lời; nhưng việc train bị khóa khoảng 17 phút. Khả năng cao là mạng laptop tới cụm chập chờn, vì công cụ đo cũng mất kết nối đúng lúc đó; CI/CD không ghi lại lý do nên chưa chứng minh được.
+- **Phần đo bị thiếu:** công cụ đo tự dừng lúc 17:14:53 vì mất kết nối. Đã bật lại 17:15:55–17:16:29, sau khi phát hành đã thất bại, nên không dùng để chấm.
+- **Đã sửa (25/12, chưa đo lại):** kiểm nặng chỉ chạy trên bản mới khi chưa có người xem; mọi lần kiểm trên bản đang phục vụ đều nhẹ. Tự quay về thì chờ và thử lại khi đứt kết nối ngắn, và ghi lý do nếu dừng dở. Vì cách sửa đổi tiếp nên **đếm lại từ đầu: cần 3 lần phát hành mới**, cùng tiêu chí.
+- Số liệu gốc: `cluster-performance-check/runs/20261225-165927-release`; tách mạng và máy chủ: `results/ops-round2-20261224/tach_mang.py`.

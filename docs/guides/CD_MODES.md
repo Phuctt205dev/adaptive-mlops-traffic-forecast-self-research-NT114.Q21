@@ -71,6 +71,12 @@ dù bản mới không hỏng. Vì thế kiểm đầy đủ chỉ chạy ở `a
 CD kiểm danh sách vùng, khả năng train và dự báo của mọi vùng. Đánh đổi: Model Quality hỏng chỉ sau khi chuyển thì CD
 không phát hiện.
 
+**Chương trình kiểm tra không chạy trong bản đang phục vụ.** Mỗi lần kiểm là một tiến trình Python nạp cả ứng dụng, tốn
+khoảng 3 giây CPU. Pod của guard Job có thêm container `checks` (cùng image API) để chạy các lần kiểm này, và tự kết thúc
+cùng guard. Hai ngoại lệ vẫn chạy trong pod API: Plan/Verify (lúc đó không có guard) và rollback (không phụ thuộc
+container này). Trước khi chuyển người xem, CD kiểm đầy đủ **từng** bản API mới theo địa chỉ riêng của pod, nên cả hai
+bản đều đã tính sẵn dự báo đầu tiên. Trong receipt, hai lần kiểm này có tên `api-preview-1` và `api-preview-2`.
+
 **Rollback chờ được khi đứt kết nối ngắn.** Mỗi bước được thử lại sau 5, 15 và 30 giây nếu mất đường tới cụm; bước
 đổi cấu hình thì đọc lại đối tượng trước, nên không ghi đè thay đổi của người khác. Lỗi quyền, chứng chỉ hoặc rollout
 chậm vẫn dừng ngay. Nếu vẫn dừng dở, Summary có dòng "Recovery stopped because" và receipt có `rollback_failure`.

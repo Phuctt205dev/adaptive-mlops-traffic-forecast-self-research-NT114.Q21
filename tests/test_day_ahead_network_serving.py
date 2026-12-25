@@ -7,6 +7,7 @@ import tempfile
 import unittest
 
 import joblib
+import numpy as np
 
 from backend.app.core.errors import ApplicationError
 from backend.app.services import lifecycle, predictions
@@ -98,6 +99,21 @@ class NetworkActivationTests(NetworkFiles, serving.ActivationTests):
         self.assertTrue(app.state.serving_lifecycle.warmed)
         self.assertEqual(predictions._load_keras_model_from_path.cache_info().currsize, 1)
         self.assertEqual(predictions._load_neural_preprocessors.cache_info().currsize, 1)
+
+    def test_a_forecast_uses_the_graph_built_when_the_network_was_loaded(self):
+        predictions._load_keras_model_from_path.cache_clear()
+        served = predictions.load_day_ahead_model(self.model, self.training)
+        graph = served.model.__dict__["_serving_graph"]
+        self.assertIs(served.forward, graph)
+        history = DayAheadHistory.from_rows(serving.FRAME)
+        for days in (1, 7):
+            forecasts = history.forecast(served, serving.TODAY, days)["forecast"]
+            np.testing.assert_allclose(forecasts, history.forecast(self.network, serving.TODAY, days)["forecast"], rtol=1e-5)
+        self.assertEqual(graph.experimental_get_tracing_count(), 1)
+
+
+class LstmActivationTests(NetworkActivationTests):
+    variant = "LSTM"
 
 
 if __name__ == "__main__":

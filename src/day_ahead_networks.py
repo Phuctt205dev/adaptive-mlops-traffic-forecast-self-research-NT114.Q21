@@ -12,6 +12,8 @@ src/day_ahead_network_training.py.
 """
 from __future__ import annotations
 
+from functools import partial
+
 import numpy as np
 import pandas as pd
 
@@ -125,8 +127,11 @@ def forecasts(answers, level, scales):
 class DayAheadNetwork:
     """A loaded LSTM or GRU and its scales, used like a tree: 24 rows per day in, 24 forecasts out."""
 
-    def __init__(self, model, scales: dict):
+    def __init__(self, model, scales: dict, forward=None):
+        """``forward`` runs the network on one batch, when the caller has a faster way than calling it."""
         self.model, self.scales = model, scales
+        # training=False keeps dropout off.
+        self.forward = forward or partial(model, training=False)
 
     @property
     def feature_names_in_(self) -> list[str]:
@@ -135,7 +140,7 @@ class DayAheadNetwork:
     def predict(self, rows: pd.DataFrame) -> np.ndarray:
         values, _names = day_values(rows, self.scales["inputs"])
         steps, level = scaled_steps(values, self.scales)
-        # training=False keeps dropout off; the batches bound the memory of a long replay.
-        answers = [np.asarray(self.model(steps[start:start + BATCH_DAYS].astype(np.float32), training=False))
+        # The batches bound the memory of a long replay.
+        answers = [np.asarray(self.forward(steps[start:start + BATCH_DAYS].astype(np.float32)))
                    for start in range(0, len(steps), BATCH_DAYS)]
         return forecasts(np.concatenate(answers), level, self.scales).reshape(-1)

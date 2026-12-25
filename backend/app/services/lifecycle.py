@@ -69,8 +69,13 @@ def install(app):
     def ready():
         if not state.warmed or state.draining:
             return JSONResponse({'status': 'not_ready'}, status_code=503)
-        from backend.app.api.routes.health import readiness
-        return readiness()
+        # Only what a forecast page needs: the models (loaded at startup) and the database.
+        # MinIO and MLflow serve training and uploads. Every copy shares them, so asking for
+        # them here would withdraw all copies together; /health/ready still reports them.
+        from backend.app.api.routes.health import _database_health
+        if _database_health()['status'] != 'healthy':
+            return JSONResponse({'status': 'not_ready'}, status_code=503)
+        return {'status': 'ready'}
 
     def authorize(token):
         if not internal_token_matches(token, get_settings().internal_training_token):

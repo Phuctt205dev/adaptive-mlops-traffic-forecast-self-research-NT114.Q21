@@ -28,6 +28,28 @@ Không dán giá trị secret vào chat, issue hay commit. Trước khi sửa, s
 ngoài git:
 `kubectl -n $NS get secret traffic-secrets -o yaml > ~/traffic-secrets.backup.yaml && chmod 600 ~/traffic-secrets.backup.yaml`.
 
+## Trước khi làm: tên deployment và cách khởi động lại API
+
+**Slot đang phục vụ thay đổi sau mỗi lần phát hành.** Tài liệu này viết `api`, `tree-next`, `neural-next`; hãy thay bằng
+tên thật đọc từ Service:
+
+```bash
+kubectl -n $NS get svc traffic-api traffic-training-tree traffic-training-worker -o custom-columns=SVC:.metadata.name,SLOT:.spec.selector.app
+```
+
+**Không chạy `rollout restart` thẳng cho API.** Mỗi node chỉ chứa một bản API và chỉ node-02, node-03 được dùng, nên với
+`maxSurge: 1, maxUnavailable: 0` bản thứ ba không có chỗ và lệnh đứng yên (25/12/2026). Đổi tạm để thay tại chỗ, từng bản một
+(web vẫn còn một bản phục vụ), rồi trả lại:
+
+```bash
+API=api-next    # slot đang phục vụ
+kubectl -n $NS patch deployment $API --type merge -p '{"spec":{"strategy":{"rollingUpdate":{"maxSurge":0,"maxUnavailable":1}}}}'
+kubectl -n $NS rollout restart deployment/$API && kubectl -n $NS rollout status deployment/$API
+kubectl -n $NS patch deployment $API --type merge -p '{"spec":{"strategy":{"rollingUpdate":{"maxSurge":1,"maxUnavailable":0}}}}'
+```
+
+**Đã làm 25/12/2026:** bước 1, 2, 3, 4 và (6). Còn bước 5 (MinIO) và `APP_ENV=production`.
+
 ## Thứ tự đổi (mỗi bước độc lập, làm khi không có training đang chạy)
 
 | Bước | Key | Ai dùng | Ảnh hưởng khi đổi |
@@ -86,7 +108,9 @@ Tên đăng nhập nằm ở key `AIRFLOW_ADMIN_USERNAME` của `traffic-config`
 ### 5. MinIO root (làm trong khung bảo trì)
 
 MinIO đọc root credential từ biến môi trường lúc khởi động. Mọi client đọc cùng hai key này, nên phải khởi động
-lại tất cả: `minio`, `mlflow`, `api`, worker đang phục vụ, `airflow-*`. Trước khi làm, sao lưu Postgres và MinIO
+lại tất cả: `minio`, `mlflow`, `api`, worker đang phục vụ, `airflow-*`. API chỉ tiếp tục phục vụ trong lúc MinIO khởi động
+lại nếu bản đang chạy đã có thay đổi "serving-ready không hỏi MinIO, MLflow" (25/12/2026); bản cũ hơn sẽ rút cả hai pod
+và web ngừng. Trước khi làm, sao lưu Postgres và MinIO
 (xem `backup-restore.md`). Cách an toàn hơn về lâu dài: tạo access key riêng cho ứng dụng bằng `mc admin user svcacct`
 và trỏ `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` của các role vào key đó. Việc này cần sửa
 `deployment/rke2/roles/*.json` và nên làm thành một thay đổi riêng.

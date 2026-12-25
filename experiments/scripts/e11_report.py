@@ -11,7 +11,7 @@ import e11_common as e11
 from e10_report import BLUE, GREY, INK, MUTED, ORANGE, clean, comma, plt, save_figure
 from e11_common import e10
 
-GREEN = "#00b894"
+GREEN, PINK = "#00b894", "#c2378b"
 WAYS = (("week", "Cùng giờ tuần trước", GREY, "s"), ("old", "Mạng cũ, tự đoán cả ngày", ORANGE, "D"),
         ("lightgbm", "LightGBM", GREEN, "^"), ("new", "Mạng mới", BLUE, "o"))
 EXAMPLE = ("GD1501_A ổn định", "GRU")
@@ -86,7 +86,7 @@ def figure_scores(table):
 
 
 def figure_horizon(table):
-    lines = (("week", "Lặp lại tuần trước", GREY, "--"), ("lightgbm", "LightGBM", GREEN, "-"), ("LSTM", "LSTM", ORANGE, "-"), ("GRU", "GRU", BLUE, "-"))
+    lines = (("week", "Lặp lại tuần trước", GREY, "--"), ("lightgbm", "LightGBM", GREEN, "-"), ("LSTM", "LSTM mới", PINK, "-"), ("GRU", "GRU mới", BLUE, "-"))
     fig, axes = plt.subplots(2, 3, figsize=(12, 6.4), sharex=True)
     for ax, situation in zip(axes.flat, e10.SCORING):
         part = table[table.situation == situation]

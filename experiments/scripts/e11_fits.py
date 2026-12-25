@@ -45,9 +45,8 @@ def path(task):
 def new_network(dataset, name, seed, day, days, origins):
     history, network = e10.load(dataset).history, e11.fit(dataset, name, day, seed)
     block = history.replay(network, days)["forecast"]
-    ahead = [history.forecast(network, origin, HORIZON)["forecast"].rename("forecast").reset_index().assign(origin=origin)
-             for origin in origins]
-    return block, ahead
+    ahead = [history.forecast(network, origin, HORIZON)[["forecast"]].assign(origin=origin) for origin in origins]
+    return block.to_frame("forecast"), ahead
 
 
 def old_network(dataset, name, seed, day, days):
@@ -113,14 +112,13 @@ def one(task, group):
     if kind == "new":
         origins = [when for when in pd.date_range(start, end - HORIZON * DAY, freq=f"{STEP}D") if days[0] <= when <= days[-1]]
         block, ahead = new_network(dataset, name, seed, day, days, origins if seed == e10.SEED and group == "scoring" else [])
-        parts = [block.rename("forecast").rename_axis("date_time").reset_index().assign(way="day"),
-                 *(part.assign(way="ahead") for part in ahead)]
+        parts = [block.assign(way="day"), *(part.assign(way="ahead") for part in ahead)]
     else:
         alone, knowing = old_network(dataset, name, seed, day, days)
-        parts = [values.rename("forecast").rename_axis("date_time").reset_index().assign(way=way)
-                 for way, values in (("day", alone), ("hour", knowing))]
-    table = pd.concat(parts).assign(situation=situation, network=name, kind=kind, seed=seed, trained=day,
-                                    seconds=round(time.perf_counter() - began, 1))
+        parts = [values.to_frame("forecast").assign(way=way) for way, values in (("day", alone), ("hour", knowing))]
+    table = pd.concat(parts).rename_axis("date_time").reset_index()
+    table = table.assign(situation=situation, network=name, kind=kind, seed=seed, trained=day,
+                         seconds=round(time.perf_counter() - began, 1))
     table.round(4).to_csv(path(task), index=False, lineterminator="\n")
     return task, time.perf_counter() - began
 

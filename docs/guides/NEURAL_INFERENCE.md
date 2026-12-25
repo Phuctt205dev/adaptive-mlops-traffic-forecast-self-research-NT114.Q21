@@ -14,7 +14,9 @@ API; cache không dùng chung giữa hai replica và mất khi pod khởi độn
 Mô hình loại cũ đang Active vẫn chạy y như trước. Loại mới dùng chung đường dự báo với nhóm cây
 (`_forecast_day_ahead`); khác biệt duy nhất là lớp `DayAheadNetwork` đọc tệp `.keras` và tệp số đi kèm.
 Loại mới không cần bước chuẩn bị `prepare_hourly_time_series`, nên mục ngay dưới chỉ nói về loại cũ.
-Phần nạp model (`compile=False`, gọi `model(inputs, training=False)`, cache theo process) thì chung cho cả hai.
+Phần nạp model (`compile=False`, `training=False`, cache theo process) thì chung cho cả hai. Cả hai cũng chạy
+bằng đồ thị tính sẵn lúc nạp (`_serving_graph`) thay vì gọi thẳng mô hình. Đo local ngày 25/12/2026, một luồng CPU,
+GRU loại mới dự báo 7 ngày: 3,1 s còn 0,09 s, số dự báo không đổi.
 
 ## Giảm chi phí của lần dự báo đầu
 

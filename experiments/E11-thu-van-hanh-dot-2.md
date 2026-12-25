@@ -154,3 +154,57 @@ Phát hành PR #64 (run 194), 30 người xem ở cả 5 vùng.
 - **Phần đo bị thiếu:** công cụ đo tự dừng lúc 17:14:53 vì mất kết nối. Đã bật lại 17:15:55–17:16:29, sau khi phát hành đã thất bại, nên không dùng để chấm.
 - **Đã sửa (25/12, chưa đo lại):** kiểm nặng chỉ chạy trên bản mới khi chưa có người xem; mọi lần kiểm trên bản đang phục vụ đều nhẹ. Tự quay về thì chờ và thử lại khi đứt kết nối ngắn, và ghi lý do nếu dừng dở. Vì cách sửa đổi tiếp nên **đếm lại từ đầu: cần 3 lần phát hành mới**, cùng tiêu chí.
 - Số liệu gốc: `cluster-performance-check/runs/20261225-165927-release`; tách mạng và máy chủ: `results/ops-round2-20261224/tach_mang.py`.
+
+### 3.5 Phép thử 3 — lần 3, tức lần thứ nhất sau bản sửa thứ hai: **KHÔNG ĐẠT** (25/12, 17:44–18:07)
+
+Phát hành PR #65 (run 196, thay cả API và hai phần train, mang theo PR #64), 30 người xem ở cả 5 vùng.
+
+| Tiêu chí | Kết quả | Ngưỡng | |
+| --- | --- | --- | --- |
+| Phát hành thành công | Bản mới phục vụ từ 17:57:31, CI/CD xong 18:05:32, không quay về bản cũ | Thành công | Đạt |
+| Yêu cầu lỗi | 0 / 1.412 | 0 | Đạt |
+| 95% lượt mở trang, phút tệ nhất | **10,62 s** (phút 18:03) | ≤ 3 s | **Không đạt** |
+
+- **21 trong 24 phút đạt.** Ba phút vượt ngưỡng: 17:58 (6,21 s), 18:02 (6,35 s), 18:03 (10,62 s). Lượt chậm nhất 10,91 s. Đây là phút tệ nhất trong cả ba lần đo của phép 3.
+- **Bản sửa thứ hai có tác dụng với lỗi nó nhắm tới:** kiểm nặng chỉ chạy trên bản mới khi chưa có người xem, và phát hành không còn thất bại. Nhưng nó **không** làm hết chậm.
+- **Mốc thời gian:** gộp 17:43:36 → người dùng duyệt 17:50 → bản mới sẵn sàng 17:54:43 → chuyển người xem 17:57:31 → tắt xong bản cũ 18:01 → xong 18:05:32. Luôn có ít nhất 2 bản API sẵn sàng.
+- **Vì sao chậm (kết luận đầu tiên, sau đó thấy chưa đủ, xem bên dưới):** trong lúc phát hành, CI/CD theo dõi web bằng cách cứ khoảng 27 giây lại khởi động một chương trình kiểm tra **ngay bên trong một bản API đang phục vụ**, và luôn chọn cùng một bản. Mỗi bản chỉ được dùng một lõi CPU, nên chương trình đó giành CPU với người xem.
+  - Từ lúc chuyển người xem, cả 14 yêu cầu mà máy chủ xử lý trên 3 giây đều nằm ở đúng bản bị chọn; bản còn lại không có yêu cầu nào.
+  - Bản bị chọn dùng 0,2–0,5 lõi và bị kìm CPU ở 12–46% số chu kỳ trong các phút 17:58–18:04; bản kia khoảng 0,1 lõi và 1–8%. Khi hết kiểm tra, số bị kìm của cả hai về gần 0.
+  - Từ 18:06 tới 18:12, không còn kiểm tra: lượt chậm nhất 2,35 s.
+  - Vùng Washington bị nặng nhất vì dùng model GRU, tính lâu hơn model cây.
+- **Đọc lại hai lần trước:** cách theo dõi này đã có từ trước, nên nó có thể cũng góp phần làm chậm ở lần 1 (mục 3.2) và lần 2 (mục 3.4). Hai mục đó mới chỉ nêu việc tính Model Quality; như vậy là chưa đủ.
+- **Tìm thêm tối 25/12, sửa lại phần "vì sao chậm" ở trên:** chương trình theo dõi không phải nguyên nhân duy nhất. Ba thứ khác cộng vào:
+  - **Hạ tầng cloud nghẽn.** Trong 17:53–18:05, cả ba máy chủ ảo bị mất 48–57% lượng CPU chúng xin dùng (CPU steal), so với 23–26% ở lần 1 và 30–34% ở lần 2; đây gần mức cao nhất trong 6 ngày. Lần đo này vẫn được tính, vì công cụ đo không hỏng và người dùng thật cũng sẽ gặp như vậy.
+  - **Model GRU của vùng Washington chạy lãng phí.** Lúc 18:03 hai người cùng mở Washington, và mọi yêu cầu khác tới bản đó phải chờ chúng xong.
+  - **Một trong hai bản mới chưa được làm nóng.** CI/CD kiểm qua địa chỉ chung nên chỉ một bản trả lời; bản kia mất 5,1 giây cho lượt Washington đầu tiên, ngay sau khi chuyển người xem.
+- **Đã sửa (25/12, đo trên pod nháp ở mục 3.6, chưa đo khi phát hành thật):** chạy chương trình theo dõi ở pod riêng; biên dịch sẵn model GRU; làm nóng cả hai bản mới. Vì cách sửa đổi tiếp nên **đếm lại từ đầu: cần 3 lần phát hành mới**, cùng tiêu chí.
+- Số liệu gốc: `cluster-performance-check/runs/20261225-174211-release`; điểm và CPU: `results/ops-round2-20261224/thu-3-lan-3.json`, `thu-3-lan-3-cpu.json`.
+
+### 3.6 Thử bản sửa trên pod nháp (25/12, 20:12–20:47) — không dùng để chấm phép 3
+
+**Cách đo:** một bản sao của API, cùng image và cấu hình, không nhận người xem thật. Người xem giả lập chạy trong cụm. "Diễn lại 18:03" là hai người cùng mở Washington, rồi ba người mở ba vùng khác, khi kết quả lưu tạm 30 giây đã hết hạn.
+
+**Vì sao phải bóp CPU:** tối đo, ba máy chủ mất trung bình 29–45% CPU xin dùng; lúc 17:57–18:05 là 62–76% (cùng cách tính, từng phút). Với một lõi CPU, diễn lại 18:03 bằng mã đang chạy chỉ chậm nhất 1,18 s, tức là không tái hiện được lỗi. Nên đo thêm khi pod chỉ được nửa lõi. Đây là cách làm gần đúng: giới hạn CPU không giống hẳn cloud nghẽn.
+
+**Diễn lại 18:03, nửa lõi CPU, lượt mở chậm nhất (hai lượt đo mỗi ô):**
+
+| Model GRU | Kiểm tra trong bản đang phục vụ | Kiểm tra ở pod riêng |
+| --- | --- | --- |
+| Mã đang chạy | **17,58 s** và 11,83 s | 6,70 s và 7,05 s |
+| Biên dịch sẵn | 2,98 s và 2,43 s | **1,86 s và 1,38 s** |
+
+**30 lượt mở mỗi phút, một lõi CPU, 95% lượt mở trang (hai lượt đo mỗi ô):**
+
+| Model GRU | Không kiểm tra | Kiểm tra trong bản đang phục vụ | Kiểm tra ở pod riêng |
+| --- | --- | --- | --- |
+| Mã đang chạy | 4,06 s (bản còn nguội) và 0,77 s | 1,20 s và 1,10 s | 0,76 s và 0,92 s |
+| Biên dịch sẵn | 0,72 s và 0,72 s | 1,71 s và 1,11 s | 0,86 s và 0,69 s |
+
+- **Cả hai phần sửa đều cần.** Chỉ chuyển chỗ kiểm tra thì vẫn gần 7 s; chỉ sửa model thì sát ngưỡng 3 s. Phần sửa model giúp nhiều hơn khi máy chủ nghẽn.
+- Kiểm tra ở pod riêng giảm CPU mà bản API phải dùng từ 28–30 s xuống 9–12 s trong 75 giây đo.
+- Số dự báo của model GRU trước và sau khi biên dịch giống hệt nhau (chênh lệch 0,0).
+- Pod guard thật kèm container `checks`: kiểm tra được 5 vùng, 0 lỗi; Job tự kết thúc 2,2 s sau guard.
+- **Giới hạn:** ít lượt đo; mỗi lượt nửa lõi chỉ có 5 lượt mở phải tính thật, 5 lượt kia lấy kết quả lưu tạm. Chưa đo tác dụng của việc làm nóng cả hai bản khi phát hành thật. Nếu cloud nghẽn nặng hơn nữa thì vẫn có thể vượt 3 s.
+- **Lượt bị bỏ:** một lượt lúc 20:33 (mã biên dịch sẵn, kiểm tra ở pod riêng), vì laptop mất kết nối tới cụm; đã đo lại.
+- Số liệu gốc: `results/ops-round2-20261224/pod-nhap/` (`so-sanh-*.json`, `chuoi-do.log`, `chuoi-do-2.log`, `guard-that.log`).

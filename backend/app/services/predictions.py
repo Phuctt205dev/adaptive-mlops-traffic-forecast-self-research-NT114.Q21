@@ -94,10 +94,20 @@ def _load_model(model_version: ModelVersion):
 
 
 def _keras_load_model(path: str):
-    from tensorflow import keras
+    import tensorflow as tf
 
     # Inference never needs optimizer/loss/metric state restored or compiled.
-    return keras.models.load_model(path, compile=False)
+    model = tf.keras.models.load_model(path, compile=False)
+    # Called directly, a recurrent layer runs its time steps one by one in Python:
+    # 0.73 s of the pod's one core for a dashboard, against 0.07 s as one graph,
+    # with the same numbers. Built here, at start-up, so that no viewer waits for it.
+    # Kept in __dict__: Keras must not track it, and it is freed with the model.
+    graph = tf.function(
+        lambda values: model(values, training=False), autograph=False,
+        input_signature=[tf.TensorSpec([None, *model.input_shape[1:]], tf.float32)])
+    graph.get_concrete_function()
+    model.__dict__["_serving_graph"] = graph
+    return model
 
 
 @lru_cache(maxsize=4)
@@ -496,10 +506,12 @@ def _predict_tree_lag(
 def _neural_forward(model, sequences):
     """Small serving batches avoid Model.predict's dataset/callback machinery."""
     values = np.asarray(sequences, dtype=np.float32)
+    graph = getattr(model, "__dict__", {}).get("_serving_graph")
+    forward = graph if graph is not None else lambda batch: model(batch, training=False)
     # Bound intermediate tensors for model-quality replay as well as dashboard
     # forecasting. training=False keeps dropout disabled on every serving call.
     return np.concatenate([
-        np.asarray(model(values[start:start + 256], training=False)).reshape(-1, 1)
+        np.asarray(forward(values[start:start + 256])).reshape(-1, 1)
         for start in range(0, len(values), 256)
     ])
 

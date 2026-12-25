@@ -224,7 +224,9 @@ class RolesDelivery:
                 ";r.raise_for_status();print(json.dumps({'paused':r.json()['is_paused']}))")
         purpose=('read_' if value is None else 'set_')+('drift_dag_pause' if drift else 'training_dag_pause')
         try:
-            actual = self.remote(self.api(),code,purpose=purpose)['paused']
+            place = self.checks_place()
+            actual = (self.execute(*place,code,purpose=purpose) if place else
+                      self.remote(self.api(),code,purpose=purpose))['paused']
         except ClusterOperationError as error:
             if value is None or error.facts['category'] in {'forbidden','unauthorized','tls_verification','not_found'}:
                 raise
@@ -279,7 +281,41 @@ class RolesDelivery:
             proofs.append({'deployment':name,'pod':pod['metadata']['name'],'role':role,'source_id':actual['source_id'],'verified':True})
         return proofs
 
-    def business(self, host='traffic-api', *, light=True):
+    def run_check(self, source):
+        """Run a check where no viewer waits for it.
+
+        A check is a new Python process that imports the application. Inside a
+        serving copy it takes that copy's one core from viewers: on 25/12/2026
+        pages took up to 10 seconds while the copy without checks stayed fast.
+        During a release the guard pod carries a container for this. Outside one
+        (plan, verify) there is no guard, so the check still runs in the API.
+        """
+        place=self.checks_place()
+        if place:
+            return self.cluster.call('exec',place[0],'-c',place[1],'--','python','-B','-c',source)
+        return self.cluster.remote(self.api(),source)
+
+    def checks_place(self):
+        """(pod, container) for work that must not use a serving copy, or None.
+
+        A rollback does not depend on this extra container."""
+        if (self.state.get('guard_held') and self.state.get('checks_container')
+                and self.state.get('phase')!='rollback'):
+            return self.state['guard_pod'],self.state['checks_container']
+        return None
+
+    def warm_preview(self, name):
+        """Full check of every new copy by its own address, before any viewer.
+
+        Through the Service only one copy answered, so the other one prepared its
+        first forecasts while viewers were already waiting (5 seconds)."""
+        pods=ready_pods(self.cluster.deployment(name),self.cluster.call('get','pods','-o','json')['items'])
+        if len(pods)!=2:
+            raise RuntimeError('The ready role replica count differs: '+name)
+        for number,pod in enumerate(pods,1):
+            self.business(pod['status']['podIP'],light=False,label='api-preview-'+str(number))
+
+    def business(self, host='traffic-api', *, light=True, label=None):
         # A Model Quality report takes seconds of the one core that also answers
         # viewers, and a copy busy with viewers refuses it (503 quality_busy): on
         # 25/12/2026 that failed a healthy release. So ask for the full check only
@@ -292,9 +328,9 @@ class RolesDelivery:
         # The observer must not compete with our own full report and create
         # a false busy response. Full checks themselves continue observing HTTP.
         with self.probe_lock():
-            result = self.cluster.remote(self.api(),script)
-        self.require_probe(result,host)
-        self.save(business_proofs=[*self.state.get('business_proofs',[]),{'target':host,'light':light,**result}])
+            result = self.run_check(script)
+        self.require_probe(result,label or host)
+        self.save(business_proofs=[*self.state.get('business_proofs',[]),{'target':label or host,'light':light,**result}])
         return result
 
     def probe_lock(self):
@@ -325,7 +361,7 @@ class RolesDelivery:
     def public_health(self):
         script=Path(__file__).with_name('public_probe.py').read_text(encoding='utf-8')
         script+='\nprint(json.dumps(check('+repr(self.public_base())+')))'
-        proof=self.remote(self.api(),script)
+        proof=self.run_check(script)
         self.save(business_proofs=[*self.state.get('business_proofs',[]),{'target':'public_ingress',**proof}])
         return proof
 
@@ -340,8 +376,8 @@ class RolesDelivery:
             while not stop.is_set():
                 try:
                     with self.probe_lock():
-                        proof=self.cluster.remote(self.api(),script)
-                        public=self.cluster.remote(self.api(),public_script)
+                        proof=self.run_check(script)
+                        public=self.run_check(public_script)
                     if proof.get('probe_failed') or proof.get('errors')!=0:
                         result['last_probe_failure']={k:proof[k] for k in ('error_type','endpoint','http_status') if k in proof}
                         raise RuntimeError('Availability business probe failed')
@@ -396,12 +432,19 @@ class RolesDelivery:
         job = {'apiVersion':'batch/v1','kind':'Job','metadata':{'name':name,'namespace':'traffic-mlops'},
                'spec':{'backoffLimit':0,'activeDeadlineSeconds':3000,'ttlSecondsAfterFinished':3600,
                        'template':{'spec':{'restartPolicy':'Never','automountServiceAccountToken':False,
-                          'imagePullSecrets':pod.get('imagePullSecrets',[]),
+                          'imagePullSecrets':pod.get('imagePullSecrets',[]),'terminationGracePeriodSeconds':5,
+                          # Only these nodes already hold the API image.
+                          **({'affinity':{'nodeAffinity':pod['affinity']['nodeAffinity']}} if pod.get('affinity',{}).get('nodeAffinity') else {}),
+                          # A native sidecar: it ends with the guard, so the Job still completes.
+                          'initContainers':[{'name':'checks','image':main['image'],'restartPolicy':'Always',
+                            'command':['python','-B','-c','import signal,sys;signal.signal(signal.SIGTERM,lambda *_:sys.exit(0));signal.pause()'],
+                            'envFrom':main.get('envFrom',[]),'env':main.get('env',[]),
+                            'resources':{'requests':{'cpu':'50m','memory':'128Mi'},'limits':{'cpu':'500m','memory':'512Mi'}}}],
                           'containers':[{'name':'guard','image':self.images['sync']['image'],
                             'command':['python','-B','/app/scripts/cicd/roles_guard.py'],
                             'envFrom':main.get('envFrom',[]),'env':env,
                             'resources':{'requests':{'cpu':'10m','memory':'64Mi'},'limits':{'cpu':'250m','memory':'256Mi'}}}]}}}}
-        self.save(guard_job=name)
+        self.save(guard_job=name,checks_container='checks')
         self.cluster.call('create','-f','-','-o','json',value=job)
         deadline=time.monotonic()+180
         while time.monotonic()<deadline:
@@ -863,7 +906,9 @@ class RolesDelivery:
             self.health(plan['target'],'api')
             self.route('api-preview',plan['target']); self.endpoints('api-preview',plan['target'],2)
             # An unchanged API keeps its slot, so api-preview is then the copy in use.
-            self.business('api-preview',light=plan['target']==plan['active'])
+            if plan['target']!=plan['active']:
+                self.warm_preview(plan['target'])
+            self.business('api-preview')
             self.monitor_check()
             self.save(phase='stage_workers')
             for role in ('tree','neural'):

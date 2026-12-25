@@ -3,7 +3,8 @@
 The trees in src/pipeline.py and the networks here answer the same question and are scored on
 the same hours: the same recorded hours of the window, the same cross-validation folds, the same
 final test (src/training_splits.py). A network that is scored on a day learned nothing from
-00:00 of that day on. The saved network then learns the whole window, like the trees (E9).
+00:00 of that day on. A saved LSTM then learns the whole window, like the trees (E9); a saved
+GRU is the one that was scored (see SERVED_NETWORK_LEARNS_THE_WHOLE_WINDOW).
 """
 import os
 import time
@@ -27,6 +28,10 @@ from src.time_series_splits import summarize_time_range
 from src.training_configuration import NEURAL_BATCH_DAYS, NEURAL_EPOCHS, seed_global_generators
 from src.training_progress import enabled as progress_enabled, epoch_callbacks, report as report_progress, set_fold, start_fit
 from src.training_splits import cv_folds, split_window
+
+# E11 step 6, on eight retraining days: an LSTM that also learned the last 15% of the window, the test
+# hours, forecast the next four weeks better on 7 of them. A GRU did on 5, and the rule asked for 6.
+SERVED_NETWORK_LEARNS_THE_WHOLE_WINDOW = {"LSTM": True, "GRU": False}
 
 
 def fit_network(model_name, rows, target, inputs, *, level, random_state=42, epochs=NEURAL_EPOCHS, batch_days=NEURAL_BATCH_DAYS,
@@ -201,12 +206,15 @@ def train_day_ahead_network(model_name, data_path, *, train_start_date, train_en
     report_progress(model_name, "model_cv_completed")
     report_progress(model_name, "final_fit_started")
 
-    # The test score comes from a network that never saw the test days. The one that serves then learns all of them (E9).
+    # The test score comes from a network that never saw the test days.
     network, seconds = learn(window.before(window.test[TIME_COLUMN].min()), inputs, "final")
     test_forecasts = window.forecast(network, window.test)
     report_progress(model_name, "evaluating")
     test_metrics = calculate_regression_metrics(window.test[target], test_forecasts)
-    network, window_seconds = learn(window.days, inputs, "final")
+    whole_window = SERVED_NETWORK_LEARNS_THE_WHOLE_WINDOW[model_name]
+    if whole_window:
+        network, more_seconds = learn(window.days, inputs, "final")
+        seconds += more_seconds
 
     variant = model_name.lower()
     paths = {"model_path": os.path.join(output_directory, f"{variant}_final.keras"),
@@ -252,8 +260,9 @@ def train_day_ahead_network(model_name, data_path, *, train_start_date, train_en
                                    "sequence_length_hours": HOURS, "epochs": int(epochs), "batch_days": int(batch_days)},
         "development": development, "final_test": test, "production_reserved": later,
         "folds": folds, "cv_metrics": _metric_summary(folds), "final_test_metrics": test_metrics,
-        "final_training_seconds": round(seconds + window_seconds, 4),
-        "final_fit": {"window": "development_and_test", "rows": len(window.hours), "development_rows": len(window.development)},
+        "final_training_seconds": round(seconds, 4),
+        "final_fit": {"window": "development_and_test" if whole_window else "development",
+                      "rows": len(window.hours if whole_window else window.development), "development_rows": len(window.development)},
         **paths, "model_size_bytes": os.path.getsize(paths["model_path"]),
         "shap_report": shap_report, "model_input_features": list(inputs),
         **({"feature_selection_result": chosen} if chosen else {}),

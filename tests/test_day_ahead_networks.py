@@ -283,6 +283,9 @@ class ScoredFits(TrainingCase):
             patcher.start()
             self.addCleanup(patcher.stop)
 
+    def train(self, frame, *window, model="LSTM", **config):
+        return super().train(frame, *window, model=model, **config)
+
     def fit(self, _name, rows, target, inputs, **options):
         self.fits.append((rows.copy(), target.copy(), list(inputs), options))
         values, names = day_values(rows, inputs)
@@ -304,6 +307,14 @@ class ScoredFits(TrainingCase):
             self.assertEqual(end, pd.Timestamp(fold["validation"]["start"]).normalize() - pd.Timedelta(hours=1))
         self.assertEqual(report["final_test"]["start"], "2026-02-10T08:00:00")
         self.assertEqual(candidate["final_fit"], {"window": "development_and_test", "rows": 744, "development_rows": 624})
+
+    def test_the_gru_that_was_scored_is_the_one_that_serves(self):
+        # E11 step 6: learning the last 15% as well helped the LSTM, for the GRU it was not shown.
+        candidate = self.train(dataset(days=50), model="GRU")
+        self.assertEqual([options["purpose"] for *_rest, options in self.fits], ["cv_full"] * 2 + ["final"])
+        rows, target, *_rest = self.fits[-1]
+        self.assertEqual(rows.index[target.notna()][-1], pd.Timestamp("2026-02-09 23:00"))
+        self.assertEqual(candidate["final_fit"], {"window": "development", "rows": 624, "development_rows": 624})
 
     def test_it_is_scored_on_the_same_hours_as_the_trees(self):
         from src import pipeline
@@ -368,8 +379,8 @@ class ScoredFits(TrainingCase):
         self.assertEqual([inputs for _r, _t, inputs, _o in self.fits][-1], expected)
         # A choice made on data before the first fold can be used again without another ranking.
         self.fits.clear()
-        profile = {**candidate["feature_profiles"]["gru"], "selection_train_end": "2026-01-20"}
-        again = self.train(dataset(days=50), feature_selection={"enabled": True, "mode": "reuse", "profiles": {"gru": profile}})
+        profile = {**candidate["feature_profiles"]["lstm"], "selection_train_end": "2026-01-20"}
+        again = self.train(dataset(days=50), feature_selection={"enabled": True, "mode": "reuse", "profiles": {"lstm": profile}})
         self.assertEqual(again["model_input_features"], expected)
         self.assertEqual([options["purpose"] for *_rest, options in self.fits], ["cv_reused"] * 2 + ["final"] * 2)
         self.assertEqual(again["feature_selection_result"]["selection_train_end"], "2026-01-20")

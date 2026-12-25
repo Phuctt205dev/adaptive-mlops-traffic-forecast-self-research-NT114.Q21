@@ -103,12 +103,26 @@ class ScalesTests(unittest.TestCase):
     def test_a_place_twice_as_busy_gets_forecasts_twice_as_high(self):
         # The network learns the shape of a day; the level of the last week sets its size.
         scales = scales_of(self.days)
-        names = scales["names"]
-        network = DayAheadNetwork(Echo(names.index("traffic_volume_same_hour_mean_7d")), scales)
         past = [name for name in input_columns() if name.startswith("traffic_volume")]
         day = self.days.iloc[-HOURS:]
         busier = day.assign(**{name: 2 * day[name] for name in past})
+        read = [scaled_steps(day_values(rows, input_columns())[0], scales)[0] for rows in (day, busier)]
+        np.testing.assert_allclose(*read, atol=1e-6)            # it reads the same numbers, whatever the network is
+        network = DayAheadNetwork(Echo(scales["names"].index("traffic_volume_same_hour_mean_7d")), scales)
         np.testing.assert_allclose(network.predict(busier[input_columns()]), 2 * network.predict(day[input_columns()]), rtol=1e-5)
+
+    def test_a_number_beyond_the_learned_days_counts_as_the_nearest_learned_one(self):
+        scales = scales_of(self.days)
+        values, names = day_values(self.days, input_columns())
+        learned = scaled_steps(values, scales)[0].reshape(-1, len(names))
+        strange = self.days.iloc[-HOURS:].copy()
+        strange["traffic_volume_lag_24h"], strange["traffic_volume_lag_168h"] = 0.0, 50 * strange[LEVEL]
+        strange["month"], strange["is_holiday"] = 7, 1          # only January and February without a holiday were learned
+        steps = scaled_steps(day_values(strange, input_columns())[0], scales)[0].reshape(-1, len(names))
+        self.assertTrue(((steps >= learned.min(0) - 1e-5) & (steps <= learned.max(0) + 1e-5)).all())
+        for name, edge in (("traffic_volume_lag_24h", np.min), ("traffic_volume_lag_168h", np.max)):
+            position = names.index(name)
+            np.testing.assert_allclose(steps[:, position], edge(learned[:, position]), rtol=1e-5)
 
     def test_a_closed_road_does_not_divide_by_zero(self):
         scales = scales_of(self.days)
@@ -332,7 +346,8 @@ class SavedNetworkTests(TrainingCase):
         self.assertEqual(report["context"]["model_family"], DAY_AHEAD_NETWORKS)
         self.assertNotIn("time_importance", report)
         self.assertEqual(set(joblib.load(candidate["preprocessor_file"])),
-                         {"inputs", "names", "level", "usual_level", "mean", "spread", "target_mean", "target_spread"})
+                         {"inputs", "names", "level", "lowest_level", "mean", "spread", "smallest", "largest",
+                          "target_mean", "target_spread"})
 
     def test_experiments_can_still_train_the_networks_before_e11(self):
         with patch.object(variants, "_train_variant", return_value={"model_family": HOURLY_NETWORKS}) as old, \

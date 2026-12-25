@@ -54,16 +54,24 @@ def learn_scales(values: np.ndarray, names: list[str], target: np.ndarray, input
     """What the training days say about size. Plain numbers: the server needs no class of ours to read them.
 
     Past values and the target are divided by the level of the last 7 days (``level``, always one of
-    the inputs). The network then learns the shape of a day, and when a road becomes busier or quieter
-    than anything it has learned, its forecasts move along.
+    the inputs). The network only learns the shape of a day: when a road becomes twice as busy, its
+    forecasts double, whether or not it has ever been that busy.
+
+    What a network answers to a number far from all it has learned is a matter of luck, so each
+    number is also kept between its smallest and largest value of the training days. Trees do that by
+    themselves. Without these two rules the error in the first months of the 2020 lockdown was 14% or
+    26%, depending on the seed (E11).
     """
     scales = {"inputs": list(inputs), "names": list(names), "level": level,
-              "usual_level": float(np.nanmean(target)) or 1.0,
-              "mean": [0.0] * len(names), "spread": [1.0] * len(names)}
+              "lowest_level": SMALLEST_LEVEL * (float(np.nanmean(target)) or 1.0),
+              "mean": [0.0] * len(names), "spread": [1.0] * len(names),
+              "smallest": [-np.inf] * len(names), "largest": [np.inf] * len(names)}
     steps, size = scaled_steps(values, scales)
     for position, name in enumerate(names):
         if name not in CALENDAR:
             scales["mean"][position], scales["spread"][position] = _mean_and_spread(steps[..., position])
+    steps, _size = scaled_steps(values, scales)
+    scales["smallest"], scales["largest"] = (edge(steps, axis=(0, 1)).tolist() for edge in (np.min, np.max))
     scales["target_mean"], scales["target_spread"] = _mean_and_spread(target / size[..., 0])
     return scales
 
@@ -81,11 +89,10 @@ def scaled_steps(values, scales, ops=np):
     """
     names = scales["names"]
     calendar = np.array([name in CALENDAR for name in names], dtype=np.float32)
-    is_level = np.array([name == scales["level"] for name in names], dtype=np.float32)
-    level = ops.maximum(values[..., names.index(scales["level"])][..., None], SMALLEST_LEVEL * scales["usual_level"])
-    steps = (values * calendar + values / level * (1 - calendar - is_level)
-             + ops.log(level / scales["usual_level"]) * is_level)
-    return (steps - np.array(scales["mean"], dtype=np.float32)) / np.array(scales["spread"], dtype=np.float32), level
+    mean, spread, smallest, largest = (np.array(scales[key], dtype=np.float32) for key in ("mean", "spread", "smallest", "largest"))
+    level = ops.maximum(values[..., names.index(scales["level"])][..., None], scales["lowest_level"])
+    steps = (values * calendar + values / level * (1 - calendar) - mean) / spread
+    return ops.minimum(ops.maximum(steps, smallest), largest), level
 
 
 def forecasts(answers, level, scales):

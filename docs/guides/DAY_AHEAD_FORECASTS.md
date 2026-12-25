@@ -39,8 +39,11 @@ làm lịch sử.
 Một ngày là một chuỗi 24 bước, mỗi bước là một giờ. Mạng đọc cả ngày rồi trả về 24 số.
 
 - Giờ và thứ thành các công tắc 0/1, tháng thành sin và cos.
-- Số xe được chia cho **số xe trung bình 7 ngày gần nhất**, nên mạng học hình dạng của một ngày. Khi đường vắng hẳn
-  hay đông hẳn lên, dự báo tự đi theo mức mới.
+- Số xe được chia cho **số xe trung bình 7 ngày gần nhất**, rồi dự báo được nhân lại với số đó. Mạng chỉ học hình dạng
+  của một ngày, nên đường đông gấp đôi thì dự báo tăng gấp đôi. Vì vậy cột `traffic_volume_mean_168h_before_day` luôn
+  phải có, kể cả khi bộ chọn đầu vào bỏ bớt cột khác.
+- Số nào nằm ngoài khoảng đã gặp lúc học thì lấy số gần nhất trong khoảng đó. Không có luật này, trong đợt phong tỏa
+  2020 sai số thay đổi gần gấp đôi chỉ vì đổi seed (E11 mục 4.1).
 - Các phép đổi này nằm ở `src/day_ahead_networks.py`, dùng chung cho huấn luyện, dự báo và SHAP. Tệp
   `*_preprocessors.pkl` đi kèm mô hình chỉ chứa số thuần, không chứa lớp nào của dự án.
 - Huấn luyện ở `src/day_ahead_network_training.py`, hình dạng mạng ở `src/models/recurrent.py` (`build_day_network`).

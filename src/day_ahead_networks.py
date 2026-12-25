@@ -21,6 +21,7 @@ from src.problem_profiles import HOLIDAY_COLUMN
 ONE_HOT = {"hour": 24, "day": 7}     # one switch per hour of the day and per weekday
 CALENDAR = (*ONE_HOT, "month", "is_weekend", HOLIDAY_COLUMN)
 SMALLEST_LEVEL = 0.05                # of the usual level: a closed road must not divide by zero
+FAR_ABOVE_LEVEL = 3                  # times: a road that just reopened, see ordinary_days
 BATCH_DAYS = 256
 
 
@@ -50,6 +51,27 @@ def day_values(rows: pd.DataFrame, inputs) -> tuple[np.ndarray, list[str]]:
     return values.reshape(-1, HOURS, len(columns)), [name for name, _column in columns]
 
 
+def ordinary_days(rows: pd.DataFrame, target: np.ndarray, level: str) -> np.ndarray:
+    """Which training days can teach the shape of a day; False for the first days after a closure.
+
+    The target is divided by the level of the last 7 days. When a road reopens, or a dead sensor
+    that wrote zeros comes back, that level is close to nothing and those days look many times
+    too busy. A few of them stretch the scale of the target so far that all other days look alike:
+    11 days of zeros almost doubled the error of a GRU (E11).
+    Each day is compared with what is usual for its weekday, because a road that is only busy on
+    Sundays is ordinary.
+    """
+    mean = np.nanmean(target, axis=1)
+    before = np.maximum(rows[level].to_numpy(dtype=float)[::HOURS], _lowest_level(target))
+    size = pd.Series(mean / before)
+    usual = size.groupby(rows["day"].to_numpy()[::HOURS]).transform("median").clip(lower=1)
+    return (size <= FAR_ABOVE_LEVEL * usual).to_numpy()
+
+
+def _lowest_level(target) -> float:
+    return SMALLEST_LEVEL * (float(np.nanmean(target)) or 1.0)
+
+
 def learn_scales(values: np.ndarray, names: list[str], target: np.ndarray, inputs, level: str) -> dict:
     """What the training days say about size. Plain numbers: the server needs no class of ours to read them.
 
@@ -63,7 +85,7 @@ def learn_scales(values: np.ndarray, names: list[str], target: np.ndarray, input
     26%, depending on the seed (E11).
     """
     scales = {"inputs": list(inputs), "names": list(names), "level": level,
-              "lowest_level": SMALLEST_LEVEL * (float(np.nanmean(target)) or 1.0),
+              "lowest_level": _lowest_level(target),
               "mean": [0.0] * len(names), "spread": [1.0] * len(names),
               "smallest": [-np.inf] * len(names), "largest": [np.inf] * len(names)}
     steps, size = scaled_steps(values, scales)

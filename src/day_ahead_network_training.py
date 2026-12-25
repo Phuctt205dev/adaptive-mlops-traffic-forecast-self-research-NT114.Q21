@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 
 from src.day_ahead_features import HOURS, DayAheadHistory, input_columns
-from src.day_ahead_networks import DayAheadNetwork, day_values, forecasts, learn_scales, level_column, scaled_steps
+from src.day_ahead_networks import DayAheadNetwork, day_values, forecasts, learn_scales, level_column, ordinary_days, scaled_steps
 from src.feature_selection import (MODEL_KEYS, columns_for_groups, guard_quality_holdout, rank_training_features,
                                    reusable_groups, selection_summary)
 from src.model_variants import DAY_AHEAD_NETWORKS
@@ -39,10 +39,12 @@ def fit_network(model_name, rows, target, inputs, *, level, random_state=42, epo
 
     keras.backend.clear_session()
     configure_reproducibility(random_state)
-    values, names = day_values(rows, inputs)
     target = np.asarray(target, dtype=float).reshape(-1, HOURS)
     taught = ~np.isnan(target).all(axis=1)            # a day without one recorded hour teaches nothing
-    values, target = values[taught], target[taught]
+    rows, target = rows[taught.repeat(HOURS)], target[taught]
+    taught = ordinary_days(rows, target, level)
+    rows, target = rows[taught.repeat(HOURS)], target[taught]
+    values, names = day_values(rows, inputs)
     scales = learn_scales(values, names, target, inputs, level)
     steps, size = scaled_steps(values, scales)
     answers = (target / size[..., 0] - scales["target_mean"]) / scales["target_spread"]
@@ -93,7 +95,7 @@ class _Window:
     def __init__(self, data_path, start, end, final_test_ratio, profile):
         days = DayAheadHistory.from_rows(load_observed_target_data(data_path), profile).training_days()
         days = days.set_index(TIME_COLUMN, drop=False)
-        self.target, self.inputs = profile.target_column, input_columns(profile)
+        self.target, self.inputs, self.bound = profile.target_column, input_columns(profile), profile.bound_target
         recorded = days[days[self.target].notna()]
         self.later = recorded[recorded.index >= end]
         self.hours = recorded[(recorded.index >= start) & (recorded.index < end)].reset_index(drop=True)
@@ -109,9 +111,10 @@ class _Window:
         return self.days[self.days.index < pd.Timestamp(moment).normalize()]
 
     def forecast(self, network, hours):
-        """The forecasts of these recorded hours, each day as a whole at its own 00:00."""
+        """The forecasts of these recorded hours, each day as a whole at its own 00:00, bounded like the served ones."""
         whole = self.days[self.days.index.normalize().isin(hours[TIME_COLUMN].dt.normalize())]
-        return pd.Series(network.predict(whole), index=whole.index)[hours[TIME_COLUMN]].to_numpy()
+        values = pd.Series(network.predict(whole), index=whole.index)[hours[TIME_COLUMN]]
+        return values.map(self.bound).to_numpy()
 
 
 def _three(metrics):

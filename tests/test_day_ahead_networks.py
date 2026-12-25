@@ -19,7 +19,7 @@ from src import day_ahead_network_training as training
 from src import region_training_variants as variants
 from src import time_series_cross_validation as cross_validation
 from src.day_ahead_features import HOURS, DayAheadHistory, input_columns
-from src.day_ahead_networks import DayAheadNetwork, day_values, learn_scales, level_column, scaled_steps
+from src.day_ahead_networks import DayAheadNetwork, day_values, learn_scales, level_column, ordinary_days, scaled_steps
 from src.feature_selection import rank_training_features
 from src.model_variants import DAY_AHEAD_NETWORKS, HOURLY_NETWORKS
 from src.problem_profiles import BIKE_RENTALS, TRAFFIC
@@ -92,8 +92,6 @@ class ScalesTests(unittest.TestCase):
                 self.assertAlmostEqual(steps[..., position].mean(), 0, places=6)
             else:
                 np.testing.assert_allclose(steps[..., position], values[..., position], atol=1e-6)
-        # A day that is scored later does not move them.
-        self.assertEqual(scales, scales_of(pd.concat([self.days])))
         self.assertNotEqual(scales, scales_of(self.days.iloc[:-HOURS]))
 
     def test_an_hour_that_was_not_recorded_does_not_count_as_zero(self):
@@ -131,6 +129,42 @@ class ScalesTests(unittest.TestCase):
         closed = self.days.iloc[-HOURS:].assign(**{name: 0.0 for name in past})
         network = DayAheadNetwork(Echo(scales["names"].index("traffic_volume_lag_24h")), scales)
         self.assertTrue(np.isfinite(network.predict(closed[input_columns()])).all())
+
+
+class ClosedRoadTests(unittest.TestCase):
+    """Two weeks of zeros in the training days: a closure, or a dead sensor that wrote 0."""
+
+    def left_out(self, frame):
+        days = DayAheadHistory.from_rows(frame).training_days()
+        kept = ordinary_days(days, days["traffic_volume"].to_numpy().reshape(-1, HOURS), LEVEL)
+        return days["date_time"].dt.date.astype(str).to_numpy()[::HOURS][~kept].tolist()
+
+    def closed(self, days=80):
+        frame = dataset(days=days)
+        frame.loc[pd.to_datetime(frame["date_time"]).between("2026-02-10", "2026-02-23 23:00"), "traffic_volume"] = 0
+        return frame
+
+    def test_only_the_first_days_after_it_teach_nothing(self):
+        self.assertEqual(self.left_out(dataset(days=80)), [])
+        self.assertEqual(self.left_out(self.closed()), ["2026-02-24", "2026-02-25", "2026-02-26"])
+
+    def test_the_other_days_keep_their_size(self):
+        spread = {}
+        for label, frame in {"open": dataset(days=80), "closed": self.closed()}.items():
+            days = DayAheadHistory.from_rows(frame).training_days()
+            network = training.fit_network("GRU", days, days["traffic_volume"], input_columns(), level=LEVEL, epochs=1)
+            spread[label] = network.scales["target_spread"]
+        # The days that are left out would make it more than six times as large.
+        self.assertLess(spread["closed"], 1.5 * spread["open"])
+
+    def test_a_road_that_is_busy_on_sundays_only_is_ordinary(self):
+        frame = dataset(days=80)
+        frame.loc[pd.to_datetime(frame["date_time"]).dt.dayofweek != 6, "traffic_volume"] = 0
+        self.assertEqual(self.left_out(frame), [])
+
+    def test_a_dataset_of_zeros_can_still_be_trained(self):
+        frame = dataset(days=30).assign(traffic_volume=0.0)
+        self.assertEqual(self.left_out(frame), [])
 
 
 class NetworkTests(unittest.TestCase):
@@ -300,6 +334,12 @@ class ScoredFits(TrainingCase):
         half = len(self.fits) // 2
         for (_rows, first, *_a), (_rows2, second, *_b) in zip(self.fits[:half], self.fits[half:]):
             pd.testing.assert_series_equal(first, second)
+
+    def test_it_is_scored_with_the_limits_of_the_served_forecasts(self):
+        with patch.object(DayAheadNetwork, "predict", lambda _network, rows: np.full(len(rows), -50.0)):
+            candidate = self.train(dataset(days=50))
+        predictions = pd.read_csv(json.loads(Path(candidate["source_report"]).read_text())["predictions_path"])
+        self.assertEqual(set(predictions.iloc[:, 2]), {0.0})
 
     def test_a_window_that_starts_inside_a_day_reads_the_day_and_learns_only_its_hours(self):
         self.train(dataset(days=50), start="2026-01-15 06:00", end="2026-02-15 06:00")

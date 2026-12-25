@@ -22,6 +22,7 @@ class NetworkFiles:
     family = DAY_AHEAD_NETWORKS
     variant = "GRU"
     tolerance = 1e-5
+    inputs = input_columns()
 
     @classmethod
     def setUpClass(cls):
@@ -32,8 +33,8 @@ class NetworkFiles:
         directory = tempfile.TemporaryDirectory()
         cls.addClassCleanup(directory.cleanup)
         days = DayAheadHistory.from_rows(serving.FRAME).training_days()
-        values, names = day_values(days, input_columns())
-        scales = learn_scales(values, names, days["traffic_volume"].to_numpy().reshape(-1, HOURS), input_columns(), level_column())
+        values, names = day_values(days, cls.inputs)
+        scales = learn_scales(values, names, days["traffic_volume"].to_numpy().reshape(-1, HOURS), cls.inputs, level_column())
         keras.utils.set_random_seed(4)
         network = build_day_network(cls.variant, len(names), updates=1, recurrent_units=6)
         cls.model_file, cls.preprocessor_file = f"{directory.name}/network.keras", f"{directory.name}/preprocessors.pkl"
@@ -47,6 +48,10 @@ class NetworkFiles:
 
 class NetworkDashboardTests(NetworkFiles, serving.DashboardTests):
     pass
+
+
+class LstmDashboardTests(NetworkFiles, serving.DashboardTests):
+    variant = "LSTM"
 
 
 class NetworkPredictionPageTests(NetworkFiles, serving.PredictionPageTests):
@@ -64,6 +69,21 @@ class LstmPredictionPageTests(NetworkFiles, serving.PredictionPageTests):
 
 class NetworkModelQualityTests(NetworkFiles, serving.ModelQualityTests):
     pass
+
+
+class FewerInputsTests(NetworkFiles, serving.ServingCase):
+    """The selector left this network 5 of the 16 inputs."""
+
+    inputs = ["hour", "day", "traffic_volume_lag_24h", "traffic_volume_lag_168h", level_column()]
+
+    def test_the_page_lists_the_inputs_that_were_used(self):
+        snapshot = self.predict(serving.TODAY).feature_snapshot_json
+        self.assertEqual(snapshot["model_features"], self.inputs)
+        self.assertEqual([name for name in input_columns() if name in snapshot], self.inputs)
+
+
+class LstmModelQualityTests(NetworkFiles, serving.ModelQualityTests):
+    variant = "LSTM"
 
 
 class NetworkActivationTests(NetworkFiles, serving.ActivationTests):

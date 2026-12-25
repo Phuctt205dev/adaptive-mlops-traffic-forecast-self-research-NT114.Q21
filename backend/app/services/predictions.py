@@ -190,13 +190,16 @@ def _day_ahead_origin(day: pd.Timestamp, now: pd.Timestamp, first: pd.Timestamp)
 
 
 def _forecast_day_ahead(model_version, training_run, dataset, problem, origin, days: int, *, replay=False) -> pd.DataFrame:
-    """Inputs and forecasts of ``days`` days, all made at 00:00 of ``origin``; ``replay`` makes each at its own 00:00."""
+    """The inputs the model reads and its forecasts of ``days`` days, all made at 00:00 of ``origin``.
+
+    ``replay`` makes each at its own 00:00.
+    """
     model = load_day_ahead_model(model_version, training_run)
     try:
         history = day_ahead_history(dataset, problem)
-        if replay:
-            return history.replay(model, pd.date_range(origin, periods=days, freq="D"))
-        return history.forecast(model, origin, days)
+        table = (history.replay(model, pd.date_range(origin, periods=days, freq="D")) if replay
+                 else history.forecast(model, origin, days))
+        return table[[*model.feature_names_in_, "forecast"]]
     except NotEnoughHistoryError as error:
         raise ApplicationError("prediction_history_insufficient", str(error), 409) from None
 

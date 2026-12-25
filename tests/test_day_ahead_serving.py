@@ -28,7 +28,7 @@ from backend.app.db.models import (
 from backend.app.schemas.model_quality import ModelQualityReport
 from backend.app.schemas.prediction import ForecastDashboardResponse, PredictionCreate, PredictionWindowResponse
 from backend.app.services import dataset_frames, model_quality, model_registry, predictions
-from src.day_ahead_features import DayAheadHistory, input_columns
+from src.day_ahead_features import DayAheadHistory
 from src.model_variants import DAY_AHEAD_TREES, WEATHER_CALENDAR_TREES
 from src.problem_profiles import TRAFFIC
 from tests.test_day_ahead_features import SameHourYesterday, dataset
@@ -241,9 +241,10 @@ class PredictionPageTests(ServingCase):
         snapshot = self.db.query(Prediction).one().feature_snapshot_json
         self.assertEqual(snapshot["forecast_origin"], "2026-02-10T00:00:00")
         self.assertEqual(snapshot["days_ahead"], 0)
-        self.assertEqual(snapshot["model_features"], input_columns())
+        read = list(self.forecaster.feature_names_in_)
+        self.assertEqual(snapshot["model_features"], read)
         history = DayAheadHistory.from_rows(FRAME).inputs([TODAY]).loc[TODAY + pd.Timedelta(hours=8)]
-        self.assertEqual({name: snapshot[name] for name in input_columns()}, history.to_dict())
+        self.assertEqual({name: snapshot[name] for name in read}, history[read].to_dict())
         self.assertEqual(snapshot["feature_source"], f"day_ahead_dataset:{self.dataset.id}")
         self.assertEqual(snapshot["production_window"], {"start": "2026-02-01T00:00:00", "end": "2026-04-10T23:00:00"})
 

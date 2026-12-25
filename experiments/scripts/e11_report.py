@@ -98,6 +98,7 @@ def figure_horizon(table):
         ax.set_ylim(0, 1.12 * wide.to_numpy().max())
         ax.set_xlim(0.5, 30.5)
         ax.set_xticks([1, 7, 14, 21, 30])
+        ax.yaxis.set_major_locator(plt.MaxNLocator(6, integer=True))
         ax.set_title(situation, loc="left", fontsize=10.5, color=INK)
         clean(ax)
     axes[0, 0].text(8.2, 1.2, "← nền xám: 7 ngày nối tiếp", fontsize=8.5, color=MUTED)

@@ -135,13 +135,16 @@ def main():
     todo = [t for t in wanted if not path(t).exists()]
     print(f"{len(wanted)} fits, {len(todo)} to do", flush=True)
     began = time.time()
-    # Tasks of one dataset stay together in time, so a worker seldom reads another dataset.
-    # A worker is replaced after a while: TensorFlow keeps some memory of every fit.
-    with ProcessPoolExecutor(args.workers, max_tasks_per_child=12) as pool:
-        for number, future in enumerate(as_completed([pool.submit(one, task, args.group) for task in todo]), 1):
-            (situation, name, kind, seed, day), seconds = future.result()
-            print(f"[{time.time() - began:5.0f} s] {number}/{len(todo)} {situation} {name} {kind} {seed} {day:%Y-%m-%d} "
-                  f"{seconds:.0f} s", flush=True)
+    # Tasks of one dataset stay together in time, so a worker seldom reads another dataset. New workers start after
+    # every 12 fits each, because TensorFlow keeps some memory of every fit.
+    batch, done = 12 * args.workers, 0
+    for first in range(0, len(todo), batch):
+        with ProcessPoolExecutor(args.workers) as pool:
+            for future in as_completed([pool.submit(one, task, args.group) for task in todo[first:first + batch]]):
+                (situation, name, kind, seed, day), seconds = future.result()
+                done += 1
+                print(f"[{time.time() - began:5.0f} s] {done}/{len(todo)} {situation} {name} {kind} {seed} {day:%Y-%m-%d} "
+                      f"{seconds:.0f} s", flush=True)
     print("ALL DONE", flush=True)
 
 

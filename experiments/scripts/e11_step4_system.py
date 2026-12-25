@@ -5,7 +5,7 @@ last 15%, then a last fit on the whole window. Three ways: the networks before E
 the new ones with the input selection the system turns on at a retrain ("selected"). Then the two demo regions, whose
 data is synthetic, with the new networks only. The saved explanation (SHAP) is left out, as in E10. The processor time
 hardly depends on what else the machine is doing.
-Usage: e11_step4_system.py [--workers 4] [word ...]   (words filter "region network way")
+Usage: e11_step4_system.py [--workers 4] [word ...]   (words filter "region network way" and replace only those rows)
 Output: outputs/e11/step4_system.csv
 """
 import argparse
@@ -14,8 +14,8 @@ import io
 import os
 import tempfile
 import time
-from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import asdict
+from multiprocessing import get_context
 from unittest.mock import patch
 
 import pandas as pd
@@ -27,6 +27,7 @@ import e10_step6_synthetic as e10_step6
 
 FAMILIES = {"old": "HOURLY_NETWORKS", "new": "DAY_AHEAD_NETWORKS", "selected": "DAY_AHEAD_NETWORKS"}
 WINDOWS = {**e10_step4.WINDOWS, **e10_step6.WINDOWS}
+OLD_START = {"I-94": "2015-07-02"}   # the older networks refuse 2015-07-01: they need the hour exactly 10 days before it
 
 
 def tasks():
@@ -43,6 +44,7 @@ def one(task):
     region, network, way = task
     file, _first, profile = e10.DATA[region]
     start, end = WINDOWS[region]
+    start = OLD_START.get(region, start) if way == "old" else start
     config = {"train_start_date": start, "train_end_date": end, "cv_splits": 3, "random_state": e10.SEED,
               "shap": {"enabled": False}, problem_profiles.CONFIGURATION_KEY: profile.to_dict()}
     if way == "selected":
@@ -70,17 +72,21 @@ def main():
     args = parser.parse_args()
     todo = [task for task in tasks() if all(word in " ".join(task) for word in args.words)]
     rows = []
-    with ProcessPoolExecutor(args.workers, max_tasks_per_child=1) as pool:
-        for future in as_completed([pool.submit(one, task) for task in todo]):
-            rows.append(future.result())
+    # One process per run. ProcessPoolExecutor(max_tasks_per_child=...) stopped for good in e11_fits.py (Python 3.11).
+    with get_context("spawn").Pool(args.workers, maxtasksperchild=1) as pool:
+        for result in pool.imap_unordered(one, todo):
+            rows.append(result)
             row = rows[-1]
             print(f"{len(rows)}/{len(todo)} {row['region']:16s} {row['network']:4s} {row['way']:9s} CV {row['cv_mae']:.1f}  test {row['test_mae']:.1f}  "
                   f"{row['cpu_seconds']:.0f} s CPU  {row['model_mb']:.2f} MB  {row['inputs']} inputs  {row['folds']}", flush=True)
+    if args.words:          # the other runs stay as they were saved
+        done = {(row["region"], row["network"], row["way"]) for row in rows}
+        saved = pd.read_csv(e11.OUT / "step4_system.csv", keep_default_na=False, na_values=[""]).to_dict("records")
+        rows += [row for row in saved if (row["region"], row["network"], row["way"]) not in done]
     order = {task: number for number, task in enumerate(tasks())}
     table = pd.DataFrame(sorted(rows, key=lambda row: order[row["region"], row["network"], row["way"]]))
     print(table.round(2).to_string(index=False))
-    if not args.words:
-        e11.save(table, "step4_system.csv")
+    e11.save(table, "step4_system.csv")
 
 
 if __name__ == "__main__":

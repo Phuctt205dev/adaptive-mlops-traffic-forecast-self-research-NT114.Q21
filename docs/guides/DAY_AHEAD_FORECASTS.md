@@ -71,14 +71,20 @@ cho kết quả kém 40 epoch, và cửa sổ càng ngắn thì càng rõ (E11 m
   cửa sổ train kết thúc sau hôm nay thì ngày đầu tiên sau khi train đóng vai "hôm nay".
 - Trang Prediction cho chọn tối đa **30 ngày** kể từ hôm nay (`MAX_DAYS_AHEAD`), không quá cuối dataset; xa hơn
   trả 422 `prediction_too_far_ahead`. API `prediction-window` có thêm `forecast_end_at` là giờ cuối cùng chọn được.
-- Kết quả lưu kèm `forecast_origin`, `days_ahead` và toàn bộ đầu vào đã dùng.
-- Ngày 5–7 là chỗ yếu nhất khi giao thông đang đổi nhanh (E10 mục 4.3).
+- Kết quả lưu kèm `forecast_origin`, `days_ahead` và những đầu vào mô hình đã đọc.
+- **Ngày 5–7 là chỗ yếu nhất khi giao thông đang đổi nhanh**, vì sai lệch của ngày trước cộng dồn sang ngày sau. Trong
+  năm COVID ở cảm biến GD1351_R, dự báo cho ngày thứ 7 còn kém cách lặp lại tuần trước: LSTM sai 26,7%, GRU 22,5%,
+  LightGBM 21,8%, lặp lại tuần trước 20,5% (E10 và E11 mục 4.3). Lúc đó chỉ nên tin dự báo cho hôm nay và ngày mai.
 
 ## Chấm điểm
 
 Mô hình được chấm trên một ngày thì không học giờ nào từ 00:00 của ngày đó trở đi, ở cả ba fold và final test.
 Luật chia nằm ở `src/training_splits.py`, năm mô hình dùng chung.
-Bản cuối cùng vẫn học 100% cửa sổ ([E9](../../experiments/E9-tai-huan-luyen-ba-muc.md)).
+
+Bản đem phục vụ: cây và LSTM học lại **100%** cửa sổ sau khi chấm xong ([E9](../../experiments/E9-tai-huan-luyen-ba-muc.md)).
+GRU thì **dùng luôn bản đã được chấm**, tức là học 85% đầu: học thêm 15% cuối chỉ tốt hơn ở 5/8 lần thử, chưa đủ 6 lần như
+luật đã đặt ra (E11 mục 4.6). Muốn đổi thì sửa `SERVED_NETWORK_LEARNS_THE_WHOLE_WINDOW` trong
+`src/day_ahead_network_training.py`.
 
 ## Khi phát hành và khi quay lại bản cũ
 
@@ -103,6 +109,10 @@ Bản cuối cùng vẫn học 100% cửa sổ ([E9](../../experiments/E9-tai-hu
 
 ## Giới hạn
 
+- **Đoạn dài toàn số 0** (đường đóng, cảm biến hỏng ghi số 0): LSTM, GRU bỏ qua mấy ngày đầu sau khi có xe trở lại, vì
+  so với mức 7 ngày trước đó thì những ngày này trông đông gấp nhiều lần (`ordinary_days` trong
+  `src/day_ahead_networks.py`, E11 mục 4.1 câu 8). Sai số vẫn tăng nhẹ nếu cửa sổ train ngắn. Nếu biết chắc là cảm
+  biến hỏng thì nên xóa hẳn những giờ đó khỏi dataset thay vì để số 0.
 - Chưa dùng bản tin dự báo thời tiết. Nếu có, đó là đầu vào đáng thử nhất.
 - **Cửa sổ train quá ngắn thì mô hình có thể kém cách lặp lại tuần trước.** Thử trên thuê xe với cây: học 3–4 tháng thì
   kém, từ 5 tháng thì bắt đầu hơn (E10 mục 6). Nên train với ít nhất nửa năm, tốt nhất là 24 tháng.

@@ -363,6 +363,8 @@ MAE của 28 ngày sau mỗi thời điểm retrain ([step6_summary.csv](outputs
 
 **Cả hai loại chuyển sang học 100%** (cần tốt hơn ở ≥ 6/8). Kết quả cùng chiều với LightGBM ở bước 2. Chỉ có 8 thời điểm và mỗi bản huấn luyện một lần với một seed, nên con số phần trăm chỉ là ước lượng; hai thời điểm −0,3% và −0,6% coi như ngang nhau.
 
+**Ghi chú 25/12:** từ [E11](E11-lstm-gru-du-bao-ca-ngay.md), LSTM và GRU dự báo cả ngày và học theo cách khác. Đo lại ở đúng tám thời điểm này (E11 mục 4.6, ba seed): LSTM vẫn học 100% (tốt hơn 7/8); GRU chỉ tốt hơn 5/8, không đạt luật ở trên, nên bản phục vụ của GRU mới chỉ học 85%.
+
 ### 4.7 Bước 7 — mã của hệ thống có quyết định giống thực nghiệm không?
 
 **Khớp 376/376 ngày** ([step7_check_levels.csv](outputs/e9/step7_check_levels.csv)). Mỗi ngày chạy hàm `_check_region` thật, lần kiểm được lưu vào cơ sở dữ liệu tạm. Mức, lý do và số ngày liên tiếp đều trùng; mức tăng sai số so được ở 68 ngày, lệch dưới 0,0001.
@@ -395,7 +397,7 @@ Lượt chạy đầu lộ ra một lỗi hiển thị: số ngày liên tiếp 
 Ngoài các giới hạn biết trước ở mục 3.10:
 
 - Nhóm chấm mô phỏng chỉ có 17 model của một cảm biến; một model là 6 điểm %. Chênh lệch 82% và 88% là đúng một model.
-- LSTM và GRU mới đo ở 8 thời điểm, một seed, 3 epoch; RandomForest và XGBoost chưa đo riêng (dùng chung đường huấn luyện với LightGBM).
+- LSTM và GRU mới đo ở 8 thời điểm, một seed, 3 epoch (E11 mục 4.6 đo lại với ba seed); RandomForest và XGBoost chưa đo riêng (dùng chung đường huấn luyện với LightGBM).
 - Khi học 100%, điểm test lưu cùng model là của bản học 85%, không phải của bản đem dùng.
 - "Đáng retrain" tính ở ngày thứ 14 sau thay đổi, khi cửa sổ 24 tháng mới có 2 tuần dữ liệu mới. Chưa thử cho dữ liệu mới trọng số cao hơn.
 

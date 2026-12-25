@@ -25,11 +25,14 @@ def forecasts(group, situation, network, way):
     parts = []
     for task in tasks(group):
         if task[:2] == (situation, network):
-            saved = pd.read_csv(path(task), parse_dates=["date_time", *(["origin"] if way == "ahead" else [])])
+            saved = pd.read_csv(path(task), parse_dates=["date_time"])
+            if way == "ahead" and "origin" not in saved:       # this fit made no forecasts of 30 days
+                continue
             names = {"day": seed_way(task[3]) if task[2] == "new" else OLD, "hour": HOUR, "ahead": seed_way(task[3])}
             parts.append(saved[saved.way.isin(["ahead"] if way == "ahead" else ["day", "hour"])]
                          .assign(name=lambda t, names=names: t.way.map(names)))
-    return pd.concat(parts)
+    table = pd.concat(parts)
+    return table.assign(origin=pd.to_datetime(table.origin)) if way == "ahead" else table
 
 
 def one(group, situation, network):

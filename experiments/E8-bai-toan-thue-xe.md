@@ -100,6 +100,7 @@ Lỗi thứ ba không ảnh hưởng dự báo đã phục vụ, vì model đang
 - **Tiêu chí 1 đạt.** Bài toán mới chỉ cần hồ sơ, dữ liệu và chữ trên giao diện. Pipeline huấn luyện, chọn model, giải thích, theo dõi Drift và triển khai dùng lại nguyên.
 - **Tiêu chí 2 đạt.** 4 vùng giao thông không đổi: 0 khác biệt khi so cũ/mới.
 - **Tiêu chí 3 đạt.** Trên tháng 12/2012 model chưa thấy, GRU tốt hơn cách đoán tuần trước 42% (37,9 so với 65,5 lượt/giờ).
+  **Ghi chú 25/12:** con số này có được khi GRU **được biết số lượt thật của giờ ngay trước**. Lúc cần dự báo cho ngày mai thì chưa ai có số đó. Đo lại trên 10–12/2012 ([E11](E11-lstm-gru-du-bao-ca-ngay.md) mục 4.2): GRU loại này sai 16,6% khi biết giờ trước, nhưng 26,2% khi phải tự đoán cả ngày; cách đoán tuần trước sai 32,1%. GRU loại mới, dự báo cả ngày từ 00:00, sai 20,1%.
 - **Bài học:** một bài toán thứ hai là phép thử tốt cho các giả định ngầm, như "mục tiêu không gần 0" hay "tên loại không có dấu cách". Ba lỗi trên chỉ lộ ra khi chạy bài toán mới trên hệ thống thật.
 - **Giới hạn:**
   - Chỉ một lượt train và một tháng phục vụ.

@@ -1,0 +1,353 @@
+design,network,epochs,seed,situation,wape
+tốc độ học cố định,GRU,15,42,GD1501_A COVID,21.1295
+tốc độ học cố định,GRU,15,42,GD1501_A ổn định,15.6499
+tốc độ học cố định,GRU,15,42,I-94 07/2016,8.9338
+tốc độ học cố định,GRU,15,42,Thuê xe 04-09/2012,20.722
+tốc độ học cố định,GRU,30,42,GD1501_A COVID,17.9788
+tốc độ học cố định,GRU,30,42,GD1501_A ổn định,15.1399
+tốc độ học cố định,GRU,30,42,I-94 07/2016,8.5979
+tốc độ học cố định,GRU,30,42,Thuê xe 04-09/2012,19.481
+tốc độ học cố định,GRU,60,42,GD1501_A COVID,15.5837
+tốc độ học cố định,GRU,60,42,GD1501_A ổn định,14.4078
+tốc độ học cố định,GRU,60,42,I-94 07/2016,8.3589
+tốc độ học cố định,GRU,60,42,Thuê xe 04-09/2012,20.3616
+tốc độ học cố định,GRU,100,42,GD1501_A COVID,15.7884
+tốc độ học cố định,GRU,100,42,GD1501_A ổn định,14.4672
+tốc độ học cố định,GRU,100,42,I-94 07/2016,8.239
+tốc độ học cố định,GRU,100,42,Thuê xe 04-09/2012,23.0741
+"tốc độ học cố định, chia mức",GRU,15,42,GD1501_A COVID,18.844
+"tốc độ học cố định, chia mức",GRU,15,42,GD1501_A ổn định,15.6689
+"tốc độ học cố định, chia mức",GRU,15,42,I-94 07/2016,8.8169
+"tốc độ học cố định, chia mức",GRU,15,42,Thuê xe 04-09/2012,18.7178
+"tốc độ học cố định, chia mức",GRU,30,42,GD1501_A COVID,16.3826
+"tốc độ học cố định, chia mức",GRU,30,42,GD1501_A ổn định,15.1112
+"tốc độ học cố định, chia mức",GRU,30,42,I-94 07/2016,8.2686
+"tốc độ học cố định, chia mức",GRU,30,42,Thuê xe 04-09/2012,18.8995
+"tốc độ học cố định, chia mức",GRU,60,42,GD1501_A COVID,15.6563
+"tốc độ học cố định, chia mức",GRU,60,42,GD1501_A ổn định,14.5185
+"tốc độ học cố định, chia mức",GRU,60,42,I-94 07/2016,8.2856
+"tốc độ học cố định, chia mức",GRU,60,42,Thuê xe 04-09/2012,20.3545
+"tốc độ học cố định, chia mức",GRU,100,42,GD1501_A COVID,16.2439
+"tốc độ học cố định, chia mức",GRU,100,42,GD1501_A ổn định,14.8022
+"tốc độ học cố định, chia mức",GRU,100,42,I-94 07/2016,8.1841
+"tốc độ học cố định, chia mức",GRU,100,42,Thuê xe 04-09/2012,21.0617
+sin/cos,GRU,40,42,GD1501_A COVID,16.3411
+sin/cos,GRU,40,42,GD1501_A ổn định,14.4097
+sin/cos,GRU,40,42,I-94 07/2016,8.1467
+sin/cos,GRU,40,42,Thuê xe 04-09/2012,20.0267
+sin/cos,LSTM,40,42,GD1501_A COVID,17.5866
+sin/cos,LSTM,40,42,GD1501_A ổn định,14.5055
+sin/cos,LSTM,40,42,I-94 07/2016,8.3755
+sin/cos,LSTM,40,42,Thuê xe 04-09/2012,22.2263
+"sin/cos, 20 epoch",GRU,20,42,GD1501_A COVID,18.844
+"sin/cos, 20 epoch",GRU,20,42,GD1501_A ổn định,15.0432
+"sin/cos, 20 epoch",GRU,20,42,I-94 07/2016,8.4299
+"sin/cos, 20 epoch",GRU,20,42,Thuê xe 04-09/2012,19.6537
+"sin/cos, 80 epoch",GRU,80,42,GD1501_A COVID,15.9211
+"sin/cos, 80 epoch",GRU,80,42,GD1501_A ổn định,14.177
+"sin/cos, 80 epoch",GRU,80,42,I-94 07/2016,8.0867
+"sin/cos, 80 epoch",GRU,80,42,Thuê xe 04-09/2012,22.6889
+"sin/cos, hai chiều",GRU,40,42,GD1501_A COVID,18.7592
+"sin/cos, hai chiều",GRU,40,42,GD1501_A ổn định,14.2738
+"sin/cos, hai chiều",GRU,40,42,I-94 07/2016,8.1389
+"sin/cos, hai chiều",GRU,40,42,Thuê xe 04-09/2012,20.4405
+"sin/cos, đoán phần chênh",GRU,40,42,GD1501_A COVID,15.0105
+"sin/cos, đoán phần chênh",GRU,40,42,GD1501_A ổn định,14.2981
+"sin/cos, đoán phần chênh",GRU,40,42,I-94 07/2016,8.1871
+"sin/cos, đoán phần chênh",GRU,40,42,Thuê xe 04-09/2012,22.928
+"sin/cos, 14 ngày",GRU,40,42,GD1501_A COVID,15.4823
+"sin/cos, 14 ngày",GRU,40,42,GD1501_A ổn định,14.6331
+"sin/cos, 14 ngày",GRU,40,42,I-94 07/2016,8.123
+"sin/cos, 14 ngày",GRU,40,42,Thuê xe 04-09/2012,18.8616
+"sin/cos, 14 ngày + 16 đầu vào",GRU,40,42,GD1501_A COVID,15.0836
+"sin/cos, 14 ngày + 16 đầu vào",GRU,40,42,GD1501_A ổn định,14.7899
+"sin/cos, 14 ngày + 16 đầu vào",GRU,40,42,I-94 07/2016,8.3746
+"sin/cos, 14 ngày + 16 đầu vào",GRU,40,42,Thuê xe 04-09/2012,19.4518
+"sin/cos, chia mức",GRU,40,42,GD1501_A COVID,15.1425
+"sin/cos, chia mức",GRU,40,42,GD1501_A ổn định,14.5826
+"sin/cos, chia mức",GRU,40,42,I-94 07/2016,7.9922
+"sin/cos, chia mức",GRU,40,42,Thuê xe 04-09/2012,19.6363
+đọc 168 giờ rồi đoán 24 giờ,GRU,40,42,GD1501_A COVID,29.8854
+đọc 168 giờ rồi đoán 24 giờ,GRU,40,42,GD1501_A ổn định,14.8369
+đọc 168 giờ rồi đoán 24 giờ,GRU,40,42,I-94 07/2016,8.8636
+đọc 168 giờ rồi đoán 24 giờ,GRU,40,42,Thuê xe 04-09/2012,23.9873
+mỗi giờ một chuỗi 14 ngày,GRU,3,42,GD1501_A COVID,21.4869
+mỗi giờ một chuỗi 14 ngày,GRU,3,42,GD1501_A ổn định,15.0872
+mỗi giờ một chuỗi 14 ngày,GRU,3,42,I-94 07/2016,8.6235
+mỗi giờ một chuỗi 14 ngày,GRU,3,42,Thuê xe 04-09/2012,19.5073
+lịch để nguyên số,GRU,40,42,GD1501_A COVID,16.7427
+lịch để nguyên số,GRU,40,42,GD1501_A ổn định,15.0143
+lịch để nguyên số,GRU,40,42,I-94 07/2016,8.4542
+lịch để nguyên số,GRU,40,42,Thuê xe 04-09/2012,20.1959
+one-hot,GRU,40,42,GD1501_A COVID,14.7347
+one-hot,GRU,40,42,GD1501_A ổn định,14.1055
+one-hot,GRU,40,42,I-94 07/2016,8.0414
+one-hot,GRU,40,42,Thuê xe 04-09/2012,19.872
+one-hot,GRU,40,1,GD1501_A COVID,15.2142
+one-hot,GRU,40,1,GD1501_A ổn định,14.4103
+one-hot,GRU,40,1,I-94 07/2016,8.0947
+one-hot,GRU,40,1,Thuê xe 04-09/2012,19.5639
+one-hot,GRU,40,2,GD1501_A COVID,15.5447
+one-hot,GRU,40,2,GD1501_A ổn định,14.3623
+one-hot,GRU,40,2,I-94 07/2016,8.0531
+one-hot,GRU,40,2,Thuê xe 04-09/2012,19.9439
+one-hot,LSTM,40,42,GD1501_A COVID,16.0296
+one-hot,LSTM,40,42,GD1501_A ổn định,14.3114
+one-hot,LSTM,40,42,I-94 07/2016,8.1372
+one-hot,LSTM,40,42,Thuê xe 04-09/2012,24.2021
+one-hot,LSTM,40,1,GD1501_A COVID,16.9323
+one-hot,LSTM,40,1,GD1501_A ổn định,14.4355
+one-hot,LSTM,40,1,I-94 07/2016,8.0326
+one-hot,LSTM,40,1,Thuê xe 04-09/2012,22.9078
+one-hot,LSTM,40,2,GD1501_A COVID,16.3733
+one-hot,LSTM,40,2,GD1501_A ổn định,14.5101
+one-hot,LSTM,40,2,I-94 07/2016,8.0921
+one-hot,LSTM,40,2,Thuê xe 04-09/2012,22.0809
+"one-hot, 80 epoch",GRU,80,42,GD1501_A COVID,14.9448
+"one-hot, 80 epoch",GRU,80,42,GD1501_A ổn định,14.3278
+"one-hot, 80 epoch",GRU,80,42,I-94 07/2016,7.9915
+"one-hot, 80 epoch",GRU,80,42,Thuê xe 04-09/2012,24.5184
+"one-hot, 80 epoch",GRU,80,1,GD1501_A COVID,15.774
+"one-hot, 80 epoch",GRU,80,1,GD1501_A ổn định,14.1034
+"one-hot, 80 epoch",GRU,80,1,I-94 07/2016,7.9051
+"one-hot, 80 epoch",GRU,80,1,Thuê xe 04-09/2012,22.8872
+"one-hot, 14 ngày",GRU,40,42,GD1501_A COVID,15.3998
+"one-hot, 14 ngày",GRU,40,42,GD1501_A ổn định,14.5265
+"one-hot, 14 ngày",GRU,40,42,I-94 07/2016,7.9412
+"one-hot, 14 ngày",GRU,40,42,Thuê xe 04-09/2012,19.0559
+"one-hot, 14 ngày",GRU,40,1,GD1501_A COVID,15.1289
+"one-hot, 14 ngày",GRU,40,1,GD1501_A ổn định,14.7568
+"one-hot, 14 ngày",GRU,40,1,I-94 07/2016,7.9671
+"one-hot, 14 ngày",GRU,40,1,Thuê xe 04-09/2012,19.0557
+"one-hot, 14 ngày",GRU,40,2,GD1501_A COVID,15.4192
+"one-hot, 14 ngày",GRU,40,2,GD1501_A ổn định,14.7486
+"one-hot, 14 ngày",GRU,40,2,I-94 07/2016,7.8908
+"one-hot, 14 ngày",GRU,40,2,Thuê xe 04-09/2012,19.2164
+"one-hot, 14 ngày, chia mức",GRU,40,42,GD1501_A COVID,15.3488
+"one-hot, 14 ngày, chia mức",GRU,40,42,GD1501_A ổn định,14.4045
+"one-hot, 14 ngày, chia mức",GRU,40,42,I-94 07/2016,7.8344
+"one-hot, 14 ngày, chia mức",GRU,40,42,Thuê xe 04-09/2012,18.3309
+"one-hot, 14 ngày, chia mức",GRU,40,1,GD1501_A COVID,15.52
+"one-hot, 14 ngày, chia mức",GRU,40,1,GD1501_A ổn định,14.4107
+"one-hot, 14 ngày, chia mức",GRU,40,1,I-94 07/2016,7.8319
+"one-hot, 14 ngày, chia mức",GRU,40,1,Thuê xe 04-09/2012,18.5968
+"one-hot, 14 ngày, chia mức",GRU,40,2,GD1501_A COVID,15.2271
+"one-hot, 14 ngày, chia mức",GRU,40,2,GD1501_A ổn định,14.6408
+"one-hot, 14 ngày, chia mức",GRU,40,2,I-94 07/2016,7.8195
+"one-hot, 14 ngày, chia mức",GRU,40,2,Thuê xe 04-09/2012,18.0745
+"one-hot, chia mức",GRU,40,42,GD1501_A COVID,14.6405
+"one-hot, chia mức",GRU,40,42,GD1501_A ổn định,14.6772
+"one-hot, chia mức",GRU,40,42,I-94 07/2016,7.8119
+"one-hot, chia mức",GRU,40,42,Thuê xe 04-09/2012,20.0478
+"one-hot, chia mức",GRU,40,1,GD1501_A COVID,14.6646
+"one-hot, chia mức",GRU,40,1,GD1501_A ổn định,14.4508
+"one-hot, chia mức",GRU,40,1,I-94 07/2016,7.7286
+"one-hot, chia mức",GRU,40,1,Thuê xe 04-09/2012,19.4704
+"one-hot, chia mức",GRU,40,2,GD1501_A COVID,14.9505
+"one-hot, chia mức",GRU,40,2,GD1501_A ổn định,14.18
+"one-hot, chia mức",GRU,40,2,I-94 07/2016,7.6744
+"one-hot, chia mức",GRU,40,2,Thuê xe 04-09/2012,19.3796
+"one-hot, chia mức",LSTM,40,42,GD1501_A COVID,15.3001
+"one-hot, chia mức",LSTM,40,42,GD1501_A ổn định,14.6022
+"one-hot, chia mức",LSTM,40,42,I-94 07/2016,7.8126
+"one-hot, chia mức",LSTM,40,42,Thuê xe 04-09/2012,21.8645
+"one-hot, chia mức",LSTM,40,1,GD1501_A COVID,14.9684
+"one-hot, chia mức",LSTM,40,1,GD1501_A ổn định,14.596
+"one-hot, chia mức",LSTM,40,1,I-94 07/2016,7.8308
+"one-hot, chia mức",LSTM,40,1,Thuê xe 04-09/2012,22.4811
+"one-hot, chia mức",LSTM,40,2,GD1501_A COVID,16.0859
+"one-hot, chia mức",LSTM,40,2,GD1501_A ổn định,14.4709
+"one-hot, chia mức",LSTM,40,2,I-94 07/2016,7.8503
+"one-hot, chia mức",LSTM,40,2,Thuê xe 04-09/2012,21.6528
+"one-hot, học 5 tháng, 40 epoch",GRU,40,42,GD1501_A COVID,16.918
+"one-hot, học 5 tháng, 40 epoch",GRU,40,42,GD1501_A ổn định,18.7493
+"one-hot, học 5 tháng, 40 epoch",GRU,40,42,I-94 07/2016,11.3567
+"one-hot, học 5 tháng, 40 epoch",GRU,40,42,Thuê xe 04-09/2012,22.0441
+"one-hot, học 5 tháng, 40 epoch",GRU,40,1,GD1501_A COVID,16.9139
+"one-hot, học 5 tháng, 40 epoch",GRU,40,1,GD1501_A ổn định,18.8389
+"one-hot, học 5 tháng, 40 epoch",GRU,40,1,I-94 07/2016,10.5003
+"one-hot, học 5 tháng, 40 epoch",GRU,40,1,Thuê xe 04-09/2012,20.4733
+"one-hot, học 5 tháng, 80 epoch",GRU,80,42,GD1501_A COVID,15.7219
+"one-hot, học 5 tháng, 80 epoch",GRU,80,42,GD1501_A ổn định,19.2185
+"one-hot, học 5 tháng, 80 epoch",GRU,80,42,I-94 07/2016,11.2167
+"one-hot, học 5 tháng, 80 epoch",GRU,80,42,Thuê xe 04-09/2012,27.2326
+"one-hot, học 5 tháng, 80 epoch",GRU,80,1,GD1501_A COVID,16.7005
+"one-hot, học 5 tháng, 80 epoch",GRU,80,1,GD1501_A ổn định,19.6418
+"one-hot, học 5 tháng, 80 epoch",GRU,80,1,I-94 07/2016,10.8028
+"one-hot, học 5 tháng, 80 epoch",GRU,80,1,Thuê xe 04-09/2012,24.9123
+"one-hot, học 5 tháng, 180 epoch",GRU,180,42,GD1501_A COVID,17.7005
+"one-hot, học 5 tháng, 180 epoch",GRU,180,42,GD1501_A ổn định,19.6906
+"one-hot, học 5 tháng, 180 epoch",GRU,180,42,I-94 07/2016,12.1028
+"one-hot, học 5 tháng, 180 epoch",GRU,180,42,Thuê xe 04-09/2012,28.8951
+"one-hot, học 5 tháng, 180 epoch",GRU,180,1,GD1501_A COVID,17.8553
+"one-hot, học 5 tháng, 180 epoch",GRU,180,1,GD1501_A ổn định,19.4631
+"one-hot, học 5 tháng, 180 epoch",GRU,180,1,I-94 07/2016,11.3952
+"one-hot, học 5 tháng, 180 epoch",GRU,180,1,Thuê xe 04-09/2012,26.8811
+"one-hot, học 10 tháng, 40 epoch",GRU,40,42,GD1501_A COVID,15.0333
+"one-hot, học 10 tháng, 40 epoch",GRU,40,42,GD1501_A ổn định,15.5414
+"one-hot, học 10 tháng, 40 epoch",GRU,40,42,I-94 07/2016,8.4725
+"one-hot, học 10 tháng, 40 epoch",GRU,40,42,Thuê xe 04-09/2012,22.3799
+"one-hot, học 10 tháng, 40 epoch",GRU,40,1,GD1501_A COVID,15.5713
+"one-hot, học 10 tháng, 40 epoch",GRU,40,1,GD1501_A ổn định,15.4588
+"one-hot, học 10 tháng, 40 epoch",GRU,40,1,I-94 07/2016,8.7716
+"one-hot, học 10 tháng, 40 epoch",GRU,40,1,Thuê xe 04-09/2012,22.6201
+"one-hot, học 10 tháng, 95 epoch",GRU,95,42,GD1501_A COVID,15.2984
+"one-hot, học 10 tháng, 95 epoch",GRU,95,42,GD1501_A ổn định,15.2664
+"one-hot, học 10 tháng, 95 epoch",GRU,95,42,I-94 07/2016,8.8039
+"one-hot, học 10 tháng, 95 epoch",GRU,95,42,Thuê xe 04-09/2012,27.4031
+"one-hot, học 10 tháng, 95 epoch",GRU,95,1,GD1501_A COVID,16.1296
+"one-hot, học 10 tháng, 95 epoch",GRU,95,1,GD1501_A ổn định,15.0435
+"one-hot, học 10 tháng, 95 epoch",GRU,95,1,I-94 07/2016,8.6481
+"one-hot, học 10 tháng, 95 epoch",GRU,95,1,Thuê xe 04-09/2012,26.1562
+"one-hot, chia mức, học 5 tháng, 40 epoch",GRU,40,42,GD1501_A COVID,15.8984
+"one-hot, chia mức, học 5 tháng, 40 epoch",GRU,40,42,GD1501_A ổn định,18.8787
+"one-hot, chia mức, học 5 tháng, 40 epoch",GRU,40,42,I-94 07/2016,10.8837
+"one-hot, chia mức, học 5 tháng, 40 epoch",GRU,40,42,Thuê xe 04-09/2012,20.6535
+"one-hot, chia mức, học 5 tháng, 40 epoch",GRU,40,1,GD1501_A COVID,16.3875
+"one-hot, chia mức, học 5 tháng, 40 epoch",GRU,40,1,GD1501_A ổn định,18.5329
+"one-hot, chia mức, học 5 tháng, 40 epoch",GRU,40,1,I-94 07/2016,9.6922
+"one-hot, chia mức, học 5 tháng, 40 epoch",GRU,40,1,Thuê xe 04-09/2012,20.7921
+"one-hot, chia mức, học 5 tháng, 180 epoch",GRU,180,42,GD1501_A COVID,16.3962
+"one-hot, chia mức, học 5 tháng, 180 epoch",GRU,180,42,GD1501_A ổn định,20.1476
+"one-hot, chia mức, học 5 tháng, 180 epoch",GRU,180,42,I-94 07/2016,11.4347
+"one-hot, chia mức, học 5 tháng, 180 epoch",GRU,180,42,Thuê xe 04-09/2012,25.9326
+"one-hot, chia mức, học 5 tháng, 180 epoch",GRU,180,1,GD1501_A COVID,16.8862
+"one-hot, chia mức, học 5 tháng, 180 epoch",GRU,180,1,GD1501_A ổn định,19.473
+"one-hot, chia mức, học 5 tháng, 180 epoch",GRU,180,1,I-94 07/2016,11.1868
+"one-hot, chia mức, học 5 tháng, 180 epoch",GRU,180,1,Thuê xe 04-09/2012,31.4106
+"one-hot, chia mức, giữ mức trong khoảng đã học",GRU,40,42,GD1501_A COVID,14.4329
+"one-hot, chia mức, giữ mức trong khoảng đã học",GRU,40,42,GD1501_A ổn định,14.6611
+"one-hot, chia mức, giữ mức trong khoảng đã học",GRU,40,42,I-94 07/2016,7.8119
+"one-hot, chia mức, giữ mức trong khoảng đã học",GRU,40,42,Thuê xe 04-09/2012,20.0212
+"one-hot, chia mức, giữ mức trong khoảng đã học",GRU,40,1,GD1501_A COVID,14.3535
+"one-hot, chia mức, giữ mức trong khoảng đã học",GRU,40,1,GD1501_A ổn định,14.5407
+"one-hot, chia mức, giữ mức trong khoảng đã học",GRU,40,1,I-94 07/2016,7.7286
+"one-hot, chia mức, giữ mức trong khoảng đã học",GRU,40,1,Thuê xe 04-09/2012,19.4362
+"one-hot, chia mức, giữ mức trong khoảng đã học",GRU,40,2,GD1501_A COVID,14.6155
+"one-hot, chia mức, giữ mức trong khoảng đã học",GRU,40,2,GD1501_A ổn định,14.2178
+"one-hot, chia mức, giữ mức trong khoảng đã học",GRU,40,2,I-94 07/2016,7.6744
+"one-hot, chia mức, giữ mức trong khoảng đã học",GRU,40,2,Thuê xe 04-09/2012,19.3484
+"one-hot, chia mức, giữ mức trong khoảng đã học",LSTM,40,42,GD1501_A COVID,15.0447
+"one-hot, chia mức, giữ mức trong khoảng đã học",LSTM,40,42,GD1501_A ổn định,14.5491
+"one-hot, chia mức, giữ mức trong khoảng đã học",LSTM,40,42,I-94 07/2016,7.8126
+"one-hot, chia mức, giữ mức trong khoảng đã học",LSTM,40,42,Thuê xe 04-09/2012,21.8071
+"one-hot, chia mức, giữ mức trong khoảng đã học",LSTM,40,1,GD1501_A COVID,14.7399
+"one-hot, chia mức, giữ mức trong khoảng đã học",LSTM,40,1,GD1501_A ổn định,14.6369
+"one-hot, chia mức, giữ mức trong khoảng đã học",LSTM,40,1,I-94 07/2016,7.8308
+"one-hot, chia mức, giữ mức trong khoảng đã học",LSTM,40,1,Thuê xe 04-09/2012,22.3804
+"one-hot, chia mức, giữ mức trong khoảng đã học",LSTM,40,2,GD1501_A COVID,15.3486
+"one-hot, chia mức, giữ mức trong khoảng đã học",LSTM,40,2,GD1501_A ổn định,14.5867
+"one-hot, chia mức, giữ mức trong khoảng đã học",LSTM,40,2,I-94 07/2016,7.8503
+"one-hot, chia mức, giữ mức trong khoảng đã học",LSTM,40,2,Thuê xe 04-09/2012,21.5928
+"one-hot, chia mức, giữ mọi đầu vào trong khoảng đã học",GRU,40,42,GD1501_A COVID,14.3153
+"one-hot, chia mức, giữ mọi đầu vào trong khoảng đã học",GRU,40,42,GD1501_A ổn định,14.6371
+"one-hot, chia mức, giữ mọi đầu vào trong khoảng đã học",GRU,40,42,I-94 07/2016,7.8091
+"one-hot, chia mức, giữ mọi đầu vào trong khoảng đã học",GRU,40,42,Thuê xe 04-09/2012,20.0203
+"one-hot, chia mức, giữ mọi đầu vào trong khoảng đã học",GRU,40,1,GD1501_A COVID,14.2863
+"one-hot, chia mức, giữ mọi đầu vào trong khoảng đã học",GRU,40,1,GD1501_A ổn định,14.526
+"one-hot, chia mức, giữ mọi đầu vào trong khoảng đã học",GRU,40,1,I-94 07/2016,7.7256
+"one-hot, chia mức, giữ mọi đầu vào trong khoảng đã học",GRU,40,1,Thuê xe 04-09/2012,19.4254
+"one-hot, chia mức, giữ mọi đầu vào trong khoảng đã học",GRU,40,2,GD1501_A COVID,14.367
+"one-hot, chia mức, giữ mọi đầu vào trong khoảng đã học",GRU,40,2,GD1501_A ổn định,14.2286
+"one-hot, chia mức, giữ mọi đầu vào trong khoảng đã học",GRU,40,2,I-94 07/2016,7.6755
+"one-hot, chia mức, giữ mọi đầu vào trong khoảng đã học",GRU,40,2,Thuê xe 04-09/2012,19.3401
+"one-hot, chia mức, giữ mọi đầu vào trong khoảng đã học",LSTM,40,42,GD1501_A COVID,14.7483
+"one-hot, chia mức, giữ mọi đầu vào trong khoảng đã học",LSTM,40,42,GD1501_A ổn định,14.5861
+"one-hot, chia mức, giữ mọi đầu vào trong khoảng đã học",LSTM,40,42,I-94 07/2016,7.8084
+"one-hot, chia mức, giữ mọi đầu vào trong khoảng đã học",LSTM,40,42,Thuê xe 04-09/2012,21.8156
+"one-hot, chia mức, giữ mọi đầu vào trong khoảng đã học",LSTM,40,1,GD1501_A COVID,14.4207
+"one-hot, chia mức, giữ mọi đầu vào trong khoảng đã học",LSTM,40,1,GD1501_A ổn định,14.6771
+"one-hot, chia mức, giữ mọi đầu vào trong khoảng đã học",LSTM,40,1,I-94 07/2016,7.8277
+"one-hot, chia mức, giữ mọi đầu vào trong khoảng đã học",LSTM,40,1,Thuê xe 04-09/2012,22.3775
+"one-hot, chia mức, giữ mọi đầu vào trong khoảng đã học",LSTM,40,2,GD1501_A COVID,14.9334
+"one-hot, chia mức, giữ mọi đầu vào trong khoảng đã học",LSTM,40,2,GD1501_A ổn định,14.4665
+"one-hot, chia mức, giữ mọi đầu vào trong khoảng đã học",LSTM,40,2,I-94 07/2016,7.8537
+"one-hot, chia mức, giữ mọi đầu vào trong khoảng đã học",LSTM,40,2,Thuê xe 04-09/2012,21.571
+"one-hot, chia mức, không đọc mức",GRU,40,42,GD1501_A COVID,14.4034
+"one-hot, chia mức, không đọc mức",GRU,40,42,GD1501_A ổn định,14.6385
+"one-hot, chia mức, không đọc mức",GRU,40,42,I-94 07/2016,7.9095
+"one-hot, chia mức, không đọc mức",GRU,40,42,Thuê xe 04-09/2012,17.0674
+"one-hot, chia mức, không đọc mức",GRU,40,1,GD1501_A COVID,14.0609
+"one-hot, chia mức, không đọc mức",GRU,40,1,GD1501_A ổn định,14.6492
+"one-hot, chia mức, không đọc mức",GRU,40,1,I-94 07/2016,7.838
+"one-hot, chia mức, không đọc mức",GRU,40,1,Thuê xe 04-09/2012,17.1972
+"one-hot, chia mức, không đọc mức",GRU,40,2,GD1501_A COVID,13.9828
+"one-hot, chia mức, không đọc mức",GRU,40,2,GD1501_A ổn định,14.5925
+"one-hot, chia mức, không đọc mức",GRU,40,2,I-94 07/2016,7.8953
+"one-hot, chia mức, không đọc mức",GRU,40,2,Thuê xe 04-09/2012,17.059
+"one-hot, chia mức, không đọc mức",LSTM,40,42,GD1501_A COVID,14.3041
+"one-hot, chia mức, không đọc mức",LSTM,40,42,GD1501_A ổn định,14.5463
+"one-hot, chia mức, không đọc mức",LSTM,40,42,I-94 07/2016,7.9786
+"one-hot, chia mức, không đọc mức",LSTM,40,42,Thuê xe 04-09/2012,17.992
+"one-hot, chia mức, không đọc mức",LSTM,40,1,GD1501_A COVID,14.659
+"one-hot, chia mức, không đọc mức",LSTM,40,1,GD1501_A ổn định,14.7013
+"one-hot, chia mức, không đọc mức",LSTM,40,1,I-94 07/2016,7.9367
+"one-hot, chia mức, không đọc mức",LSTM,40,1,Thuê xe 04-09/2012,17.8902
+"one-hot, chia mức, không đọc mức",LSTM,40,2,GD1501_A COVID,14.3911
+"one-hot, chia mức, không đọc mức",LSTM,40,2,GD1501_A ổn định,14.5152
+"one-hot, chia mức, không đọc mức",LSTM,40,2,I-94 07/2016,7.9603
+"one-hot, chia mức, không đọc mức",LSTM,40,2,Thuê xe 04-09/2012,17.6144
+"one-hot, chia mức, không đọc mức, giữ số xe trong khoảng đã học",GRU,40,42,GD1501_A COVID,14.3674
+"one-hot, chia mức, không đọc mức, giữ số xe trong khoảng đã học",GRU,40,42,GD1501_A ổn định,14.625
+"one-hot, chia mức, không đọc mức, giữ số xe trong khoảng đã học",GRU,40,42,I-94 07/2016,7.909
+"one-hot, chia mức, không đọc mức, giữ số xe trong khoảng đã học",GRU,40,42,Thuê xe 04-09/2012,17.0664
+"one-hot, chia mức, không đọc mức, giữ số xe trong khoảng đã học",GRU,40,1,GD1501_A COVID,14.0379
+"one-hot, chia mức, không đọc mức, giữ số xe trong khoảng đã học",GRU,40,1,GD1501_A ổn định,14.611
+"one-hot, chia mức, không đọc mức, giữ số xe trong khoảng đã học",GRU,40,1,I-94 07/2016,7.8382
+"one-hot, chia mức, không đọc mức, giữ số xe trong khoảng đã học",GRU,40,1,Thuê xe 04-09/2012,17.2149
+"one-hot, chia mức, không đọc mức, giữ số xe trong khoảng đã học",GRU,40,2,GD1501_A COVID,13.9832
+"one-hot, chia mức, không đọc mức, giữ số xe trong khoảng đã học",GRU,40,2,GD1501_A ổn định,14.5431
+"one-hot, chia mức, không đọc mức, giữ số xe trong khoảng đã học",GRU,40,2,I-94 07/2016,7.8941
+"one-hot, chia mức, không đọc mức, giữ số xe trong khoảng đã học",GRU,40,2,Thuê xe 04-09/2012,17.0635
+"one-hot, chia mức, không đọc mức, giữ số xe trong khoảng đã học",LSTM,40,42,GD1501_A COVID,14.2695
+"one-hot, chia mức, không đọc mức, giữ số xe trong khoảng đã học",LSTM,40,42,GD1501_A ổn định,14.6238
+"one-hot, chia mức, không đọc mức, giữ số xe trong khoảng đã học",LSTM,40,42,I-94 07/2016,7.9785
+"one-hot, chia mức, không đọc mức, giữ số xe trong khoảng đã học",LSTM,40,42,Thuê xe 04-09/2012,17.9891
+"one-hot, chia mức, không đọc mức, giữ số xe trong khoảng đã học",LSTM,40,1,GD1501_A COVID,14.624
+"one-hot, chia mức, không đọc mức, giữ số xe trong khoảng đã học",LSTM,40,1,GD1501_A ổn định,14.7184
+"one-hot, chia mức, không đọc mức, giữ số xe trong khoảng đã học",LSTM,40,1,I-94 07/2016,7.9273
+"one-hot, chia mức, không đọc mức, giữ số xe trong khoảng đã học",LSTM,40,1,Thuê xe 04-09/2012,17.9199
+"one-hot, chia mức, không đọc mức, giữ số xe trong khoảng đã học",LSTM,40,2,GD1501_A COVID,14.3447
+"one-hot, chia mức, không đọc mức, giữ số xe trong khoảng đã học",LSTM,40,2,GD1501_A ổn định,14.4853
+"one-hot, chia mức, không đọc mức, giữ số xe trong khoảng đã học",LSTM,40,2,I-94 07/2016,7.9597
+"one-hot, chia mức, không đọc mức, giữ số xe trong khoảng đã học",LSTM,40,2,Thuê xe 04-09/2012,17.6356
+"one-hot, chia mức, không đọc mức, giữ mọi đầu vào trong khoảng đã học",GRU,40,42,GD1501_A COVID,14.2419
+"one-hot, chia mức, không đọc mức, giữ mọi đầu vào trong khoảng đã học",GRU,40,42,GD1501_A ổn định,14.625
+"one-hot, chia mức, không đọc mức, giữ mọi đầu vào trong khoảng đã học",GRU,40,42,I-94 07/2016,7.909
+"one-hot, chia mức, không đọc mức, giữ mọi đầu vào trong khoảng đã học",GRU,40,42,Thuê xe 04-09/2012,17.0664
+"one-hot, chia mức, không đọc mức, giữ mọi đầu vào trong khoảng đã học",GRU,40,1,GD1501_A COVID,13.8501
+"one-hot, chia mức, không đọc mức, giữ mọi đầu vào trong khoảng đã học",GRU,40,1,GD1501_A ổn định,14.611
+"one-hot, chia mức, không đọc mức, giữ mọi đầu vào trong khoảng đã học",GRU,40,1,I-94 07/2016,7.8382
+"one-hot, chia mức, không đọc mức, giữ mọi đầu vào trong khoảng đã học",GRU,40,1,Thuê xe 04-09/2012,17.2149
+"one-hot, chia mức, không đọc mức, giữ mọi đầu vào trong khoảng đã học",GRU,40,2,GD1501_A COVID,13.863
+"one-hot, chia mức, không đọc mức, giữ mọi đầu vào trong khoảng đã học",GRU,40,2,GD1501_A ổn định,14.5431
+"one-hot, chia mức, không đọc mức, giữ mọi đầu vào trong khoảng đã học",GRU,40,2,I-94 07/2016,7.8941
+"one-hot, chia mức, không đọc mức, giữ mọi đầu vào trong khoảng đã học",GRU,40,2,Thuê xe 04-09/2012,17.0635
+"one-hot, chia mức, không đọc mức, giữ mọi đầu vào trong khoảng đã học",LSTM,40,42,GD1501_A COVID,14.0716
+"one-hot, chia mức, không đọc mức, giữ mọi đầu vào trong khoảng đã học",LSTM,40,42,GD1501_A ổn định,14.6238
+"one-hot, chia mức, không đọc mức, giữ mọi đầu vào trong khoảng đã học",LSTM,40,42,I-94 07/2016,7.9785
+"one-hot, chia mức, không đọc mức, giữ mọi đầu vào trong khoảng đã học",LSTM,40,42,Thuê xe 04-09/2012,17.9891
+"one-hot, chia mức, không đọc mức, giữ mọi đầu vào trong khoảng đã học",LSTM,40,1,GD1501_A COVID,14.3647
+"one-hot, chia mức, không đọc mức, giữ mọi đầu vào trong khoảng đã học",LSTM,40,1,GD1501_A ổn định,14.7184
+"one-hot, chia mức, không đọc mức, giữ mọi đầu vào trong khoảng đã học",LSTM,40,1,I-94 07/2016,7.9273
+"one-hot, chia mức, không đọc mức, giữ mọi đầu vào trong khoảng đã học",LSTM,40,1,Thuê xe 04-09/2012,17.9199
+"one-hot, chia mức, không đọc mức, giữ mọi đầu vào trong khoảng đã học",LSTM,40,2,GD1501_A COVID,14.03
+"one-hot, chia mức, không đọc mức, giữ mọi đầu vào trong khoảng đã học",LSTM,40,2,GD1501_A ổn định,14.4853
+"one-hot, chia mức, không đọc mức, giữ mọi đầu vào trong khoảng đã học",LSTM,40,2,I-94 07/2016,7.9597
+"one-hot, chia mức, không đọc mức, giữ mọi đầu vào trong khoảng đã học",LSTM,40,2,Thuê xe 04-09/2012,17.6356
+"thiết kế cuối, học 5 tháng",GRU,40,42,GD1501_A COVID,15.15
+"thiết kế cuối, học 5 tháng",GRU,40,42,GD1501_A ổn định,16.9946
+"thiết kế cuối, học 5 tháng",GRU,40,42,I-94 07/2016,9.6508
+"thiết kế cuối, học 5 tháng",GRU,40,42,Thuê xe 04-09/2012,19.6638
+"thiết kế cuối, học 5 tháng",GRU,40,1,GD1501_A COVID,15.1025
+"thiết kế cuối, học 5 tháng",GRU,40,1,GD1501_A ổn định,17.1023
+"thiết kế cuối, học 5 tháng",GRU,40,1,I-94 07/2016,9.8167
+"thiết kế cuối, học 5 tháng",GRU,40,1,Thuê xe 04-09/2012,19.7562
+"thiết kế cuối, học 10 tháng",GRU,40,42,GD1501_A COVID,14.0659
+"thiết kế cuối, học 10 tháng",GRU,40,42,GD1501_A ổn định,15.491
+"thiết kế cuối, học 10 tháng",GRU,40,42,I-94 07/2016,8.4683
+"thiết kế cuối, học 10 tháng",GRU,40,42,Thuê xe 04-09/2012,18.3375
+"thiết kế cuối, học 10 tháng",GRU,40,1,GD1501_A COVID,14.0058
+"thiết kế cuối, học 10 tháng",GRU,40,1,GD1501_A ổn định,15.416
+"thiết kế cuối, học 10 tháng",GRU,40,1,I-94 07/2016,8.6944
+"thiết kế cuối, học 10 tháng",GRU,40,1,Thuê xe 04-09/2012,17.9929

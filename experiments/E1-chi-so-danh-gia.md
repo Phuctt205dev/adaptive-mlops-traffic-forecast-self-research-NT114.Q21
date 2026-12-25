@@ -142,13 +142,14 @@ Minh họa trên model mà hệ thống sẽ chọn (theo CV MAE) ở mỗi data
 | 2 | Bỏ MAPE khỏi báo cáo train, thêm WAPE và "so với mốc ngây thơ" | MAPE ≈ 10¹⁷ trên hệ thống | Có thể gộp vào PR giai đoạn 4 |
 | 3 | Cảnh báo khi model không thắng được cách đoán ngây thơ | Glasgow: cả 5 model kém mốc | Thay đổi nhỏ khi tổng hợp kết quả train |
 | 4 | Sửa lỗi lấp giờ thiếu bằng trung vị lẻ (`src/time_series_features.py:37`) | Hỏng train LSTM/GRU với dataset có khoảng thiếu dài (pandas 2.3.3 và 3.0.2) | PR sửa lỗi riêng |
-| 5 | Cân nhắc dùng cây có lag cho nhánh cây | Sai ít hơn 34–62% so với cây hiện tại trên dữ liệu thật | Thay đổi lớn (train, serving, Model Quality); cần GVHD duyệt. **Đã làm 24/12 theo cách khác:** cây dự báo cả ngày từ 00:00, vì lag 1 giờ không có sẵn khi dự báo xa ([E10](E10-dau-vao-nhom-cay.md)) |
+| 5 | Cân nhắc dùng cây có lag cho nhánh cây | Sai ít hơn 34–62% so với cây hiện tại trên dữ liệu thật | Thay đổi lớn (train, serving, Model Quality); cần GVHD duyệt. **Đã làm 24/12 theo cách khác:** cây dự báo cả ngày từ 00:00, vì lag 1 giờ không có sẵn khi dự báo xa ([E10](E10-dau-vao-nhom-cay.md)). LSTM, GRU cũng chuyển sang cách này ngày 25/12 ([E11](E11-lstm-gru-du-bao-ca-ngay.md)) |
 
 ## 6. Giới hạn
 
 - Dữ liệu thật không phải ở Việt Nam (không có dữ liệu đếm xe theo giờ công khai); Hồ Chí Minh là dữ liệu giả lập.
 - Mỗi cấu hình train một lần (seed cố định); độ vững chỉ đo bằng lấy mẫu lại các ngày test, chưa train lại nhiều lần.
 - LSTM/GRU giữ 3 epoch như hệ thống nên chưa học hết khả năng.
+- LSTM/GRU ở file này được biết số xe thật của giờ ngay trước, còn cây thì không, nên MAE của hai nhóm chưa so được với nhau. [E11](E11-lstm-gru-du-bao-ca-ngay.md) cho cả năm mô hình làm cùng một bài.
 - I‑94 chạy với **vá tạm** làm tròn trung vị khi lấp giờ thiếu (chỉ trong script thí nghiệm); I‑94 có 77,2% số giờ có số đo.
 - Phiên bản thư viện trên máy khác image (pandas 3.0.2 so với 2.3.3, scikit-learn 1.8.0 so với 1.9.0) và khác Kaggle; ba model vẫn trùng tuyệt đối với hệ thống.
 - Phần test của các nhóm model lệch nhau khoảng một ngày; mọi so sánh dùng giờ test chung.

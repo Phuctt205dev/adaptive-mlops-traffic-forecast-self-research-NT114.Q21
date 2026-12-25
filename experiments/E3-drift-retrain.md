@@ -180,7 +180,7 @@ WAPE cả năm (số lần retrain):
 
 ## 6. Giới hạn
 
-- Chỉ dùng **LightGBM** của nhánh cây (nhánh cây thật chọn giữa RF/XGB/LightGBM; LSTM/GRU dùng số xe giờ trước nên có thể ít cần retrain hơn — chưa đo).
+- Chỉ dùng **LightGBM** của nhánh cây (nhánh cây thật chọn giữa RF/XGB/LightGBM; LSTM/GRU dùng số xe giờ trước nên có thể ít cần retrain hơn — chưa đo). Từ 25/12/2026, LSTM/GRU cũng dự báo cả ngày như cây và không còn biết số xe của giờ ngay trước ([E11](E11-lstm-gru-du-bao-ca-ngay.md)), nên lý do này không còn.
 - **Hai bộ dữ liệu thật**, Glasgow chỉ một cảm biến; model Glasgow trước COVID chỉ học 5 tháng. Drift mô phỏng chỉ có một mức (30%).
 - Ngưỡng được dò trên **chính** 237 thời điểm dùng để chấm (5 mức mỗi tín hiệu) — có thể hơi lạc quan; chưa kiểm trên dữ liệu khác.
 - Đáp án dựa trên quy ước 15% / 28 ngày / 24 tháng; quy ước khác có thể đổi số "nên retrain".

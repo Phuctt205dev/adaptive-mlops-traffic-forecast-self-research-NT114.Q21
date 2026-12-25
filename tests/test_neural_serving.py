@@ -81,15 +81,19 @@ class NeuralServingTests(unittest.TestCase):
     def test_loader_skips_compile_and_reuses_the_loaded_model(self):
         predictions._load_keras_model_from_path.cache_clear()
         self.addCleanup(predictions._load_keras_model_from_path.cache_clear)
-        loaded = object()
+        loaded = SimpleNamespace(input_shape=(None, 3, 2))
         load = Mock(return_value=loaded)
-        tensorflow = SimpleNamespace(keras=SimpleNamespace(models=SimpleNamespace(load_model=load)))
+        tensorflow = SimpleNamespace(keras=SimpleNamespace(models=SimpleNamespace(load_model=load)),
+                                     function=Mock(), TensorSpec=Mock(), float32="float32")
         with tempfile.TemporaryDirectory() as directory, patch.dict(sys.modules, {"tensorflow": tensorflow}):
             path = Path(directory) / "synthetic.keras"
             path.write_bytes(b"synthetic fixture; loader is mocked")
             self.assertIs(predictions._load_keras_model_from_path(str(path)), loaded)
             self.assertIs(predictions._load_keras_model_from_path(str(path)), loaded)
             load.assert_called_once_with(str(path), compile=False)
+            tensorflow.TensorSpec.assert_called_once_with([None, 3, 2], "float32")
+            # The graph is built while loading, not at the first viewer.
+            tensorflow.function.return_value.get_concrete_function.assert_called_once_with()
 
     def test_forward_is_bounded_and_always_uses_inference_mode(self):
         model = Mock(side_effect=lambda values, training: values[:, -1, :1])
@@ -148,6 +152,11 @@ class NeuralServingTests(unittest.TestCase):
                 np.testing.assert_allclose(predictions._neural_forward(loaded, values),
                                            model.predict(values, verbose=0), rtol=1e-5, atol=1e-5)
                 self.assertIsNone(getattr(loaded, "optimizer", None))
+                # The graph gives the numbers of the direct call, for any batch size.
+                for batch in (values[:1], values, np.repeat(values, 60, axis=0)):
+                    direct = np.concatenate([np.asarray(loaded(batch[i:i + 256], training=False)) for i in range(0, len(batch), 256)])
+                    np.testing.assert_allclose(predictions._neural_forward(loaded, batch), direct, rtol=1e-6, atol=1e-7)
+                self.assertEqual(loaded.__dict__["_serving_graph"].experimental_get_tracing_count(), 1)
                 predictions._load_keras_model_from_path.cache_clear()
                 keras.backend.clear_session()
 

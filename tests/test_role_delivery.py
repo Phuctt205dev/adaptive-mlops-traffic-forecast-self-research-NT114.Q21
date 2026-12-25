@@ -171,13 +171,13 @@ class DeliveryOrdering(unittest.TestCase):
 
     def test_only_copies_that_nobody_uses_get_the_full_check(self):
         # A copy in use refuses a Model Quality report while it is busy (503). That failed the healthy release of 25/12/2026.
-        for target,preview_is_light in (('api-next',False),('api',True)):   # new API copies; API unchanged, so preview is in use
+        for target,warmed in (('api-next',[(('api-next',),{})]),('api',[])):   # new API copies; API unchanged, so preview is in use
           with self.subTest(target=target),tempfile.TemporaryDirectory() as directory:
             op=self.operator(directory)
             op.plan=Mock(return_value={'idle':{'active':0,'running':0,'paused':False,'drift_paused':False},'active':'api','target':target,
                 'changes':{},'airflow_changed':True,'originals':{},'targets':{'api':target,'tree':'train-tree','neural':'train-neural'}})
             for name in ('pause','api','start_guard','health','route','endpoints','peer','public_health','monitor_start','monitor_check','monitor_stop',
-                         'airflow','retire_api','wait_retired','retire_workers','release_guard','resource_proof','business'):
+                         'airflow','retire_api','wait_retired','retire_workers','release_guard','resource_proof','business','warm_preview'):
                 setattr(op,name,Mock())
             op.remote=Mock(return_value={'active':0,'running':0});op.local_work=Mock(return_value=0)
             op.verify=Mock(side_effect=lambda:op.business() and None)
@@ -185,8 +185,54 @@ class DeliveryOrdering(unittest.TestCase):
                 op.apply()
             self.assertTrue(op.state['completed'])
             self.assertEqual([(call.args,call.kwargs) for call in op.business.call_args_list],
-                             [((),{}),(('api-preview',),{'light':preview_is_light}),((),{}),((),{})])
+                             [((),{}),(('api-preview',),{}),((),{}),((),{})])   # all light
+            self.assertEqual([(call.args,call.kwargs) for call in op.warm_preview.call_args_list],warmed)
             op.business.reset_mock(return_value=True,side_effect=True)
+
+    def test_every_new_copy_gets_the_full_check_before_viewers_arrive(self):
+        # Through the Service one of the two copies answered; the other met its first viewers cold (5 s, 25/12/2026).
+        with tempfile.TemporaryDirectory() as directory:
+            op=self.operator(directory);op.api=Mock();op.cluster=MagicMock()
+            op.cluster.remote.return_value={'read_only':True,'requests':22,'errors':0}
+            pods=[{'metadata':{'name':n},'status':{'podIP':ip}} for n,ip in (('one','10.0.0.1'),('two','10.0.0.2'))]
+            with patch('scripts.cicd.roles_deploy.ready_pods',return_value=pods):
+                op.warm_preview('api-next')
+            for call,ip in zip(op.cluster.remote.call_args_list,('10.0.0.1','10.0.0.2'),strict=True):
+                self.assertTrue(call.args[1].endswith("print(json.dumps(run_check('http://"+ip+":8000/api/v1')))"))
+            self.assertEqual([(p['target'],p['light']) for p in op.state['business_proofs']],[('api-preview-1',False),('api-preview-2',False)])
+            with patch('scripts.cicd.roles_deploy.ready_pods',return_value=pods[:1]),self.assertRaisesRegex(RuntimeError,'replica count'):
+                op.warm_preview('api-next')
+
+    def test_checks_run_beside_the_guard_and_not_in_a_copy_that_serves_viewers(self):
+        env=[{'name':'AIRFLOW_API_URL','value':'http://airflow'},{'name':'AWS_ACCESS_KEY_ID','valueFrom':{'secretKeyRef':{'name':'s','key':'k'}}}]
+        nodes={'requiredDuringSchedulingIgnoredDuringExecution':{'nodeSelectorTerms':['api-nodes']}}
+        api={'metadata':{'name':'api'},'spec':{'template':{'spec':{'affinity':{'nodeAffinity':nodes,'podAntiAffinity':{'x':1}},
+             'containers':[{'name':'api','image':'registry/api@sha256:1','env':env,'envFrom':[{'configMapRef':{'name':'c'}}]}]}}}}
+        with tempfile.TemporaryDirectory() as directory:
+            op=self.operator(directory);op.release={'release_id':'r'*12};op.images={'sync':{'image':'registry/sync@sha256:2'}}
+            op.api=Mock(return_value=api);op.guard_status=Mock(return_value={'state':'held'});op.cluster=Mock()
+            op.cluster.call.side_effect=lambda *args,**options:{'items':[{'metadata':{'name':'guard-pod'},'status':{'phase':'Running'}}]}
+            op.run_check('before');op.cluster.remote.assert_called_once_with(api,'before')     # no guard yet
+            op.start_guard()
+            job=next(c for c in op.cluster.call.call_args_list if c.args[0]=='create').kwargs['value']
+            pod=job['spec']['template']['spec'];checks,=pod['initContainers']
+            self.assertEqual(checks['restartPolicy'],'Always')      # native sidecar: it cannot keep the Job from completing
+            self.assertIn('SIGTERM',' '.join(checks['command']))    # and it ends at once, inside the 20 s given to the release
+            self.assertEqual(pod['terminationGracePeriodSeconds'],5)
+            self.assertEqual((checks['image'],checks['env']),('registry/api@sha256:1',env))
+            self.assertEqual(pod['affinity'],{'nodeAffinity':nodes})     # nodes that hold the image; not the anti-affinity of the API
+            self.assertEqual([c['name'] for c in pod['containers']],['guard'])
+            op.cluster.remote.reset_mock();op.cluster.call.reset_mock()
+            op.run_check('during')
+            op.cluster.remote.assert_not_called()
+            self.assertEqual(op.cluster.call.call_args.args,('exec','guard-pod','-c','checks','--','python','-B','-c','during'))
+            op.cluster.call.side_effect=None;op.cluster.call.return_value={'paused':False}
+            op.remote=Mock(return_value={'paused':False})
+            op.pause(False);op.remote.assert_not_called();self.assertIn('checks',op.cluster.call.call_args.args)
+            op.save(phase='rollback')      # undoing a release must not need this container
+            op.pause(False);op.remote.assert_called_once()
+            op.save(phase='retire',guard_held=False)
+            op.run_check('after');op.cluster.remote.assert_called_once_with(api,'after')
 
     def link_error(self,category='connection',operation='exec'):
         from scripts.cicd.deploy import ClusterOperationError
@@ -344,7 +390,7 @@ class DeliveryOrdering(unittest.TestCase):
             op.plan=Mock(return_value=plan); op.verify=Mock(side_effect=RuntimeError('Old'))
             op.pause=Mock(); op.cluster=Mock(); op.remote=Mock(return_value={'active':0,'running':0})
             op.api=Mock(); op.start_guard=Mock(); op.change=Mock(); op.health=Mock(); op.endpoints=Mock()
-            op.route=Mock(); op.business=Mock(side_effect=[{},RuntimeError('Preview failed')]); op.rollback=Mock()
+            op.route=Mock(); op.business=Mock(); op.warm_preview=Mock(side_effect=RuntimeError('Preview failed')); op.rollback=Mock()
             op.monitor_start=Mock(); op.monitor_stop=Mock()
             op.restore_preflight=Mock()  # Budget ordering is exercised separately with the actual candidate source.
             op.public_health=Mock()

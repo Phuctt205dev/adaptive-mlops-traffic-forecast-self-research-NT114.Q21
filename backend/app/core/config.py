@@ -108,7 +108,9 @@ class Settings(BaseSettings):
     drift_auto_promote: bool = False
     drift_retrain_window_months: int = 24
     drift_retrain_cooldown_hours: int = 72
-    drift_max_regions_per_run: int = 1
+    # Regions checked by one daily run, the longest unchecked first (0 = every region). It was 1 until 26/12/2026:
+    # with six regions each was checked every sixth day, while the three levels count daily checks.
+    drift_max_regions_per_run: int = 0
     retrain_quality_mae_increase: float = .15
     retrain_quality_min_hours: int = 24
     retrain_quality_min_coverage: float = .8

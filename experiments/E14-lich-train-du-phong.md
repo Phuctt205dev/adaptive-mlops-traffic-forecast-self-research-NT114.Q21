@@ -318,6 +318,17 @@ Chấm theo hai luật viết sẵn ở mục 3.6 (ba loại cây):
 - Sai: năm COVID cũng tăng sai số, bằng hoặc hơn các năm khác; 84 ngày chỉ tăng khoảng 2%, không phải 3–5%; ba mức không hơn lịch đều ở cả năm COVID, chỉ hơn trong 11 tuần đầu.
 - Dữ liệu mới tăng ít hơn dự đoán (dưới 1%). Nơi lo nhất là I‑94 07/2015 lại gần như không đổi.
 
+### 4.7 Kiểm thêm — hai vùng dữ liệu tự tạo: sai số không đổi
+
+Trung bình ba loại cây ([step7_synthetic.csv](outputs/e14/step7_synthetic.csv), [step7_verdict.json](outputs/e14/step7_verdict.json)):
+
+| Vùng | Sai số thay đổi (%) | Số lần train lại trong năm |
+| --- | --- | --- |
+| TP.HCM 2026 | −0,07 | 13 → 6,5 |
+| Hà Nội 2027 | 0,00 | 13 → 6,5 |
+
+Đúng như dự đoán ở mục 3.11 (khoảng tin cậy 95%: −0,3 đến 0,2). Ba mức không gọi train lại lần nào, vì dữ liệu tự tạo không có biến động thật. Ở hai vùng đang được kiểm hằng ngày trên hệ thống, lịch mới bớt một nửa số lần train mà không mất gì về độ chính xác.
+
 ## 5. Đề xuất
 
 | # | Đề xuất | Trạng thái |
@@ -335,7 +346,8 @@ Chấm theo hai luật viết sẵn ở mục 3.6 (ba loại cây):
 - Ba trạm Glasgow của nhóm mới vẫn là các trạm cũ, chỉ khác thời gian.
 - LSTM, GRU chỉ chạy một lượt, một seed, và không chạy trên nhóm mới.
 - Mô phỏng coi mô hình mới được dùng ngay. Trên hệ thống thật, bấm Activate trễ bao nhiêu thì mô hình đang dùng cũ thêm bấy nhiêu.
-- Chưa thử với dữ liệu tự tạo (TP.HCM, Hà Nội) và thuê xe Washington: hai nơi đầu không có biến động thật, nơi sau quá ngắn.
+- Trên hệ thống hiện nay, lịch này chỉ tác động tới TP.HCM và Hà Nội (mục 3.11). Kết quả trên dữ liệu thật đến từ phát lại, không đo trên hệ thống đang chạy.
+- Chưa thử với thuê xe Washington, vì dữ liệu quá ngắn.
 
 ## 7. Chạy lại
 
@@ -344,6 +356,7 @@ Từ thư mục gốc của repo, `python experiments/scripts/` rồi:
 1. `e14_step1_check.py` → `e14_step2_probe.py` (9 phút)
 2. `e14_step3_score.py run LightGBM`, `run XGBoost`, `run RandomForest` (7, 13 và 98 phút) → `e14_step4_networks.py` (84 phút) → `e14_step3_score.py verdict`
 3. `e14_step6_confirm.py trees` với từng loại cây (4, 6 và 69 phút), `networks` (12 phút), rồi `verdict`
-4. `e14_tables.py` in mọi bảng ở mục 4; `e14_figure.py` vẽ hai hình
+4. `e14_step7_synthetic.py` (16 phút)
+5. `e14_tables.py` in các bảng từ mục 4.2 đến 4.6; `e14_figure.py` vẽ hai hình
 
 Thời gian đo trên máy 8 luồng (i5‑10210U), có lúc nhiều bước chạy cùng nhau. Python 3.11, LightGBM 4.6.0, XGBoost 3.2.0, scikit-learn 1.9.0; seed 42.

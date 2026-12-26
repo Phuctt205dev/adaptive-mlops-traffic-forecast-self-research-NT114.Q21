@@ -1,0 +1,2299 @@
+scenario,way,algorithm,week,error,actual
+GD1351_R COVID,24 tháng,LightGBM,0,5799.5986,39360.0
+GD1351_R COVID,24 tháng,LightGBM,1,6052.9077,38659.0
+GD1351_R COVID,24 tháng,LightGBM,2,10337.6522,40473.0
+GD1351_R COVID,24 tháng,LightGBM,3,9351.8447,21321.0
+GD1351_R COVID,24 tháng,LightGBM,4,4081.3952,18478.0
+GD1351_R COVID,24 tháng,LightGBM,5,5218.9853,19046.0
+GD1351_R COVID,24 tháng,LightGBM,6,5885.1647,21040.0
+GD1351_R COVID,24 tháng,LightGBM,7,5743.895,23605.0
+GD1351_R COVID,24 tháng,LightGBM,8,2769.6204,26395.0
+GD1351_R COVID,24 tháng,LightGBM,9,7305.0471,34843.0
+GD1351_R COVID,24 tháng,LightGBM,10,8143.7918,37199.0
+GD1351_R COVID,24 tháng,LightGBM,11,4171.9085,33009.0
+GD1351_R COVID,24 tháng,LightGBM,12,8963.9969,42939.0
+GD1351_R COVID,24 tháng,LightGBM,13,11196.0117,42906.0
+GD1351_R COVID,24 tháng,LightGBM,14,13909.1108,43248.0
+GD1351_R COVID,24 tháng,LightGBM,15,7749.8592,41326.0
+GD1351_R COVID,24 tháng,LightGBM,16,5767.1136,40194.0
+GD1351_R COVID,24 tháng,LightGBM,17,4654.7669,44510.0
+GD1351_R COVID,24 tháng,LightGBM,18,5178.4394,45435.0
+GD1351_R COVID,24 tháng,LightGBM,19,6843.0572,47064.0
+GD1351_R COVID,24 tháng,LightGBM,20,9412.9438,49392.0
+GD1351_R COVID,24 tháng,LightGBM,21,7296.035,51583.0
+GD1351_R COVID,24 tháng,LightGBM,22,5802.467,48870.0
+GD1351_R COVID,24 tháng,LightGBM,23,4865.1867,49597.0
+GD1351_R COVID,24 tháng,LightGBM,24,7407.4773,47886.0
+GD1351_R COVID,24 tháng,LightGBM,25,7480.0068,53775.0
+GD1351_R COVID,24 tháng,LightGBM,26,4868.9202,47969.0
+GD1351_R COVID,24 tháng,LightGBM,27,4901.3431,45954.0
+GD1351_R COVID,24 tháng,LightGBM,28,3400.6529,46860.0
+GD1351_R COVID,24 tháng,LightGBM,29,3452.3817,42820.0
+GD1351_R COVID,24 tháng,LightGBM,30,4369.8854,44590.0
+GD1351_R COVID,24 tháng,LightGBM,31,4152.5472,45622.0
+GD1351_R COVID,24 tháng,LightGBM,32,5874.8337,38767.0
+GD1351_R COVID,24 tháng,LightGBM,33,7745.1719,32368.0
+GD1351_R COVID,24 tháng,LightGBM,34,8985.1707,29288.0
+GD1351_R COVID,24 tháng,LightGBM,35,10239.6203,34054.0
+GD1351_R COVID,24 tháng,LightGBM,36,5707.2913,36437.0
+GD1351_R COVID,24 tháng,LightGBM,37,5329.9701,36400.0
+GD1351_R COVID,24 tháng,LightGBM,38,3316.1754,36167.0
+GD1351_R COVID,24 tháng,LightGBM,39,5302.3101,33668.0
+GD1351_R COVID,24 tháng,LightGBM,40,3068.4283,35813.0
+GD1351_R COVID,24 tháng,LightGBM,41,5807.4327,42030.0
+GD1351_R COVID,24 tháng,LightGBM,42,6111.4354,35508.0
+GD1351_R COVID,24 tháng,LightGBM,43,3612.6992,28896.0
+GD1351_R COVID,24 tháng,LightGBM,44,3963.5146,32456.0
+GD1351_R COVID,24 tháng,LightGBM,45,6339.2826,29526.0
+GD1351_R COVID,24 tháng,LightGBM,46,8525.6977,28764.0
+GD1351_R COVID,24 tháng,LightGBM,47,7608.7345,27586.0
+GD1351_R COVID,24 tháng,LightGBM,48,7472.7142,25843.0
+GD1351_R COVID,24 tháng,LightGBM,49,6529.3335,23086.0
+GD1351_R COVID,24 tháng,LightGBM,50,5302.7414,29040.0
+GD1351_R COVID,24 tháng,LightGBM,51,2824.8154,30297.0
+GD1351_R COVID,24 tháng,LightGBM,52,285.5588,3603.0
+GD1351_R COVID,12 tháng,LightGBM,0,5799.5986,39360.0
+GD1351_R COVID,12 tháng,LightGBM,1,6052.9077,38659.0
+GD1351_R COVID,12 tháng,LightGBM,2,10337.6522,40473.0
+GD1351_R COVID,12 tháng,LightGBM,3,9351.8447,21321.0
+GD1351_R COVID,12 tháng,LightGBM,4,4081.3952,18478.0
+GD1351_R COVID,12 tháng,LightGBM,5,5218.9853,19046.0
+GD1351_R COVID,12 tháng,LightGBM,6,5885.1647,21040.0
+GD1351_R COVID,12 tháng,LightGBM,7,5743.895,23605.0
+GD1351_R COVID,12 tháng,LightGBM,8,2769.6204,26395.0
+GD1351_R COVID,12 tháng,LightGBM,9,7305.0471,34843.0
+GD1351_R COVID,12 tháng,LightGBM,10,8143.7918,37199.0
+GD1351_R COVID,12 tháng,LightGBM,11,4171.9085,33009.0
+GD1351_R COVID,12 tháng,LightGBM,12,8963.9969,42939.0
+GD1351_R COVID,12 tháng,LightGBM,13,11196.0117,42906.0
+GD1351_R COVID,12 tháng,LightGBM,14,13909.1108,43248.0
+GD1351_R COVID,12 tháng,LightGBM,15,7749.8592,41326.0
+GD1351_R COVID,12 tháng,LightGBM,16,5767.1136,40194.0
+GD1351_R COVID,12 tháng,LightGBM,17,4654.7669,44510.0
+GD1351_R COVID,12 tháng,LightGBM,18,5178.4394,45435.0
+GD1351_R COVID,12 tháng,LightGBM,19,6843.0572,47064.0
+GD1351_R COVID,12 tháng,LightGBM,20,9412.9438,49392.0
+GD1351_R COVID,12 tháng,LightGBM,21,7296.035,51583.0
+GD1351_R COVID,12 tháng,LightGBM,22,5802.467,48870.0
+GD1351_R COVID,12 tháng,LightGBM,23,4865.1867,49597.0
+GD1351_R COVID,12 tháng,LightGBM,24,7407.4773,47886.0
+GD1351_R COVID,12 tháng,LightGBM,25,7480.0068,53775.0
+GD1351_R COVID,12 tháng,LightGBM,26,4868.9202,47969.0
+GD1351_R COVID,12 tháng,LightGBM,27,4901.3431,45954.0
+GD1351_R COVID,12 tháng,LightGBM,28,3400.6529,46860.0
+GD1351_R COVID,12 tháng,LightGBM,29,3452.3817,42820.0
+GD1351_R COVID,12 tháng,LightGBM,30,4369.8854,44590.0
+GD1351_R COVID,12 tháng,LightGBM,31,4152.5472,45622.0
+GD1351_R COVID,12 tháng,LightGBM,32,5874.8337,38767.0
+GD1351_R COVID,12 tháng,LightGBM,33,7745.1719,32368.0
+GD1351_R COVID,12 tháng,LightGBM,34,8985.1707,29288.0
+GD1351_R COVID,12 tháng,LightGBM,35,10239.6203,34054.0
+GD1351_R COVID,12 tháng,LightGBM,36,5957.0564,36437.0
+GD1351_R COVID,12 tháng,LightGBM,37,5427.3581,36400.0
+GD1351_R COVID,12 tháng,LightGBM,38,3725.8898,36167.0
+GD1351_R COVID,12 tháng,LightGBM,39,5354.8929,33668.0
+GD1351_R COVID,12 tháng,LightGBM,40,3383.31,35813.0
+GD1351_R COVID,12 tháng,LightGBM,41,5787.7258,42030.0
+GD1351_R COVID,12 tháng,LightGBM,42,6273.6693,35508.0
+GD1351_R COVID,12 tháng,LightGBM,43,3518.5199,28896.0
+GD1351_R COVID,12 tháng,LightGBM,44,4407.5571,32456.0
+GD1351_R COVID,12 tháng,LightGBM,45,6157.7795,29526.0
+GD1351_R COVID,12 tháng,LightGBM,46,8498.1839,28764.0
+GD1351_R COVID,12 tháng,LightGBM,47,8434.7713,27586.0
+GD1351_R COVID,12 tháng,LightGBM,48,7435.0985,25843.0
+GD1351_R COVID,12 tháng,LightGBM,49,6373.8916,23086.0
+GD1351_R COVID,12 tháng,LightGBM,50,5734.0114,29040.0
+GD1351_R COVID,12 tháng,LightGBM,51,2921.0072,30297.0
+GD1351_R COVID,12 tháng,LightGBM,52,271.6528,3603.0
+GD1351_R COVID,6 tháng,LightGBM,0,5799.5986,39360.0
+GD1351_R COVID,6 tháng,LightGBM,1,6052.9077,38659.0
+GD1351_R COVID,6 tháng,LightGBM,2,10337.6522,40473.0
+GD1351_R COVID,6 tháng,LightGBM,3,9351.8447,21321.0
+GD1351_R COVID,6 tháng,LightGBM,4,4081.3952,18478.0
+GD1351_R COVID,6 tháng,LightGBM,5,5218.9853,19046.0
+GD1351_R COVID,6 tháng,LightGBM,6,5885.1647,21040.0
+GD1351_R COVID,6 tháng,LightGBM,7,5743.895,23605.0
+GD1351_R COVID,6 tháng,LightGBM,8,2762.0657,26395.0
+GD1351_R COVID,6 tháng,LightGBM,9,7247.6662,34843.0
+GD1351_R COVID,6 tháng,LightGBM,10,7994.9323,37199.0
+GD1351_R COVID,6 tháng,LightGBM,11,4359.9153,33009.0
+GD1351_R COVID,6 tháng,LightGBM,12,9216.071,42939.0
+GD1351_R COVID,6 tháng,LightGBM,13,10880.8724,42906.0
+GD1351_R COVID,6 tháng,LightGBM,14,13986.0109,43248.0
+GD1351_R COVID,6 tháng,LightGBM,15,7550.3801,41326.0
+GD1351_R COVID,6 tháng,LightGBM,16,5886.7826,40194.0
+GD1351_R COVID,6 tháng,LightGBM,17,4894.0679,44510.0
+GD1351_R COVID,6 tháng,LightGBM,18,5549.1307,45435.0
+GD1351_R COVID,6 tháng,LightGBM,19,10373.6381,47064.0
+GD1351_R COVID,6 tháng,LightGBM,20,8872.8618,49392.0
+GD1351_R COVID,6 tháng,LightGBM,21,7054.0125,51583.0
+GD1351_R COVID,6 tháng,LightGBM,22,5289.1353,48870.0
+GD1351_R COVID,6 tháng,LightGBM,23,4869.3501,49597.0
+GD1351_R COVID,6 tháng,LightGBM,24,7030.0078,47886.0
+GD1351_R COVID,6 tháng,LightGBM,25,7845.4026,53775.0
+GD1351_R COVID,6 tháng,LightGBM,26,4638.5928,47969.0
+GD1351_R COVID,6 tháng,LightGBM,27,4691.116,45954.0
+GD1351_R COVID,6 tháng,LightGBM,28,3559.6649,46860.0
+GD1351_R COVID,6 tháng,LightGBM,29,3790.4225,42820.0
+GD1351_R COVID,6 tháng,LightGBM,30,4226.8882,44590.0
+GD1351_R COVID,6 tháng,LightGBM,31,3988.5306,45622.0
+GD1351_R COVID,6 tháng,LightGBM,32,7355.0458,38767.0
+GD1351_R COVID,6 tháng,LightGBM,33,9086.6577,32368.0
+GD1351_R COVID,6 tháng,LightGBM,34,10325.2758,29288.0
+GD1351_R COVID,6 tháng,LightGBM,35,9482.4118,34054.0
+GD1351_R COVID,6 tháng,LightGBM,36,5649.6504,36437.0
+GD1351_R COVID,6 tháng,LightGBM,37,6118.4067,36400.0
+GD1351_R COVID,6 tháng,LightGBM,38,3608.964,36167.0
+GD1351_R COVID,6 tháng,LightGBM,39,5474.8909,33668.0
+GD1351_R COVID,6 tháng,LightGBM,40,3321.1074,35813.0
+GD1351_R COVID,6 tháng,LightGBM,41,5389.9299,42030.0
+GD1351_R COVID,6 tháng,LightGBM,42,7648.2054,35508.0
+GD1351_R COVID,6 tháng,LightGBM,43,6302.1974,28896.0
+GD1351_R COVID,6 tháng,LightGBM,44,4417.929,32456.0
+GD1351_R COVID,6 tháng,LightGBM,45,5834.1075,29526.0
+GD1351_R COVID,6 tháng,LightGBM,46,8538.0604,28764.0
+GD1351_R COVID,6 tháng,LightGBM,47,7898.8969,27586.0
+GD1351_R COVID,6 tháng,LightGBM,48,6504.563,25843.0
+GD1351_R COVID,6 tháng,LightGBM,49,6703.6002,23086.0
+GD1351_R COVID,6 tháng,LightGBM,50,5336.312,29040.0
+GD1351_R COVID,6 tháng,LightGBM,51,3651.8245,30297.0
+GD1351_R COVID,6 tháng,LightGBM,52,274.3839,3603.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,0,5799.5986,39360.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,1,6052.9077,38659.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,2,10337.6522,40473.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,3,9351.8447,21321.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,4,4081.3952,18478.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,5,5218.9853,19046.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,6,5885.1647,21040.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,7,5743.895,23605.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,8,2769.6204,26395.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,9,7305.0471,34843.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,10,8143.7918,37199.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,11,4171.9085,33009.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,12,8963.9969,42939.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,13,11196.0117,42906.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,14,13909.1108,43248.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,15,7749.8592,41326.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,16,5767.1136,40194.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,17,4654.7669,44510.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,18,5178.4394,45435.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,19,6843.0572,47064.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,20,9412.9438,49392.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,21,7296.035,51583.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,22,5802.467,48870.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,23,4865.1867,49597.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,24,7407.4773,47886.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,25,7480.0068,53775.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,26,4868.9202,47969.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,27,4901.3431,45954.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,28,3400.6529,46860.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,29,3452.3817,42820.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,30,4369.8854,44590.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,31,4152.5472,45622.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,32,5874.8337,38767.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,33,7745.1719,32368.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,34,8985.1707,29288.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,35,10239.6203,34054.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,36,5707.2913,36437.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,37,5329.9701,36400.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,38,3316.1754,36167.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,39,5302.3101,33668.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,40,3068.4283,35813.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,41,5807.4327,42030.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,42,6111.4354,35508.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,43,3612.6992,28896.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,44,3963.5146,32456.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,45,6339.2826,29526.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,46,8525.6977,28764.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,47,7608.7345,27586.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,48,7472.7142,25843.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,49,6529.3335,23086.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,50,5302.7414,29040.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,51,2824.8154,30297.0
+GD1351_R COVID,Toàn bộ lịch sử,LightGBM,52,285.5588,3603.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,0,5861.4964,39360.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,1,5971.6095,38659.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,2,10703.785,40473.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,3,9199.416,21321.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,4,3901.194,18478.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,5,5761.7652,19046.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,6,5935.4853,21040.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,7,5929.4334,23605.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,8,2696.8978,26395.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,9,7442.4938,34843.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,10,8357.1179,37199.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,11,4046.188,33009.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,12,9126.0371,42939.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,13,11025.6171,42906.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,14,14162.4004,43248.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,15,7706.1664,41326.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,16,5486.7168,40194.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,17,4547.0521,44510.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,18,5344.6522,45435.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,19,7303.2282,47064.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,20,8535.7894,49392.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,21,6609.1344,51583.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,22,5520.2479,48870.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,23,4516.906,49597.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,24,7200.5442,47886.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,25,7447.4634,53775.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,26,4919.9561,47969.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,27,4764.0649,45954.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,28,3635.8956,46860.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,29,3933.0897,42820.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,30,4600.0279,44590.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,31,4921.9785,45622.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,32,6189.6254,38767.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,33,8138.3085,32368.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,34,8911.2782,29288.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,35,9470.1998,34054.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,36,5862.987,36437.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,37,5766.7998,36400.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,38,3593.0485,36167.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,39,5967.856,33668.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,40,3205.3717,35813.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,41,5470.1498,42030.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,42,5573.5228,35508.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,43,3797.3673,28896.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,44,3533.1816,32456.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,45,6344.3342,29526.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,46,8492.6472,28764.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,47,7897.0523,27586.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,48,7406.5121,25843.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,49,6161.4164,23086.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,50,5373.9929,29040.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,51,2756.719,30297.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,52,258.7016,3603.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,0,5977.8464,39360.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,1,6396.2453,38659.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,2,10215.1438,40473.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,3,9263.152,21321.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,4,4254.3245,18478.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,5,5333.9317,19046.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,6,5810.1705,21040.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,7,5392.219,23605.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,8,2765.3359,26395.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,9,8036.9248,34843.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,10,7750.6009,37199.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,11,3906.7829,33009.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,12,8953.3134,42939.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,13,10609.7081,42906.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,14,13724.2281,43248.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,15,7255.6935,41326.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,16,5653.1182,40194.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,17,4540.3393,44510.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,18,4866.734,45435.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,19,6850.1862,47064.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,20,9753.1363,49392.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,21,6695.636,51583.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,22,5969.2057,48870.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,23,5143.6445,49597.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,24,6924.0566,47886.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,25,7495.3229,53775.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,26,4754.6366,47969.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,27,4484.3334,45954.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,28,3327.0977,46860.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,29,3457.5682,42820.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,30,4417.375,44590.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,31,3959.7215,45622.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,32,6473.0749,38767.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,33,7760.2453,32368.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,34,9293.6233,29288.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,35,11112.9646,34054.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,36,6090.9361,36437.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,37,5672.9636,36400.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,38,3645.378,36167.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,39,6338.6428,33668.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,40,3102.221,35813.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,41,5725.1648,42030.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,42,6186.4801,35508.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,43,4256.6659,28896.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,44,3885.5284,32456.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,45,6657.6878,29526.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,46,8470.4304,28764.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,47,7984.7989,27586.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,48,7160.4121,25843.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,49,6310.2246,23086.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,50,5305.8392,29040.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,51,3028.0862,30297.0
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,52,259.2719,3603.0
+GD1351_R ổn định,24 tháng,LightGBM,0,5944.7303,40451.0
+GD1351_R ổn định,24 tháng,LightGBM,1,4540.0023,39840.0
+GD1351_R ổn định,24 tháng,LightGBM,2,3710.9094,36139.0
+GD1351_R ổn định,24 tháng,LightGBM,3,7955.35,43141.0
+GD1351_R ổn định,24 tháng,LightGBM,4,5857.1357,38692.0
+GD1351_R ổn định,24 tháng,LightGBM,5,3863.1085,39427.0
+GD1351_R ổn định,24 tháng,LightGBM,6,2879.2088,39308.0
+GD1351_R ổn định,24 tháng,LightGBM,7,2506.1764,39664.0
+GD1351_R ổn định,24 tháng,LightGBM,8,4716.6091,41294.0
+GD1351_R ổn định,24 tháng,LightGBM,9,7505.0175,45573.0
+GD1351_R ổn định,24 tháng,LightGBM,10,4978.9442,43602.0
+GD1351_R ổn định,24 tháng,LightGBM,11,6358.6421,44134.0
+GD1351_R ổn định,24 tháng,LightGBM,12,6197.0428,33351.0
+GD1351_R ổn định,24 tháng,LightGBM,13,5946.7781,35186.0
+GD1351_R ổn định,24 tháng,LightGBM,14,5175.4699,42297.0
+GD1351_R ổn định,24 tháng,LightGBM,15,4067.2486,42408.0
+GD1351_R ổn định,24 tháng,LightGBM,16,3286.1737,41757.0
+GD1351_R ổn định,24 tháng,LightGBM,17,2835.4159,41850.0
+GD1351_R ổn định,24 tháng,LightGBM,18,2916.8911,41788.0
+GD1351_R ổn định,24 tháng,LightGBM,19,3588.9255,41039.0
+GD1351_R ổn định,24 tháng,LightGBM,20,2455.0183,41399.0
+GD1351_R ổn định,24 tháng,LightGBM,21,3053.6427,42992.0
+GD1351_R ổn định,24 tháng,LightGBM,22,3238.5781,40933.0
+GD1351_R ổn định,24 tháng,LightGBM,23,2780.4136,41118.0
+GD1351_R ổn định,24 tháng,LightGBM,24,2261.5635,41261.0
+GD1351_R ổn định,24 tháng,LightGBM,25,5320.1989,41884.0
+GD1351_R ổn định,24 tháng,LightGBM,26,3448.2742,40192.0
+GD1351_R ổn định,24 tháng,LightGBM,27,3563.6469,39063.0
+GD1351_R ổn định,24 tháng,LightGBM,28,4094.9801,37904.0
+GD1351_R ổn định,24 tháng,LightGBM,29,2984.3621,34560.0
+GD1351_R ổn định,24 tháng,LightGBM,30,3879.1042,42854.0
+GD1351_R ổn định,24 tháng,LightGBM,31,2864.898,41910.0
+GD1351_R ổn định,24 tháng,LightGBM,32,2898.9522,41290.0
+GD1351_R ổn định,24 tháng,LightGBM,33,2949.9011,42115.0
+GD1351_R ổn định,24 tháng,LightGBM,34,2627.2023,42573.0
+GD1351_R ổn định,24 tháng,LightGBM,35,2413.4047,41437.0
+GD1351_R ổn định,24 tháng,LightGBM,36,2495.0478,42258.0
+GD1351_R ổn định,24 tháng,LightGBM,37,2452.4206,40288.0
+GD1351_R ổn định,24 tháng,LightGBM,38,2592.8449,41292.0
+GD1351_R ổn định,24 tháng,LightGBM,39,2411.2871,39875.0
+GD1351_R ổn định,24 tháng,LightGBM,40,1321.5597,24636.0
+GD1351_R ổn định,24 tháng,LightGBM,42,2804.4283,17802.0
+GD1351_R ổn định,24 tháng,LightGBM,43,4321.7626,42832.0
+GD1351_R ổn định,24 tháng,LightGBM,44,3265.8336,43812.0
+GD1351_R ổn định,24 tháng,LightGBM,45,2528.6804,40991.0
+GD1351_R ổn định,24 tháng,LightGBM,46,2306.5167,42738.0
+GD1351_R ổn định,24 tháng,LightGBM,47,1968.196,42092.0
+GD1351_R ổn định,24 tháng,LightGBM,48,2525.2209,42033.0
+GD1351_R ổn định,24 tháng,LightGBM,49,2147.9928,42387.0
+GD1351_R ổn định,24 tháng,LightGBM,50,2276.4624,41030.0
+GD1351_R ổn định,24 tháng,LightGBM,51,2802.6741,40533.0
+GD1351_R ổn định,24 tháng,LightGBM,52,302.073,6003.0
+GD1351_R ổn định,12 tháng,LightGBM,0,5844.5266,40451.0
+GD1351_R ổn định,12 tháng,LightGBM,1,4658.8785,39840.0
+GD1351_R ổn định,12 tháng,LightGBM,2,3702.788,36139.0
+GD1351_R ổn định,12 tháng,LightGBM,3,8785.3355,43141.0
+GD1351_R ổn định,12 tháng,LightGBM,4,5963.3585,38692.0
+GD1351_R ổn định,12 tháng,LightGBM,5,3663.8394,39427.0
+GD1351_R ổn định,12 tháng,LightGBM,6,2696.6511,39308.0
+GD1351_R ổn định,12 tháng,LightGBM,7,2664.2111,39664.0
+GD1351_R ổn định,12 tháng,LightGBM,8,4478.6187,41294.0
+GD1351_R ổn định,12 tháng,LightGBM,9,8397.1766,45573.0
+GD1351_R ổn định,12 tháng,LightGBM,10,5031.0013,43602.0
+GD1351_R ổn định,12 tháng,LightGBM,11,6410.4682,44134.0
+GD1351_R ổn định,12 tháng,LightGBM,12,6378.6152,33351.0
+GD1351_R ổn định,12 tháng,LightGBM,13,6415.0864,35186.0
+GD1351_R ổn định,12 tháng,LightGBM,14,5522.6669,42297.0
+GD1351_R ổn định,12 tháng,LightGBM,15,3228.7617,42408.0
+GD1351_R ổn định,12 tháng,LightGBM,16,3422.4732,41757.0
+GD1351_R ổn định,12 tháng,LightGBM,17,2844.0505,41850.0
+GD1351_R ổn định,12 tháng,LightGBM,18,2559.4234,41788.0
+GD1351_R ổn định,12 tháng,LightGBM,19,3405.8408,41039.0
+GD1351_R ổn định,12 tháng,LightGBM,20,2654.6544,41399.0
+GD1351_R ổn định,12 tháng,LightGBM,21,2961.1829,42992.0
+GD1351_R ổn định,12 tháng,LightGBM,22,3211.126,40933.0
+GD1351_R ổn định,12 tháng,LightGBM,23,2960.7282,41118.0
+GD1351_R ổn định,12 tháng,LightGBM,24,2365.9874,41261.0
+GD1351_R ổn định,12 tháng,LightGBM,25,5274.664,41884.0
+GD1351_R ổn định,12 tháng,LightGBM,26,3424.2828,40192.0
+GD1351_R ổn định,12 tháng,LightGBM,27,3477.4997,39063.0
+GD1351_R ổn định,12 tháng,LightGBM,28,4208.0848,37904.0
+GD1351_R ổn định,12 tháng,LightGBM,29,3008.4376,34560.0
+GD1351_R ổn định,12 tháng,LightGBM,30,3727.4362,42854.0
+GD1351_R ổn định,12 tháng,LightGBM,31,2886.1734,41910.0
+GD1351_R ổn định,12 tháng,LightGBM,32,2949.4563,41290.0
+GD1351_R ổn định,12 tháng,LightGBM,33,3122.7734,42115.0
+GD1351_R ổn định,12 tháng,LightGBM,34,2716.3507,42573.0
+GD1351_R ổn định,12 tháng,LightGBM,35,2465.7525,41437.0
+GD1351_R ổn định,12 tháng,LightGBM,36,2335.0001,42258.0
+GD1351_R ổn định,12 tháng,LightGBM,37,2347.8132,40288.0
+GD1351_R ổn định,12 tháng,LightGBM,38,2753.9516,41292.0
+GD1351_R ổn định,12 tháng,LightGBM,39,2338.0696,39875.0
+GD1351_R ổn định,12 tháng,LightGBM,40,1279.912,24636.0
+GD1351_R ổn định,12 tháng,LightGBM,42,2331.6032,17802.0
+GD1351_R ổn định,12 tháng,LightGBM,43,4398.2217,42832.0
+GD1351_R ổn định,12 tháng,LightGBM,44,3514.7927,43812.0
+GD1351_R ổn định,12 tháng,LightGBM,45,2708.0954,40991.0
+GD1351_R ổn định,12 tháng,LightGBM,46,2466.1685,42738.0
+GD1351_R ổn định,12 tháng,LightGBM,47,2190.9409,42092.0
+GD1351_R ổn định,12 tháng,LightGBM,48,2732.2764,42033.0
+GD1351_R ổn định,12 tháng,LightGBM,49,2213.0192,42387.0
+GD1351_R ổn định,12 tháng,LightGBM,50,2679.1026,41030.0
+GD1351_R ổn định,12 tháng,LightGBM,51,2916.6057,40533.0
+GD1351_R ổn định,12 tháng,LightGBM,52,313.5125,6003.0
+GD1351_R ổn định,6 tháng,LightGBM,0,5982.2646,40451.0
+GD1351_R ổn định,6 tháng,LightGBM,1,4824.8434,39840.0
+GD1351_R ổn định,6 tháng,LightGBM,2,3707.0082,36139.0
+GD1351_R ổn định,6 tháng,LightGBM,3,8287.672,43141.0
+GD1351_R ổn định,6 tháng,LightGBM,4,6398.273,38692.0
+GD1351_R ổn định,6 tháng,LightGBM,5,3998.6359,39427.0
+GD1351_R ổn định,6 tháng,LightGBM,6,2953.4179,39308.0
+GD1351_R ổn định,6 tháng,LightGBM,7,2872.5837,39664.0
+GD1351_R ổn định,6 tháng,LightGBM,8,4592.1473,41294.0
+GD1351_R ổn định,6 tháng,LightGBM,9,7335.5471,45573.0
+GD1351_R ổn định,6 tháng,LightGBM,10,5422.0446,43602.0
+GD1351_R ổn định,6 tháng,LightGBM,11,6709.9231,44134.0
+GD1351_R ổn định,6 tháng,LightGBM,12,8922.0641,33351.0
+GD1351_R ổn định,6 tháng,LightGBM,13,5784.5636,35186.0
+GD1351_R ổn định,6 tháng,LightGBM,14,7879.3668,42297.0
+GD1351_R ổn định,6 tháng,LightGBM,15,5214.8515,42408.0
+GD1351_R ổn định,6 tháng,LightGBM,16,4496.577,41757.0
+GD1351_R ổn định,6 tháng,LightGBM,17,3348.5049,41850.0
+GD1351_R ổn định,6 tháng,LightGBM,18,3369.0509,41788.0
+GD1351_R ổn định,6 tháng,LightGBM,19,4647.4224,41039.0
+GD1351_R ổn định,6 tháng,LightGBM,20,2665.1966,41399.0
+GD1351_R ổn định,6 tháng,LightGBM,21,2882.357,42992.0
+GD1351_R ổn định,6 tháng,LightGBM,22,3385.1496,40933.0
+GD1351_R ổn định,6 tháng,LightGBM,23,2933.7431,41118.0
+GD1351_R ổn định,6 tháng,LightGBM,24,2651.5044,41261.0
+GD1351_R ổn định,6 tháng,LightGBM,25,5454.137,41884.0
+GD1351_R ổn định,6 tháng,LightGBM,26,3767.1998,40192.0
+GD1351_R ổn định,6 tháng,LightGBM,27,3696.4148,39063.0
+GD1351_R ổn định,6 tháng,LightGBM,28,4586.563,37904.0
+GD1351_R ổn định,6 tháng,LightGBM,29,3366.6071,34560.0
+GD1351_R ổn định,6 tháng,LightGBM,30,3427.3354,42854.0
+GD1351_R ổn định,6 tháng,LightGBM,31,2896.9392,41910.0
+GD1351_R ổn định,6 tháng,LightGBM,32,2941.0482,41290.0
+GD1351_R ổn định,6 tháng,LightGBM,33,2862.3752,42115.0
+GD1351_R ổn định,6 tháng,LightGBM,34,2579.0458,42573.0
+GD1351_R ổn định,6 tháng,LightGBM,35,2712.6052,41437.0
+GD1351_R ổn định,6 tháng,LightGBM,36,2243.5856,42258.0
+GD1351_R ổn định,6 tháng,LightGBM,37,2287.8141,40288.0
+GD1351_R ổn định,6 tháng,LightGBM,38,2723.9552,41292.0
+GD1351_R ổn định,6 tháng,LightGBM,39,2497.3962,39875.0
+GD1351_R ổn định,6 tháng,LightGBM,40,1504.6142,24636.0
+GD1351_R ổn định,6 tháng,LightGBM,42,3120.0126,17802.0
+GD1351_R ổn định,6 tháng,LightGBM,43,6183.1607,42832.0
+GD1351_R ổn định,6 tháng,LightGBM,44,3865.4149,43812.0
+GD1351_R ổn định,6 tháng,LightGBM,45,2686.8763,40991.0
+GD1351_R ổn định,6 tháng,LightGBM,46,2327.7679,42738.0
+GD1351_R ổn định,6 tháng,LightGBM,47,2224.864,42092.0
+GD1351_R ổn định,6 tháng,LightGBM,48,2610.9783,42033.0
+GD1351_R ổn định,6 tháng,LightGBM,49,2267.5667,42387.0
+GD1351_R ổn định,6 tháng,LightGBM,50,2728.4236,41030.0
+GD1351_R ổn định,6 tháng,LightGBM,51,2913.4965,40533.0
+GD1351_R ổn định,6 tháng,LightGBM,52,354.8392,6003.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,0,5782.0711,40451.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,1,4661.1289,39840.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,2,3687.4798,36139.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,3,7797.3602,43141.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,4,5664.9811,38692.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,5,3534.8815,39427.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,6,2612.482,39308.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,7,2480.8777,39664.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,8,4640.13,41294.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,9,7583.9586,45573.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,10,5541.8598,43602.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,11,6639.8633,44134.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,12,6291.1611,33351.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,13,6175.8807,35186.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,14,5027.0752,42297.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,15,3164.9502,42408.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,16,3590.7362,41757.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,17,2810.5827,41850.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,18,3064.0693,41788.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,19,3649.9113,41039.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,20,2633.0366,41399.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,21,2951.038,42992.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,22,3354.8263,40933.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,23,3063.4029,41118.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,24,2275.0641,41261.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,25,5201.4522,41884.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,26,3417.1388,40192.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,27,3753.9581,39063.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,28,4138.8479,37904.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,29,3129.6693,34560.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,30,3480.8435,42854.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,31,3437.4568,41910.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,32,3022.9527,41290.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,33,3347.3396,42115.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,34,2751.0338,42573.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,35,2609.1135,41437.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,36,2486.6515,42258.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,37,2331.4496,40288.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,38,2911.429,41292.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,39,2452.4853,39875.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,40,1452.3885,24636.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,42,2968.9121,17802.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,43,4780.1535,42832.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,44,3336.4548,43812.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,45,2605.0323,40991.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,46,2334.3174,42738.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,47,2097.8953,42092.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,48,2606.9951,42033.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,49,2486.6071,42387.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,50,2745.0925,41030.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,51,2841.6197,40533.0
+GD1351_R ổn định,Toàn bộ lịch sử,LightGBM,52,351.9079,6003.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,0,5802.0306,40451.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,1,4738.4811,39840.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,2,3498.1141,36139.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,3,8099.3108,43141.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,4,5899.1035,38692.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,5,3781.068,39427.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,6,2847.0486,39308.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,7,2628.1487,39664.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,8,4908.3155,41294.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,9,7714.2019,45573.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,10,5048.8468,43602.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,11,6598.2589,44134.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,12,6324.0597,33351.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,13,6247.9081,35186.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,14,5437.9422,42297.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,15,3639.089,42408.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,16,3472.2091,41757.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,17,2713.7615,41850.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,18,2684.9512,41788.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,19,3310.1968,41039.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,20,2527.2124,41399.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,21,2705.6149,42992.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,22,3120.7853,40933.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,23,2689.8205,41118.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,24,2295.2261,41261.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,25,5383.856,41884.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,26,3586.5207,40192.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,27,3559.2001,39063.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,28,3863.0571,37904.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,29,2842.0655,34560.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,30,3411.3011,42854.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,31,2782.8808,41910.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,32,2871.6375,41290.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,33,2854.8189,42115.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,34,2525.3843,42573.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,35,2509.9171,41437.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,36,2380.3734,42258.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,37,2274.0396,40288.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,38,2567.2492,41292.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,39,2314.8111,39875.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,40,1422.6033,24636.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,42,2253.4138,17802.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,43,4160.2991,42832.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,44,3450.6517,43812.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,45,2597.3569,40991.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,46,2169.3418,42738.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,47,2048.9614,42092.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,48,2503.472,42033.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,49,2122.7639,42387.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,50,2473.9485,41030.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,51,2818.7476,40533.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,52,260.2913,6003.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,0,5979.6671,40451.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,1,4501.061,39840.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,2,3775.5209,36139.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,3,8081.5802,43141.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,4,6117.6718,38692.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,5,3789.0144,39427.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,6,2689.0536,39308.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,7,2566.3762,39664.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,8,4949.2962,41294.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,9,8253.524,45573.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,10,5020.8322,43602.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,11,6460.1907,44134.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,12,7006.5128,33351.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,13,6258.5172,35186.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,14,5969.0652,42297.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,15,3723.2399,42408.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,16,3655.807,41757.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,17,2815.2426,41850.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,18,2698.6836,41788.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,19,3365.6384,41039.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,20,2566.7788,41399.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,21,2921.0878,42992.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,22,3345.831,40933.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,23,2843.3306,41118.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,24,2279.7252,41261.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,25,5463.4968,41884.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,26,3492.6025,40192.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,27,3432.5995,39063.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,28,4043.7916,37904.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,29,2967.5896,34560.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,30,3352.5835,42854.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,31,2784.4628,41910.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,32,2797.6772,41290.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,33,2852.0525,42115.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,34,2593.5373,42573.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,35,2588.4178,41437.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,36,2439.0789,42258.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,37,2453.9794,40288.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,38,2638.146,41292.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,39,2252.0844,39875.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,40,1338.8254,24636.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,42,2241.5962,17802.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,43,4238.7278,42832.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,44,3908.8664,43812.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,45,2525.0641,40991.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,46,2205.8924,42738.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,47,2012.4611,42092.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,48,2637.6784,42033.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,49,2130.1547,42387.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,50,2642.9384,41030.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,51,2774.3171,40533.0
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,52,290.4865,6003.0
+GD0801 COVID,24 tháng,LightGBM,0,3080.9901,36625.0
+GD0801 COVID,24 tháng,LightGBM,1,2905.902,34681.0
+GD0801 COVID,24 tháng,LightGBM,2,4725.8979,29965.0
+GD0801 COVID,24 tháng,LightGBM,3,5637.517,23245.0
+GD0801 COVID,24 tháng,LightGBM,4,5936.8866,24094.0
+GD0801 COVID,24 tháng,LightGBM,5,5330.061,23479.0
+GD0801 COVID,24 tháng,LightGBM,6,5941.7418,25013.0
+GD0801 COVID,24 tháng,LightGBM,7,5758.2721,24237.0
+GD0801 COVID,24 tháng,LightGBM,8,2666.9003,25032.0
+GD0801 COVID,24 tháng,LightGBM,9,7656.6793,22165.0
+GD0801 COVID,24 tháng,LightGBM,10,3815.8976,27462.0
+GD0801 COVID,24 tháng,LightGBM,11,6079.1489,26511.0
+GD0801 COVID,24 tháng,LightGBM,12,8401.5433,21216.0
+GD0801 COVID,24 tháng,LightGBM,13,9348.1131,20639.0
+GD0801 COVID,24 tháng,LightGBM,14,4238.4048,27292.0
+GD0801 COVID,24 tháng,LightGBM,15,9070.2677,19544.0
+GD0801 COVID,24 tháng,LightGBM,16,7456.9119,20832.0
+GD0801 COVID,24 tháng,LightGBM,17,4748.8378,27591.0
+GD0801 COVID,24 tháng,LightGBM,18,3898.036,27661.0
+GD0801 COVID,24 tháng,LightGBM,19,6010.7334,28124.0
+GD0801 COVID,24 tháng,LightGBM,20,6628.4046,28032.0
+GD0801 COVID,24 tháng,LightGBM,21,4437.0148,28256.0
+GD0801 COVID,24 tháng,LightGBM,22,4955.044,29278.0
+GD0801 COVID,24 tháng,LightGBM,23,8071.1441,26312.0
+GD0801 COVID,24 tháng,LightGBM,24,9208.2333,29807.0
+GD0801 COVID,24 tháng,LightGBM,25,4710.5562,30584.0
+GD0801 COVID,24 tháng,LightGBM,26,4571.3155,29463.0
+GD0801 COVID,24 tháng,LightGBM,27,2814.0663,28259.0
+GD0801 COVID,24 tháng,LightGBM,28,3648.6664,27536.0
+GD0801 COVID,24 tháng,LightGBM,29,3373.0926,25227.0
+GD0801 COVID,24 tháng,LightGBM,30,3238.2904,27088.0
+GD0801 COVID,24 tháng,LightGBM,31,2730.6248,26629.0
+GD0801 COVID,24 tháng,LightGBM,32,3188.8428,25277.0
+GD0801 COVID,24 tháng,LightGBM,33,2101.6466,26197.0
+GD0801 COVID,24 tháng,LightGBM,34,4642.4319,25698.0
+GD0801 COVID,24 tháng,LightGBM,35,2892.0984,26985.0
+GD0801 COVID,24 tháng,LightGBM,36,1708.9283,27409.0
+GD0801 COVID,24 tháng,LightGBM,37,2527.9456,25719.0
+GD0801 COVID,24 tháng,LightGBM,38,2706.0691,25225.0
+GD0801 COVID,24 tháng,LightGBM,39,2279.3925,25309.0
+GD0801 COVID,24 tháng,LightGBM,40,3097.0886,27877.0
+GD0801 COVID,24 tháng,LightGBM,41,3976.3921,29685.0
+GD0801 COVID,24 tháng,LightGBM,42,3580.7771,26953.0
+GD0801 COVID,24 tháng,LightGBM,43,7192.239,27190.0
+GD0801 COVID,24 tháng,LightGBM,44,14375.9908,28422.0
+GD0801 COVID,24 tháng,LightGBM,45,8008.1045,31424.0
+GD0801 COVID,24 tháng,LightGBM,46,5803.8595,30192.0
+GD0801 COVID,24 tháng,LightGBM,47,5705.6167,31603.0
+GD0801 COVID,24 tháng,LightGBM,48,3296.169,30396.0
+GD0801 COVID,24 tháng,LightGBM,49,8068.1843,27197.0
+GD0801 COVID,24 tháng,LightGBM,50,3421.5526,30615.0
+GD0801 COVID,24 tháng,LightGBM,51,4092.8063,31773.0
+GD0801 COVID,24 tháng,LightGBM,52,513.4815,5180.0
+GD0801 COVID,12 tháng,LightGBM,0,3080.9901,36625.0
+GD0801 COVID,12 tháng,LightGBM,1,2905.902,34681.0
+GD0801 COVID,12 tháng,LightGBM,2,4725.8979,29965.0
+GD0801 COVID,12 tháng,LightGBM,3,5637.517,23245.0
+GD0801 COVID,12 tháng,LightGBM,4,5936.8866,24094.0
+GD0801 COVID,12 tháng,LightGBM,5,5330.061,23479.0
+GD0801 COVID,12 tháng,LightGBM,6,5941.7418,25013.0
+GD0801 COVID,12 tháng,LightGBM,7,5758.2721,24237.0
+GD0801 COVID,12 tháng,LightGBM,8,2666.9003,25032.0
+GD0801 COVID,12 tháng,LightGBM,9,7656.6793,22165.0
+GD0801 COVID,12 tháng,LightGBM,10,3815.8976,27462.0
+GD0801 COVID,12 tháng,LightGBM,11,6079.1489,26511.0
+GD0801 COVID,12 tháng,LightGBM,12,8401.5433,21216.0
+GD0801 COVID,12 tháng,LightGBM,13,9348.1131,20639.0
+GD0801 COVID,12 tháng,LightGBM,14,4238.4048,27292.0
+GD0801 COVID,12 tháng,LightGBM,15,9070.2677,19544.0
+GD0801 COVID,12 tháng,LightGBM,16,7456.9119,20832.0
+GD0801 COVID,12 tháng,LightGBM,17,4748.8378,27591.0
+GD0801 COVID,12 tháng,LightGBM,18,3898.036,27661.0
+GD0801 COVID,12 tháng,LightGBM,19,6010.7334,28124.0
+GD0801 COVID,12 tháng,LightGBM,20,6628.4046,28032.0
+GD0801 COVID,12 tháng,LightGBM,21,4437.0148,28256.0
+GD0801 COVID,12 tháng,LightGBM,22,4955.044,29278.0
+GD0801 COVID,12 tháng,LightGBM,23,8071.1441,26312.0
+GD0801 COVID,12 tháng,LightGBM,24,9208.2333,29807.0
+GD0801 COVID,12 tháng,LightGBM,25,4710.5562,30584.0
+GD0801 COVID,12 tháng,LightGBM,26,4571.3155,29463.0
+GD0801 COVID,12 tháng,LightGBM,27,2814.0663,28259.0
+GD0801 COVID,12 tháng,LightGBM,28,3648.6664,27536.0
+GD0801 COVID,12 tháng,LightGBM,29,3373.0926,25227.0
+GD0801 COVID,12 tháng,LightGBM,30,3238.2904,27088.0
+GD0801 COVID,12 tháng,LightGBM,31,2730.6248,26629.0
+GD0801 COVID,12 tháng,LightGBM,32,3188.8428,25277.0
+GD0801 COVID,12 tháng,LightGBM,33,2101.6466,26197.0
+GD0801 COVID,12 tháng,LightGBM,34,4642.4319,25698.0
+GD0801 COVID,12 tháng,LightGBM,35,2892.0984,26985.0
+GD0801 COVID,12 tháng,LightGBM,36,1747.9119,27409.0
+GD0801 COVID,12 tháng,LightGBM,37,2762.6686,25719.0
+GD0801 COVID,12 tháng,LightGBM,38,2767.5612,25225.0
+GD0801 COVID,12 tháng,LightGBM,39,2120.3366,25309.0
+GD0801 COVID,12 tháng,LightGBM,40,3186.3803,27877.0
+GD0801 COVID,12 tháng,LightGBM,41,3671.3306,29685.0
+GD0801 COVID,12 tháng,LightGBM,42,3586.6687,26953.0
+GD0801 COVID,12 tháng,LightGBM,43,7079.259,27190.0
+GD0801 COVID,12 tháng,LightGBM,44,14257.555,28422.0
+GD0801 COVID,12 tháng,LightGBM,45,7945.8884,31424.0
+GD0801 COVID,12 tháng,LightGBM,46,5198.3034,30192.0
+GD0801 COVID,12 tháng,LightGBM,47,6011.8653,31603.0
+GD0801 COVID,12 tháng,LightGBM,48,3113.9048,30396.0
+GD0801 COVID,12 tháng,LightGBM,49,7935.9566,27197.0
+GD0801 COVID,12 tháng,LightGBM,50,3715.3459,30615.0
+GD0801 COVID,12 tháng,LightGBM,51,3670.1136,31773.0
+GD0801 COVID,12 tháng,LightGBM,52,287.9916,5180.0
+GD0801 COVID,6 tháng,LightGBM,0,3080.9901,36625.0
+GD0801 COVID,6 tháng,LightGBM,1,2905.902,34681.0
+GD0801 COVID,6 tháng,LightGBM,2,4725.8979,29965.0
+GD0801 COVID,6 tháng,LightGBM,3,5637.517,23245.0
+GD0801 COVID,6 tháng,LightGBM,4,5936.8866,24094.0
+GD0801 COVID,6 tháng,LightGBM,5,5330.061,23479.0
+GD0801 COVID,6 tháng,LightGBM,6,5941.7418,25013.0
+GD0801 COVID,6 tháng,LightGBM,7,5758.2721,24237.0
+GD0801 COVID,6 tháng,LightGBM,8,2725.5464,25032.0
+GD0801 COVID,6 tháng,LightGBM,9,7500.9344,22165.0
+GD0801 COVID,6 tháng,LightGBM,10,3756.4713,27462.0
+GD0801 COVID,6 tháng,LightGBM,11,5975.0694,26511.0
+GD0801 COVID,6 tháng,LightGBM,12,8280.8369,21216.0
+GD0801 COVID,6 tháng,LightGBM,13,9777.2838,20639.0
+GD0801 COVID,6 tháng,LightGBM,14,4185.3154,27292.0
+GD0801 COVID,6 tháng,LightGBM,15,9696.7621,19544.0
+GD0801 COVID,6 tháng,LightGBM,16,7349.5303,20832.0
+GD0801 COVID,6 tháng,LightGBM,17,4358.5315,27591.0
+GD0801 COVID,6 tháng,LightGBM,18,4113.9341,27661.0
+GD0801 COVID,6 tháng,LightGBM,19,6247.9513,28124.0
+GD0801 COVID,6 tháng,LightGBM,20,6705.3049,28032.0
+GD0801 COVID,6 tháng,LightGBM,21,4750.2688,28256.0
+GD0801 COVID,6 tháng,LightGBM,22,5221.5746,29278.0
+GD0801 COVID,6 tháng,LightGBM,23,8526.2895,26312.0
+GD0801 COVID,6 tháng,LightGBM,24,9111.7933,29807.0
+GD0801 COVID,6 tháng,LightGBM,25,4938.1555,30584.0
+GD0801 COVID,6 tháng,LightGBM,26,4107.2562,29463.0
+GD0801 COVID,6 tháng,LightGBM,27,2922.4055,28259.0
+GD0801 COVID,6 tháng,LightGBM,28,3965.1259,27536.0
+GD0801 COVID,6 tháng,LightGBM,29,3239.1227,25227.0
+GD0801 COVID,6 tháng,LightGBM,30,2898.9558,27088.0
+GD0801 COVID,6 tháng,LightGBM,31,2808.9139,26629.0
+GD0801 COVID,6 tháng,LightGBM,32,3252.0643,25277.0
+GD0801 COVID,6 tháng,LightGBM,33,2190.6914,26197.0
+GD0801 COVID,6 tháng,LightGBM,34,4815.4762,25698.0
+GD0801 COVID,6 tháng,LightGBM,35,3135.1297,26985.0
+GD0801 COVID,6 tháng,LightGBM,36,1782.1521,27409.0
+GD0801 COVID,6 tháng,LightGBM,37,2565.3134,25719.0
+GD0801 COVID,6 tháng,LightGBM,38,2835.2087,25225.0
+GD0801 COVID,6 tháng,LightGBM,39,2197.3011,25309.0
+GD0801 COVID,6 tháng,LightGBM,40,3011.3422,27877.0
+GD0801 COVID,6 tháng,LightGBM,41,3635.8185,29685.0
+GD0801 COVID,6 tháng,LightGBM,42,3918.8132,26953.0
+GD0801 COVID,6 tháng,LightGBM,43,7173.3811,27190.0
+GD0801 COVID,6 tháng,LightGBM,44,14234.6446,28422.0
+GD0801 COVID,6 tháng,LightGBM,45,8002.4658,31424.0
+GD0801 COVID,6 tháng,LightGBM,46,5173.829,30192.0
+GD0801 COVID,6 tháng,LightGBM,47,5484.2592,31603.0
+GD0801 COVID,6 tháng,LightGBM,48,3268.6145,30396.0
+GD0801 COVID,6 tháng,LightGBM,49,8458.0195,27197.0
+GD0801 COVID,6 tháng,LightGBM,50,3694.4082,30615.0
+GD0801 COVID,6 tháng,LightGBM,51,3807.6156,31773.0
+GD0801 COVID,6 tháng,LightGBM,52,446.8722,5180.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,0,3080.9901,36625.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,1,2905.902,34681.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,2,4725.8979,29965.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,3,5637.517,23245.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,4,5936.8866,24094.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,5,5330.061,23479.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,6,5941.7418,25013.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,7,5758.2721,24237.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,8,2666.9003,25032.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,9,7656.6793,22165.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,10,3815.8976,27462.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,11,6079.1489,26511.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,12,8401.5433,21216.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,13,9348.1131,20639.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,14,4238.4048,27292.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,15,9070.2677,19544.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,16,7456.9119,20832.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,17,4748.8378,27591.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,18,3898.036,27661.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,19,6010.7334,28124.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,20,6628.4046,28032.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,21,4437.0148,28256.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,22,4955.044,29278.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,23,8071.1441,26312.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,24,9208.2333,29807.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,25,4710.5562,30584.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,26,4571.3155,29463.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,27,2814.0663,28259.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,28,3648.6664,27536.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,29,3373.0926,25227.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,30,3238.2904,27088.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,31,2730.6248,26629.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,32,3188.8428,25277.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,33,2101.6466,26197.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,34,4642.4319,25698.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,35,2892.0984,26985.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,36,1708.9283,27409.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,37,2527.9456,25719.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,38,2706.0691,25225.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,39,2279.3925,25309.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,40,3097.0886,27877.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,41,3976.3921,29685.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,42,3580.7771,26953.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,43,7192.239,27190.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,44,14375.9908,28422.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,45,8008.1045,31424.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,46,5803.8595,30192.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,47,5705.6167,31603.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,48,3296.169,30396.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,49,8068.1843,27197.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,50,3421.5526,30615.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,51,4092.8063,31773.0
+GD0801 COVID,Toàn bộ lịch sử,LightGBM,52,513.4815,5180.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,0,3307.1166,36625.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,1,2955.2388,34681.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,2,4475.7026,29965.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,3,6342.0272,23245.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,4,5427.7371,24094.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,5,5154.8505,23479.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,6,5963.2677,25013.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,7,5767.3858,24237.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,8,2794.5864,25032.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,9,7643.1141,22165.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,10,3797.3506,27462.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,11,5814.2482,26511.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,12,8331.3634,21216.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,13,9733.3774,20639.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,14,4094.1719,27292.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,15,9545.6573,19544.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,16,7486.2439,20832.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,17,4299.0186,27591.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,18,3688.0531,27661.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,19,6092.9908,28124.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,20,6072.7519,28032.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,21,4256.0861,28256.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,22,4955.2142,29278.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,23,8150.8324,26312.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,24,8744.3071,29807.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,25,4528.8296,30584.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,26,4639.9076,29463.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,27,2773.4712,28259.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,28,3832.1743,27536.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,29,3448.1633,25227.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,30,3256.9052,27088.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,31,3198.8306,26629.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,32,3275.8319,25277.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,33,2177.9527,26197.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,34,4534.4413,25698.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,35,2939.1348,26985.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,36,1911.5863,27409.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,37,2676.2734,25719.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,38,2825.4566,25225.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,39,2223.5314,25309.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,40,3104.5308,27877.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,41,3694.0897,29685.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,42,3479.8124,26953.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,43,6980.3591,27190.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,44,13780.9838,28422.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,45,8040.0313,31424.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,46,5559.9521,30192.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,47,5818.6196,31603.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,48,3292.8321,30396.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,49,7943.3267,27197.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,50,3356.6245,30615.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,51,4042.7953,31773.0
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,52,478.8188,5180.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,0,2965.1124,36625.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,1,3031.353,34681.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,2,4187.409,29965.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,3,6839.2756,23245.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,4,5795.4846,24094.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,5,5306.5153,23479.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,6,5971.4276,25013.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,7,6286.6541,24237.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,8,2661.2894,25032.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,9,6823.0434,22165.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,10,3694.8611,27462.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,11,5701.3608,26511.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,12,8875.619,21216.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,13,9831.78,20639.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,14,4153.515,27292.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,15,9743.0796,19544.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,16,7562.0936,20832.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,17,4490.242,27591.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,18,4425.2588,27661.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,19,6447.6813,28124.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,20,6553.2691,28032.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,21,4847.3679,28256.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,22,5100.7548,29278.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,23,8275.3762,26312.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,24,8941.777,29807.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,25,4738.1277,30584.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,26,4776.2498,29463.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,27,2998.6412,28259.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,28,3875.7285,27536.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,29,3457.9173,25227.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,30,3295.5789,27088.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,31,3603.9182,26629.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,32,3062.7813,25277.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,33,2150.4961,26197.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,34,4693.6304,25698.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,35,3157.0943,26985.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,36,1785.0018,27409.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,37,2506.4156,25719.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,38,2662.668,25225.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,39,2130.7909,25309.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,40,3046.9414,27877.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,41,3819.1215,29685.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,42,3629.5891,26953.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,43,6961.9219,27190.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,44,13967.6494,28422.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,45,7274.7945,31424.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,46,5591.0339,30192.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,47,5837.3081,31603.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,48,2946.2608,30396.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,49,7826.2724,27197.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,50,3507.8123,30615.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,51,3744.0957,31773.0
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,52,417.3758,5180.0
+GD0801 ổn định,24 tháng,LightGBM,0,6374.9921,22900.0
+GD0801 ổn định,24 tháng,LightGBM,1,3544.8082,25524.0
+GD0801 ổn định,24 tháng,LightGBM,2,3343.2076,24752.0
+GD0801 ổn định,24 tháng,LightGBM,3,3055.958,25818.0
+GD0801 ổn định,24 tháng,LightGBM,4,5080.6069,26679.0
+GD0801 ổn định,24 tháng,LightGBM,5,4101.4128,25766.0
+GD0801 ổn định,24 tháng,LightGBM,6,3710.923,24659.0
+GD0801 ổn định,24 tháng,LightGBM,7,2717.189,24565.0
+GD0801 ổn định,24 tháng,LightGBM,8,2771.8411,25275.0
+GD0801 ổn định,24 tháng,LightGBM,9,2996.2304,25994.0
+GD0801 ổn định,24 tháng,LightGBM,10,6633.911,29684.0
+GD0801 ổn định,24 tháng,LightGBM,11,3542.1485,23920.0
+GD0801 ổn định,24 tháng,LightGBM,12,3725.4371,21194.0
+GD0801 ổn định,24 tháng,LightGBM,13,6424.5852,21363.0
+GD0801 ổn định,24 tháng,LightGBM,14,5939.6473,24979.0
+GD0801 ổn định,24 tháng,LightGBM,15,5845.3234,26446.0
+GD0801 ổn định,24 tháng,LightGBM,16,3917.0554,25719.0
+GD0801 ổn định,24 tháng,LightGBM,17,2638.0803,26861.0
+GD0801 ổn định,24 tháng,LightGBM,18,1978.6106,26234.0
+GD0801 ổn định,24 tháng,LightGBM,19,2540.9256,25692.0
+GD0801 ổn định,24 tháng,LightGBM,20,2320.7908,26394.0
+GD0801 ổn định,24 tháng,LightGBM,21,3021.3644,26713.0
+GD0801 ổn định,24 tháng,LightGBM,22,2777.2029,26188.0
+GD0801 ổn định,24 tháng,LightGBM,23,2502.0174,26791.0
+GD0801 ổn định,24 tháng,LightGBM,24,2849.1423,25813.0
+GD0801 ổn định,24 tháng,LightGBM,25,4100.671,26404.0
+GD0801 ổn định,24 tháng,LightGBM,26,3594.3157,23950.0
+GD0801 ổn định,24 tháng,LightGBM,27,3352.9288,24484.0
+GD0801 ổn định,24 tháng,LightGBM,28,2734.7113,24574.0
+GD0801 ổn định,24 tháng,LightGBM,29,2051.9495,20668.0
+GD0801 ổn định,24 tháng,LightGBM,30,2108.4053,24738.0
+GD0801 ổn định,24 tháng,LightGBM,31,5332.496,28011.0
+GD0801 ổn định,24 tháng,LightGBM,32,5865.5008,25712.0
+GD0801 ổn định,24 tháng,LightGBM,33,7372.7066,27899.0
+GD0801 ổn định,24 tháng,LightGBM,34,6334.1262,26610.0
+GD0801 ổn định,24 tháng,LightGBM,35,5818.5742,27362.0
+GD0801 ổn định,24 tháng,LightGBM,36,8868.4859,24823.0
+GD0801 ổn định,24 tháng,LightGBM,37,9380.3109,23988.0
+GD0801 ổn định,24 tháng,LightGBM,38,10161.6896,21047.0
+GD0801 ổn định,24 tháng,LightGBM,39,11347.2015,19657.0
+GD0801 ổn định,24 tháng,LightGBM,40,4484.4606,13872.0
+GD0801 ổn định,24 tháng,LightGBM,42,3951.1491,9817.0
+GD0801 ổn định,24 tháng,LightGBM,43,9532.7367,22323.0
+GD0801 ổn định,24 tháng,LightGBM,44,8284.7402,19566.0
+GD0801 ổn định,24 tháng,LightGBM,45,9635.4103,22534.0
+GD0801 ổn định,24 tháng,LightGBM,46,10002.6349,30063.0
+GD0801 ổn định,24 tháng,LightGBM,47,7789.6886,26661.0
+GD0801 ổn định,24 tháng,LightGBM,48,9277.6998,25999.0
+GD0801 ổn định,24 tháng,LightGBM,49,7946.0167,28257.0
+GD0801 ổn định,24 tháng,LightGBM,50,4457.4519,28260.0
+GD0801 ổn định,24 tháng,LightGBM,51,3516.0859,27505.0
+GD0801 ổn định,24 tháng,LightGBM,52,467.047,4024.0
+GD0801 ổn định,12 tháng,LightGBM,0,6777.3177,22900.0
+GD0801 ổn định,12 tháng,LightGBM,1,3713.8969,25524.0
+GD0801 ổn định,12 tháng,LightGBM,2,3810.1257,24752.0
+GD0801 ổn định,12 tháng,LightGBM,3,3374.109,25818.0
+GD0801 ổn định,12 tháng,LightGBM,4,5460.9557,26679.0
+GD0801 ổn định,12 tháng,LightGBM,5,4196.1399,25766.0
+GD0801 ổn định,12 tháng,LightGBM,6,3749.9287,24659.0
+GD0801 ổn định,12 tháng,LightGBM,7,2978.6996,24565.0
+GD0801 ổn định,12 tháng,LightGBM,8,2636.3371,25275.0
+GD0801 ổn định,12 tháng,LightGBM,9,3140.1292,25994.0
+GD0801 ổn định,12 tháng,LightGBM,10,7099.418,29684.0
+GD0801 ổn định,12 tháng,LightGBM,11,3175.4511,23920.0
+GD0801 ổn định,12 tháng,LightGBM,12,4847.2894,21194.0
+GD0801 ổn định,12 tháng,LightGBM,13,6807.1886,21363.0
+GD0801 ổn định,12 tháng,LightGBM,14,6697.1051,24979.0
+GD0801 ổn định,12 tháng,LightGBM,15,6065.1544,26446.0
+GD0801 ổn định,12 tháng,LightGBM,16,3436.7945,25719.0
+GD0801 ổn định,12 tháng,LightGBM,17,2653.2215,26861.0
+GD0801 ổn định,12 tháng,LightGBM,18,2254.5289,26234.0
+GD0801 ổn định,12 tháng,LightGBM,19,2532.8941,25692.0
+GD0801 ổn định,12 tháng,LightGBM,20,2559.0332,26394.0
+GD0801 ổn định,12 tháng,LightGBM,21,2991.5265,26713.0
+GD0801 ổn định,12 tháng,LightGBM,22,2853.4576,26188.0
+GD0801 ổn định,12 tháng,LightGBM,23,2599.955,26791.0
+GD0801 ổn định,12 tháng,LightGBM,24,2950.7286,25813.0
+GD0801 ổn định,12 tháng,LightGBM,25,4247.4736,26404.0
+GD0801 ổn định,12 tháng,LightGBM,26,3594.0852,23950.0
+GD0801 ổn định,12 tháng,LightGBM,27,3403.0537,24484.0
+GD0801 ổn định,12 tháng,LightGBM,28,2889.0367,24574.0
+GD0801 ổn định,12 tháng,LightGBM,29,2241.2559,20668.0
+GD0801 ổn định,12 tháng,LightGBM,30,2269.7264,24738.0
+GD0801 ổn định,12 tháng,LightGBM,31,5242.5494,28011.0
+GD0801 ổn định,12 tháng,LightGBM,32,5781.4477,25712.0
+GD0801 ổn định,12 tháng,LightGBM,33,7709.6076,27899.0
+GD0801 ổn định,12 tháng,LightGBM,34,6215.9754,26610.0
+GD0801 ổn định,12 tháng,LightGBM,35,6126.7779,27362.0
+GD0801 ổn định,12 tháng,LightGBM,36,8865.894,24823.0
+GD0801 ổn định,12 tháng,LightGBM,37,9654.4109,23988.0
+GD0801 ổn định,12 tháng,LightGBM,38,10124.8534,21047.0
+GD0801 ổn định,12 tháng,LightGBM,39,11422.0712,19657.0
+GD0801 ổn định,12 tháng,LightGBM,40,4970.8969,13872.0
+GD0801 ổn định,12 tháng,LightGBM,42,4256.7115,9817.0
+GD0801 ổn định,12 tháng,LightGBM,43,9593.5657,22323.0
+GD0801 ổn định,12 tháng,LightGBM,44,9161.9893,19566.0
+GD0801 ổn định,12 tháng,LightGBM,45,8646.2587,22534.0
+GD0801 ổn định,12 tháng,LightGBM,46,9824.5886,30063.0
+GD0801 ổn định,12 tháng,LightGBM,47,8374.2809,26661.0
+GD0801 ổn định,12 tháng,LightGBM,48,8891.0665,25999.0
+GD0801 ổn định,12 tháng,LightGBM,49,8292.2796,28257.0
+GD0801 ổn định,12 tháng,LightGBM,50,4724.3992,28260.0
+GD0801 ổn định,12 tháng,LightGBM,51,3646.2281,27505.0
+GD0801 ổn định,12 tháng,LightGBM,52,550.406,4024.0
+GD0801 ổn định,6 tháng,LightGBM,0,6939.62,22900.0
+GD0801 ổn định,6 tháng,LightGBM,1,3935.6013,25524.0
+GD0801 ổn định,6 tháng,LightGBM,2,4101.8202,24752.0
+GD0801 ổn định,6 tháng,LightGBM,3,3550.2652,25818.0
+GD0801 ổn định,6 tháng,LightGBM,4,5564.7773,26679.0
+GD0801 ổn định,6 tháng,LightGBM,5,4482.3863,25766.0
+GD0801 ổn định,6 tháng,LightGBM,6,4292.7207,24659.0
+GD0801 ổn định,6 tháng,LightGBM,7,3169.3827,24565.0
+GD0801 ổn định,6 tháng,LightGBM,8,3066.2851,25275.0
+GD0801 ổn định,6 tháng,LightGBM,9,3339.9102,25994.0
+GD0801 ổn định,6 tháng,LightGBM,10,7401.434,29684.0
+GD0801 ổn định,6 tháng,LightGBM,11,3345.8358,23920.0
+GD0801 ổn định,6 tháng,LightGBM,12,4784.0463,21194.0
+GD0801 ổn định,6 tháng,LightGBM,13,3430.3656,21363.0
+GD0801 ổn định,6 tháng,LightGBM,14,4358.2125,24979.0
+GD0801 ổn định,6 tháng,LightGBM,15,4716.4578,26446.0
+GD0801 ổn định,6 tháng,LightGBM,16,3335.9876,25719.0
+GD0801 ổn định,6 tháng,LightGBM,17,3021.9738,26861.0
+GD0801 ổn định,6 tháng,LightGBM,18,2841.5139,26234.0
+GD0801 ổn định,6 tháng,LightGBM,19,3389.5611,25692.0
+GD0801 ổn định,6 tháng,LightGBM,20,2287.856,26394.0
+GD0801 ổn định,6 tháng,LightGBM,21,3440.6006,26713.0
+GD0801 ổn định,6 tháng,LightGBM,22,2883.8641,26188.0
+GD0801 ổn định,6 tháng,LightGBM,23,2558.0809,26791.0
+GD0801 ổn định,6 tháng,LightGBM,24,3232.6735,25813.0
+GD0801 ổn định,6 tháng,LightGBM,25,4171.1131,26404.0
+GD0801 ổn định,6 tháng,LightGBM,26,3686.0063,23950.0
+GD0801 ổn định,6 tháng,LightGBM,27,3429.4539,24484.0
+GD0801 ổn định,6 tháng,LightGBM,28,2809.5055,24574.0
+GD0801 ổn định,6 tháng,LightGBM,29,2209.5203,20668.0
+GD0801 ổn định,6 tháng,LightGBM,30,2228.5836,24738.0
+GD0801 ổn định,6 tháng,LightGBM,31,5462.4798,28011.0
+GD0801 ổn định,6 tháng,LightGBM,32,5919.9474,25712.0
+GD0801 ổn định,6 tháng,LightGBM,33,7887.5751,27899.0
+GD0801 ổn định,6 tháng,LightGBM,34,6564.8975,26610.0
+GD0801 ổn định,6 tháng,LightGBM,35,6020.9759,27362.0
+GD0801 ổn định,6 tháng,LightGBM,36,8866.1996,24823.0
+GD0801 ổn định,6 tháng,LightGBM,37,9826.992,23988.0
+GD0801 ổn định,6 tháng,LightGBM,38,10623.3078,21047.0
+GD0801 ổn định,6 tháng,LightGBM,39,12150.6374,19657.0
+GD0801 ổn định,6 tháng,LightGBM,40,5049.0785,13872.0
+GD0801 ổn định,6 tháng,LightGBM,42,5282.6462,9817.0
+GD0801 ổn định,6 tháng,LightGBM,43,10269.8276,22323.0
+GD0801 ổn định,6 tháng,LightGBM,44,8492.0991,19566.0
+GD0801 ổn định,6 tháng,LightGBM,45,8508.024,22534.0
+GD0801 ổn định,6 tháng,LightGBM,46,10904.2812,30063.0
+GD0801 ổn định,6 tháng,LightGBM,47,8032.9941,26661.0
+GD0801 ổn định,6 tháng,LightGBM,48,9175.7438,25999.0
+GD0801 ổn định,6 tháng,LightGBM,49,8423.085,28257.0
+GD0801 ổn định,6 tháng,LightGBM,50,5204.8129,28260.0
+GD0801 ổn định,6 tháng,LightGBM,51,4287.095,27505.0
+GD0801 ổn định,6 tháng,LightGBM,52,602.3915,4024.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,0,6857.8412,22900.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,1,3723.541,25524.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,2,3313.6017,24752.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,3,3127.2599,25818.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,4,4992.4388,26679.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,5,4160.423,25766.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,6,3771.3603,24659.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,7,2871.7444,24565.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,8,2720.0917,25275.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,9,2928.4794,25994.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,10,6784.2853,29684.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,11,3797.079,23920.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,12,4414.6245,21194.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,13,6970.2183,21363.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,14,6187.3882,24979.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,15,6709.711,26446.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,16,3721.864,25719.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,17,2959.1292,26861.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,18,2338.8758,26234.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,19,2692.3351,25692.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,20,2512.4306,26394.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,21,3353.6221,26713.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,22,2835.5381,26188.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,23,2537.1808,26791.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,24,3008.9821,25813.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,25,4050.8846,26404.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,26,3660.3422,23950.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,27,3392.3674,24484.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,28,2814.2554,24574.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,29,2216.2476,20668.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,30,2186.1611,24738.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,31,5102.3141,28011.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,32,5668.2347,25712.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,33,7199.9422,27899.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,34,6266.2047,26610.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,35,6255.0296,27362.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,36,8881.4069,24823.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,37,9479.8733,23988.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,38,10497.1411,21047.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,39,11721.1454,19657.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,40,4338.4492,13872.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,42,3829.7498,9817.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,43,9126.7226,22323.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,44,8172.5426,19566.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,45,9185.921,22534.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,46,9276.8421,30063.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,47,8128.3517,26661.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,48,8944.7751,25999.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,49,7876.9096,28257.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,50,4282.8037,28260.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,51,3279.9562,27505.0
+GD0801 ổn định,Toàn bộ lịch sử,LightGBM,52,460.1195,4024.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,0,6592.5262,22900.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,1,3724.6429,25524.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,2,3521.6517,24752.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,3,3259.1703,25818.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,4,5063.407,26679.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,5,4224.6256,25766.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,6,3877.2244,24659.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,7,2695.624,24565.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,8,2705.1274,25275.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,9,2733.0296,25994.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,10,6635.3738,29684.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,11,3575.6625,23920.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,12,4547.5965,21194.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,13,6371.2735,21363.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,14,6125.1866,24979.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,15,5904.8815,26446.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,16,3537.5391,25719.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,17,2884.0666,26861.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,18,2036.1833,26234.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,19,2325.2837,25692.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,20,2279.3336,26394.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,21,2830.7099,26713.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,22,2765.0785,26188.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,23,2451.0167,26791.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,24,2777.6871,25813.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,25,4055.142,26404.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,26,3664.0836,23950.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,27,3230.6207,24484.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,28,2655.3241,24574.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,29,2130.6342,20668.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,30,2144.8344,24738.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,31,5319.835,28011.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,32,5684.7839,25712.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,33,7480.5527,27899.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,34,6081.6929,26610.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,35,5890.731,27362.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,36,8761.9705,24823.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,37,9360.2973,23988.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,38,10246.7624,21047.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,39,11486.0991,19657.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,40,4332.7255,13872.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,42,4097.304,9817.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,43,9723.7665,22323.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,44,8466.4514,19566.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,45,9132.8181,22534.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,46,9457.2029,30063.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,47,7589.3161,26661.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,48,8952.0505,25999.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,49,8142.2577,28257.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,50,4729.9452,28260.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,51,3755.8216,27505.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,52,502.714,4024.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,0,6442.5884,22900.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,1,4186.9715,25524.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,2,3458.1967,24752.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,3,3246.8183,25818.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,4,5180.89,26679.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,5,4297.6676,25766.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,6,4118.5516,24659.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,7,2635.17,24565.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,8,2774.8953,25275.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,9,2950.7772,25994.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,10,6826.9606,29684.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,11,3416.3546,23920.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,12,4682.667,21194.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,13,6130.0119,21363.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,14,6489.3552,24979.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,15,5630.8448,26446.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,16,3532.5711,25719.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,17,2779.4515,26861.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,18,2326.3833,26234.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,19,2444.3901,25692.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,20,2305.1465,26394.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,21,2897.5241,26713.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,22,2822.6128,26188.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,23,2521.1021,26791.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,24,2874.8414,25813.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,25,4092.4424,26404.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,26,3425.8627,23950.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,27,3347.7896,24484.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,28,2833.8247,24574.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,29,2175.4858,20668.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,30,2236.5269,24738.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,31,5337.5811,28011.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,32,5654.8474,25712.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,33,7680.8556,27899.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,34,6158.5979,26610.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,35,5686.9466,27362.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,36,8702.701,24823.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,37,9518.5457,23988.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,38,10281.751,21047.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,39,11653.0945,19657.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,40,4386.7055,13872.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,42,3956.1086,9817.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,43,9288.6214,22323.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,44,8492.4989,19566.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,45,9198.6725,22534.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,46,9590.6901,30063.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,47,7605.0409,26661.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,48,8985.4364,25999.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,49,8171.966,28257.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,50,4800.9386,28260.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,51,3644.5287,27505.0
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,52,449.9988,4024.0
+I-94 07/2017,24 tháng,LightGBM,0,49112.7861,494428.0
+I-94 07/2017,24 tháng,LightGBM,1,36310.8521,562147.0
+I-94 07/2017,24 tháng,LightGBM,2,27777.5299,573979.0
+I-94 07/2017,24 tháng,LightGBM,3,28638.9807,582993.0
+I-94 07/2017,24 tháng,LightGBM,4,27277.1038,578781.0
+I-94 07/2017,24 tháng,LightGBM,5,43624.0912,581794.0
+I-94 07/2017,24 tháng,LightGBM,6,22609.3801,575747.0
+I-94 07/2017,24 tháng,LightGBM,7,41237.1116,589156.0
+I-94 07/2017,24 tháng,LightGBM,8,37481.4348,604540.0
+I-94 07/2017,24 tháng,LightGBM,9,36058.0644,555506.0
+I-94 07/2017,24 tháng,LightGBM,10,31487.5154,582361.0
+I-94 07/2017,24 tháng,LightGBM,11,29457.2322,568809.0
+I-94 07/2017,24 tháng,LightGBM,12,26610.5761,592826.0
+I-94 07/2017,24 tháng,LightGBM,13,32802.23,586741.0
+I-94 07/2017,24 tháng,LightGBM,14,31584.0008,588066.0
+I-94 07/2017,24 tháng,LightGBM,15,32756.3636,595027.0
+I-94 07/2017,24 tháng,LightGBM,16,33613.0826,581688.0
+I-94 07/2017,24 tháng,LightGBM,17,42055.9143,576739.0
+I-94 07/2017,24 tháng,LightGBM,18,41672.5081,566972.0
+I-94 07/2017,24 tháng,LightGBM,19,33674.5195,581350.0
+I-94 07/2017,24 tháng,LightGBM,20,71494.4475,513562.0
+I-94 07/2017,24 tháng,LightGBM,21,43557.8701,581241.0
+I-94 07/2017,24 tháng,LightGBM,22,59600.5508,535966.0
+I-94 07/2017,24 tháng,LightGBM,23,37092.0933,567872.0
+I-94 07/2017,24 tháng,LightGBM,24,32879.5413,561360.0
+I-94 07/2017,24 tháng,LightGBM,25,62771.9225,439391.0
+I-94 07/2017,24 tháng,LightGBM,26,55639.3052,483887.0
+I-94 07/2017,24 tháng,LightGBM,27,66109.4834,520450.0
+I-94 07/2017,24 tháng,LightGBM,28,45610.6476,514707.0
+I-94 07/2017,24 tháng,LightGBM,29,60461.3624,506638.0
+I-94 07/2017,24 tháng,LightGBM,30,39489.412,575605.0
+I-94 07/2017,24 tháng,LightGBM,31,48749.4573,540916.0
+I-94 07/2017,24 tháng,LightGBM,32,32518.4869,575580.0
+I-94 07/2017,24 tháng,LightGBM,33,50514.058,523714.0
+I-94 07/2017,24 tháng,LightGBM,34,48125.1852,553487.0
+I-94 07/2017,24 tháng,LightGBM,35,57689.2092,542729.0
+I-94 07/2017,24 tháng,LightGBM,36,31637.5511,577380.0
+I-94 07/2017,24 tháng,LightGBM,37,31440.9275,586417.0
+I-94 07/2017,24 tháng,LightGBM,38,32253.768,574307.0
+I-94 07/2017,24 tháng,LightGBM,39,59391.8263,534433.0
+I-94 07/2017,24 tháng,LightGBM,40,42968.8141,574319.0
+I-94 07/2017,24 tháng,LightGBM,41,86236.1142,501702.0
+I-94 07/2017,24 tháng,LightGBM,42,41934.6879,598290.0
+I-94 07/2017,24 tháng,LightGBM,43,31586.5337,593805.0
+I-94 07/2017,24 tháng,LightGBM,44,27480.3854,577524.0
+I-94 07/2017,24 tháng,LightGBM,45,34067.6525,582360.0
+I-94 07/2017,24 tháng,LightGBM,46,33546.9462,558727.0
+I-94 07/2017,24 tháng,LightGBM,47,33644.5706,532373.0
+I-94 07/2017,24 tháng,LightGBM,48,29369.5271,587541.0
+I-94 07/2017,24 tháng,LightGBM,49,28192.3317,563798.0
+I-94 07/2017,24 tháng,LightGBM,50,29458.824,567649.0
+I-94 07/2017,24 tháng,LightGBM,51,23773.9638,579021.0
+I-94 07/2017,24 tháng,LightGBM,52,5558.8617,67884.0
+I-94 07/2017,12 tháng,LightGBM,0,55355.5732,494428.0
+I-94 07/2017,12 tháng,LightGBM,1,44403.4742,562147.0
+I-94 07/2017,12 tháng,LightGBM,2,32081.881,573979.0
+I-94 07/2017,12 tháng,LightGBM,3,26744.3688,582993.0
+I-94 07/2017,12 tháng,LightGBM,4,30714.0177,578781.0
+I-94 07/2017,12 tháng,LightGBM,5,38780.8492,581794.0
+I-94 07/2017,12 tháng,LightGBM,6,23439.9201,575747.0
+I-94 07/2017,12 tháng,LightGBM,7,36450.2723,589156.0
+I-94 07/2017,12 tháng,LightGBM,8,47215.9637,604540.0
+I-94 07/2017,12 tháng,LightGBM,9,46325.8872,555506.0
+I-94 07/2017,12 tháng,LightGBM,10,28528.2142,582361.0
+I-94 07/2017,12 tháng,LightGBM,11,30354.7718,568809.0
+I-94 07/2017,12 tháng,LightGBM,12,31489.8287,592826.0
+I-94 07/2017,12 tháng,LightGBM,13,34022.7854,586741.0
+I-94 07/2017,12 tháng,LightGBM,14,37067.7971,588066.0
+I-94 07/2017,12 tháng,LightGBM,15,34273.1933,595027.0
+I-94 07/2017,12 tháng,LightGBM,16,33628.7143,581688.0
+I-94 07/2017,12 tháng,LightGBM,17,40352.4149,576739.0
+I-94 07/2017,12 tháng,LightGBM,18,41336.6695,566972.0
+I-94 07/2017,12 tháng,LightGBM,19,30589.8222,581350.0
+I-94 07/2017,12 tháng,LightGBM,20,77042.4238,513562.0
+I-94 07/2017,12 tháng,LightGBM,21,51690.0154,581241.0
+I-94 07/2017,12 tháng,LightGBM,22,55086.7412,535966.0
+I-94 07/2017,12 tháng,LightGBM,23,32522.911,567872.0
+I-94 07/2017,12 tháng,LightGBM,24,31874.3089,561360.0
+I-94 07/2017,12 tháng,LightGBM,25,74336.1502,439391.0
+I-94 07/2017,12 tháng,LightGBM,26,61438.0632,483887.0
+I-94 07/2017,12 tháng,LightGBM,27,77686.7593,520450.0
+I-94 07/2017,12 tháng,LightGBM,28,46710.2211,514707.0
+I-94 07/2017,12 tháng,LightGBM,29,68763.6419,506638.0
+I-94 07/2017,12 tháng,LightGBM,30,50197.1418,575605.0
+I-94 07/2017,12 tháng,LightGBM,31,51332.0007,540916.0
+I-94 07/2017,12 tháng,LightGBM,32,34987.5809,575580.0
+I-94 07/2017,12 tháng,LightGBM,33,48819.1292,523714.0
+I-94 07/2017,12 tháng,LightGBM,34,61301.7712,553487.0
+I-94 07/2017,12 tháng,LightGBM,35,54526.8648,542729.0
+I-94 07/2017,12 tháng,LightGBM,36,35962.9298,577380.0
+I-94 07/2017,12 tháng,LightGBM,37,36504.6914,586417.0
+I-94 07/2017,12 tháng,LightGBM,38,35807.5825,574307.0
+I-94 07/2017,12 tháng,LightGBM,39,57748.4758,534433.0
+I-94 07/2017,12 tháng,LightGBM,40,48376.8509,574319.0
+I-94 07/2017,12 tháng,LightGBM,41,99613.1066,501702.0
+I-94 07/2017,12 tháng,LightGBM,42,37679.666,598290.0
+I-94 07/2017,12 tháng,LightGBM,43,30637.5713,593805.0
+I-94 07/2017,12 tháng,LightGBM,44,27525.289,577524.0
+I-94 07/2017,12 tháng,LightGBM,45,32571.3993,582360.0
+I-94 07/2017,12 tháng,LightGBM,46,36727.058,558727.0
+I-94 07/2017,12 tháng,LightGBM,47,33127.8889,532373.0
+I-94 07/2017,12 tháng,LightGBM,48,30489.5283,587541.0
+I-94 07/2017,12 tháng,LightGBM,49,28485.3162,563798.0
+I-94 07/2017,12 tháng,LightGBM,50,28242.8813,567649.0
+I-94 07/2017,12 tháng,LightGBM,51,25341.2382,579021.0
+I-94 07/2017,12 tháng,LightGBM,52,4130.7808,67884.0
+I-94 07/2017,6 tháng,LightGBM,0,55584.9871,494428.0
+I-94 07/2017,6 tháng,LightGBM,1,51343.1708,562147.0
+I-94 07/2017,6 tháng,LightGBM,2,37665.6986,573979.0
+I-94 07/2017,6 tháng,LightGBM,3,28742.8862,582993.0
+I-94 07/2017,6 tháng,LightGBM,4,31051.3055,578781.0
+I-94 07/2017,6 tháng,LightGBM,5,34963.0511,581794.0
+I-94 07/2017,6 tháng,LightGBM,6,27542.0113,575747.0
+I-94 07/2017,6 tháng,LightGBM,7,51199.448,589156.0
+I-94 07/2017,6 tháng,LightGBM,8,41733.6863,604540.0
+I-94 07/2017,6 tháng,LightGBM,9,50523.5053,555506.0
+I-94 07/2017,6 tháng,LightGBM,10,32344.6215,582361.0
+I-94 07/2017,6 tháng,LightGBM,11,30307.0798,568809.0
+I-94 07/2017,6 tháng,LightGBM,12,30522.1296,592826.0
+I-94 07/2017,6 tháng,LightGBM,13,34076.6074,586741.0
+I-94 07/2017,6 tháng,LightGBM,14,43789.3126,588066.0
+I-94 07/2017,6 tháng,LightGBM,15,30734.1662,595027.0
+I-94 07/2017,6 tháng,LightGBM,16,37735.9623,581688.0
+I-94 07/2017,6 tháng,LightGBM,17,42909.2835,576739.0
+I-94 07/2017,6 tháng,LightGBM,18,30159.4397,566972.0
+I-94 07/2017,6 tháng,LightGBM,19,33407.4242,581350.0
+I-94 07/2017,6 tháng,LightGBM,20,92113.674,513562.0
+I-94 07/2017,6 tháng,LightGBM,21,43821.3722,581241.0
+I-94 07/2017,6 tháng,LightGBM,22,61420.9675,535966.0
+I-94 07/2017,6 tháng,LightGBM,23,35654.429,567872.0
+I-94 07/2017,6 tháng,LightGBM,24,39092.5009,561360.0
+I-94 07/2017,6 tháng,LightGBM,25,94846.3278,439391.0
+I-94 07/2017,6 tháng,LightGBM,26,70276.8408,483887.0
+I-94 07/2017,6 tháng,LightGBM,27,83383.1802,520450.0
+I-94 07/2017,6 tháng,LightGBM,28,54592.1786,514707.0
+I-94 07/2017,6 tháng,LightGBM,29,74139.624,506638.0
+I-94 07/2017,6 tháng,LightGBM,30,58707.0283,575605.0
+I-94 07/2017,6 tháng,LightGBM,31,60119.4461,540916.0
+I-94 07/2017,6 tháng,LightGBM,32,36918.9716,575580.0
+I-94 07/2017,6 tháng,LightGBM,33,48900.8055,523714.0
+I-94 07/2017,6 tháng,LightGBM,34,75214.9758,553487.0
+I-94 07/2017,6 tháng,LightGBM,35,55985.8046,542729.0
+I-94 07/2017,6 tháng,LightGBM,36,38632.6532,577380.0
+I-94 07/2017,6 tháng,LightGBM,37,31434.8367,586417.0
+I-94 07/2017,6 tháng,LightGBM,38,36939.1395,574307.0
+I-94 07/2017,6 tháng,LightGBM,39,63859.9357,534433.0
+I-94 07/2017,6 tháng,LightGBM,40,44982.5863,574319.0
+I-94 07/2017,6 tháng,LightGBM,41,98074.0884,501702.0
+I-94 07/2017,6 tháng,LightGBM,42,41632.9523,598290.0
+I-94 07/2017,6 tháng,LightGBM,43,37760.3194,593805.0
+I-94 07/2017,6 tháng,LightGBM,44,35919.6326,577524.0
+I-94 07/2017,6 tháng,LightGBM,45,40900.6163,582360.0
+I-94 07/2017,6 tháng,LightGBM,46,39829.938,558727.0
+I-94 07/2017,6 tháng,LightGBM,47,49225.5848,532373.0
+I-94 07/2017,6 tháng,LightGBM,48,40553.176,587541.0
+I-94 07/2017,6 tháng,LightGBM,49,32281.3726,563798.0
+I-94 07/2017,6 tháng,LightGBM,50,35810.67,567649.0
+I-94 07/2017,6 tháng,LightGBM,51,26106.0715,579021.0
+I-94 07/2017,6 tháng,LightGBM,52,2931.8718,67884.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,0,45452.0752,494428.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,1,31733.0959,562147.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,2,25688.8098,573979.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,3,26335.0446,582993.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,4,26671.6762,578781.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,5,35436.9651,581794.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,6,23091.1811,575747.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,7,40206.7177,589156.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,8,34496.0283,604540.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,9,33712.1299,555506.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,10,31784.3962,582361.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,11,28117.3258,568809.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,12,30610.2909,592826.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,13,33689.3541,586741.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,14,32033.7545,588066.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,15,32768.5425,595027.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,16,31529.8471,581688.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,17,40286.7209,576739.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,18,51800.2205,566972.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,19,35991.5172,581350.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,20,45033.3391,513562.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,21,40101.6504,581241.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,22,54591.4527,535966.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,23,34293.3424,567872.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,24,30820.5282,561360.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,25,64638.4102,439391.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,26,44115.8727,483887.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,27,50066.5609,520450.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,28,42352.5289,514707.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,29,65141.9374,506638.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,30,36751.684,575605.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,31,46099.3375,540916.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,32,32716.2623,575580.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,33,45134.2948,523714.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,34,42453.0821,553487.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,35,52440.8424,542729.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,36,28826.2734,577380.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,37,26993.8225,586417.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,38,30197.5247,574307.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,39,53825.1176,534433.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,40,37763.534,574319.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,41,86584.8915,501702.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,42,36987.8128,598290.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,43,28780.5586,593805.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,44,24589.3173,577524.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,45,28463.2942,582360.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,46,29713.6403,558727.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,47,29883.3029,532373.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,48,26798.1885,587541.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,49,26749.6651,563798.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,50,27648.8394,567649.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,51,23107.5605,579021.0
+I-94 07/2017,Toàn bộ lịch sử,LightGBM,52,3965.0557,67884.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,0,50992.35,494428.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,1,41126.0129,562147.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,2,29647.1779,573979.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,3,27144.4089,582993.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,4,28202.2295,578781.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,5,35709.8862,581794.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,6,23428.8034,575747.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,7,41346.4074,589156.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,8,39248.3393,604540.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,9,41229.0275,555506.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,10,30613.0697,582361.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,11,28666.5991,568809.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,12,28221.8819,592826.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,13,31835.3549,586741.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,14,37036.4648,588066.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,15,31663.0445,595027.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,16,34132.2076,581688.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,17,41548.4103,576739.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,18,40137.344,566972.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,19,34526.5072,581350.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,20,69699.4727,513562.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,21,47065.6958,581241.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,22,60298.6849,535966.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,23,36229.29,567872.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,24,33310.5436,561360.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,25,67643.1002,439391.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,26,55557.8837,483887.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,27,75894.4018,520450.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,28,45648.5007,514707.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,29,68427.3461,506638.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,30,42267.236,575605.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,31,47418.7668,540916.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,32,36043.2589,575580.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,33,50018.5963,523714.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,34,50479.5119,553487.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,35,52157.7568,542729.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,36,31873.2442,577380.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,37,33232.8666,586417.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,38,32016.8173,574307.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,39,59903.765,534433.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,40,40950.7841,574319.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,41,80955.994,501702.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,42,37034.5913,598290.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,43,31857.8331,593805.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,44,28485.1779,577524.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,45,30021.6854,582360.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,46,32527.7082,558727.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,47,34677.0925,532373.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,48,31403.9708,587541.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,49,27542.3935,563798.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,50,29009.7081,567649.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,51,23180.2159,579021.0
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,52,3808.1458,67884.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,0,49699.6619,494428.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,1,45285.4079,562147.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,2,31589.9033,573979.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,3,30856.1343,582993.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,4,27707.7414,578781.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,5,35074.1562,581794.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,6,24657.94,575747.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,7,38827.7579,589156.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,8,40187.7907,604540.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,9,44632.3768,555506.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,10,31408.3011,582361.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,11,28013.8382,568809.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,12,30901.4172,592826.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,13,34187.7425,586741.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,14,40058.04,588066.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,15,31213.9653,595027.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,16,34994.5378,581688.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,17,42117.8554,576739.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,18,37867.1499,566972.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,19,31630.9071,581350.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,20,75824.8686,513562.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,21,46558.8287,581241.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,22,56833.5359,535966.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,23,34808.7147,567872.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,24,35453.2805,561360.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,25,69828.3027,439391.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,26,65099.2967,483887.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,27,77540.7336,520450.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,28,46026.0915,514707.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,29,67752.7234,506638.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,30,50439.2124,575605.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,31,45622.9937,540916.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,32,35551.865,575580.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,33,49490.3762,523714.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,34,56342.4278,553487.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,35,53739.3178,542729.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,36,34597.1935,577380.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,37,37182.3406,586417.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,38,34414.762,574307.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,39,60267.3806,534433.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,40,45260.8972,574319.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,41,89081.6972,501702.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,42,39683.2373,598290.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,43,27588.6004,593805.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,44,27317.054,577524.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,45,31752.1404,582360.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,46,35551.207,558727.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,47,36974.2814,532373.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,48,31187.5899,587541.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,49,29346.9811,563798.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,50,29209.7421,567649.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,51,24855.8648,579021.0
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,52,3838.2624,67884.0
+Thuê xe 10-12/2012,24 tháng,LightGBM,0,11841.2628,45948.0
+Thuê xe 10-12/2012,24 tháng,LightGBM,1,7031.6577,48161.0
+Thuê xe 10-12/2012,24 tháng,LightGBM,2,11100.225,48717.0
+Thuê xe 10-12/2012,24 tháng,LightGBM,3,9368.6907,49331.0
+Thuê xe 10-12/2012,24 tháng,LightGBM,4,9414.3209,28762.0
+Thuê xe 10-12/2012,24 tháng,LightGBM,5,9127.0994,40675.0
+Thuê xe 10-12/2012,24 tháng,LightGBM,6,7057.0163,37299.0
+Thuê xe 10-12/2012,24 tháng,LightGBM,7,13500.7018,27315.0
+Thuê xe 10-12/2012,24 tháng,LightGBM,8,6384.2013,35137.0
+Thuê xe 10-12/2012,24 tháng,LightGBM,9,7710.1418,37762.0
+Thuê xe 10-12/2012,24 tháng,LightGBM,10,4819.5705,35966.0
+Thuê xe 10-12/2012,24 tháng,LightGBM,11,5324.1732,26696.0
+Thuê xe 10-12/2012,24 tháng,LightGBM,12,9345.9826,10720.0
+Thuê xe 10-12/2012,24 tháng,LightGBM,13,1748.2279,2729.0
+Thuê xe 10-12/2012,12 tháng,LightGBM,0,11368.512,45948.0
+Thuê xe 10-12/2012,12 tháng,LightGBM,1,7497.8659,48161.0
+Thuê xe 10-12/2012,12 tháng,LightGBM,2,11892.4546,48717.0
+Thuê xe 10-12/2012,12 tháng,LightGBM,3,9540.4301,49331.0
+Thuê xe 10-12/2012,12 tháng,LightGBM,4,9694.4676,28762.0
+Thuê xe 10-12/2012,12 tháng,LightGBM,5,9038.4718,40675.0
+Thuê xe 10-12/2012,12 tháng,LightGBM,6,7188.2289,37299.0
+Thuê xe 10-12/2012,12 tháng,LightGBM,7,14727.4169,27315.0
+Thuê xe 10-12/2012,12 tháng,LightGBM,8,7390.3741,35137.0
+Thuê xe 10-12/2012,12 tháng,LightGBM,9,8821.0558,37762.0
+Thuê xe 10-12/2012,12 tháng,LightGBM,10,4014.4685,35966.0
+Thuê xe 10-12/2012,12 tháng,LightGBM,11,5816.7318,26696.0
+Thuê xe 10-12/2012,12 tháng,LightGBM,12,9729.6364,10720.0
+Thuê xe 10-12/2012,12 tháng,LightGBM,13,1379.7915,2729.0
+Thuê xe 10-12/2012,6 tháng,LightGBM,0,11114.6171,45948.0
+Thuê xe 10-12/2012,6 tháng,LightGBM,1,8421.0424,48161.0
+Thuê xe 10-12/2012,6 tháng,LightGBM,2,10438.5817,48717.0
+Thuê xe 10-12/2012,6 tháng,LightGBM,3,9559.0421,49331.0
+Thuê xe 10-12/2012,6 tháng,LightGBM,4,10696.2,28762.0
+Thuê xe 10-12/2012,6 tháng,LightGBM,5,10635.9258,40675.0
+Thuê xe 10-12/2012,6 tháng,LightGBM,6,7812.9484,37299.0
+Thuê xe 10-12/2012,6 tháng,LightGBM,7,17823.5716,27315.0
+Thuê xe 10-12/2012,6 tháng,LightGBM,8,10542.6953,35137.0
+Thuê xe 10-12/2012,6 tháng,LightGBM,9,8963.406,37762.0
+Thuê xe 10-12/2012,6 tháng,LightGBM,10,5678.1272,35966.0
+Thuê xe 10-12/2012,6 tháng,LightGBM,11,6857.2369,26696.0
+Thuê xe 10-12/2012,6 tháng,LightGBM,12,11200.586,10720.0
+Thuê xe 10-12/2012,6 tháng,LightGBM,13,1541.3618,2729.0
+Thuê xe 10-12/2012,Toàn bộ lịch sử,LightGBM,0,11841.2628,45948.0
+Thuê xe 10-12/2012,Toàn bộ lịch sử,LightGBM,1,7031.6577,48161.0
+Thuê xe 10-12/2012,Toàn bộ lịch sử,LightGBM,2,11100.225,48717.0
+Thuê xe 10-12/2012,Toàn bộ lịch sử,LightGBM,3,9368.6907,49331.0
+Thuê xe 10-12/2012,Toàn bộ lịch sử,LightGBM,4,9414.3209,28762.0
+Thuê xe 10-12/2012,Toàn bộ lịch sử,LightGBM,5,9127.0994,40675.0
+Thuê xe 10-12/2012,Toàn bộ lịch sử,LightGBM,6,7057.0163,37299.0
+Thuê xe 10-12/2012,Toàn bộ lịch sử,LightGBM,7,13500.7018,27315.0
+Thuê xe 10-12/2012,Toàn bộ lịch sử,LightGBM,8,6384.2013,35137.0
+Thuê xe 10-12/2012,Toàn bộ lịch sử,LightGBM,9,7710.1418,37762.0
+Thuê xe 10-12/2012,Toàn bộ lịch sử,LightGBM,10,4819.5705,35966.0
+Thuê xe 10-12/2012,Toàn bộ lịch sử,LightGBM,11,5324.1732,26696.0
+Thuê xe 10-12/2012,Toàn bộ lịch sử,LightGBM,12,9345.9826,10720.0
+Thuê xe 10-12/2012,Toàn bộ lịch sử,LightGBM,13,1748.2279,2729.0
+Thuê xe 10-12/2012,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,0,11533.2838,45948.0
+Thuê xe 10-12/2012,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,1,7093.6574,48161.0
+Thuê xe 10-12/2012,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,2,10883.5466,48717.0
+Thuê xe 10-12/2012,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,3,8649.7536,49331.0
+Thuê xe 10-12/2012,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,4,9071.3227,28762.0
+Thuê xe 10-12/2012,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,5,8530.5528,40675.0
+Thuê xe 10-12/2012,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,6,6736.9984,37299.0
+Thuê xe 10-12/2012,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,7,13350.8042,27315.0
+Thuê xe 10-12/2012,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,8,6983.6583,35137.0
+Thuê xe 10-12/2012,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,9,8362.5508,37762.0
+Thuê xe 10-12/2012,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,10,3964.6702,35966.0
+Thuê xe 10-12/2012,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,11,5594.5471,26696.0
+Thuê xe 10-12/2012,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,12,10248.8736,10720.0
+Thuê xe 10-12/2012,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,13,1459.2359,2729.0
+Thuê xe 10-12/2012,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,0,11246.9115,45948.0
+Thuê xe 10-12/2012,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,1,7229.2729,48161.0
+Thuê xe 10-12/2012,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,2,10016.1618,48717.0
+Thuê xe 10-12/2012,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,3,8955.344,49331.0
+Thuê xe 10-12/2012,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,4,9963.5189,28762.0
+Thuê xe 10-12/2012,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,5,9458.3053,40675.0
+Thuê xe 10-12/2012,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,6,7545.9617,37299.0
+Thuê xe 10-12/2012,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,7,14143.9077,27315.0
+Thuê xe 10-12/2012,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,8,7708.8127,35137.0
+Thuê xe 10-12/2012,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,9,8882.0795,37762.0
+Thuê xe 10-12/2012,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,10,4109.6271,35966.0
+Thuê xe 10-12/2012,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,11,5502.084,26696.0
+Thuê xe 10-12/2012,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,12,10744.9842,10720.0
+Thuê xe 10-12/2012,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,13,1438.5536,2729.0
+GD1351_R hồi phục,24 tháng,LightGBM,0,3014.7218,30413.0
+GD1351_R hồi phục,24 tháng,LightGBM,1,7504.2251,19752.0
+GD1351_R hồi phục,24 tháng,LightGBM,2,7887.9711,27944.0
+GD1351_R hồi phục,24 tháng,LightGBM,3,7147.6336,32300.0
+GD1351_R hồi phục,24 tháng,LightGBM,4,4962.8361,30789.0
+GD1351_R hồi phục,24 tháng,LightGBM,5,4098.4267,30200.0
+GD1351_R hồi phục,24 tháng,LightGBM,6,3234.7431,31175.0
+GD1351_R hồi phục,24 tháng,LightGBM,7,3014.574,32624.0
+GD1351_R hồi phục,24 tháng,LightGBM,8,4257.024,35367.0
+GD1351_R hồi phục,24 tháng,LightGBM,9,3786.1278,32723.0
+GD1351_R hồi phục,24 tháng,LightGBM,10,3420.6506,33568.0
+GD1351_R hồi phục,24 tháng,LightGBM,11,2583.786,27812.0
+GD1351_R hồi phục,24 tháng,LightGBM,12,2847.6816,32263.0
+GD1351_R hồi phục,24 tháng,LightGBM,13,2687.2504,32667.0
+GD1351_R hồi phục,24 tháng,LightGBM,14,2340.4758,33047.0
+GD1351_R hồi phục,24 tháng,LightGBM,15,5406.3404,31751.0
+GD1351_R hồi phục,24 tháng,LightGBM,16,4348.3819,32013.0
+GD1351_R hồi phục,24 tháng,LightGBM,17,3806.3152,30148.0
+GD1351_R hồi phục,24 tháng,LightGBM,18,3629.4148,27943.0
+GD1351_R hồi phục,24 tháng,LightGBM,19,5229.9742,32975.0
+GD1351_R hồi phục,24 tháng,LightGBM,20,7695.4012,36526.0
+GD1351_R hồi phục,24 tháng,LightGBM,21,3414.4216,33297.0
+GD1351_R hồi phục,24 tháng,LightGBM,22,3764.1285,33709.0
+GD1351_R hồi phục,24 tháng,LightGBM,23,10555.2186,28030.0
+GD1351_R hồi phục,24 tháng,LightGBM,24,6410.7392,36340.0
+GD1351_R hồi phục,24 tháng,LightGBM,25,2982.2565,33705.0
+GD1351_R hồi phục,24 tháng,LightGBM,26,2475.7141,33064.0
+GD1351_R hồi phục,24 tháng,LightGBM,27,2740.875,33378.0
+GD1351_R hồi phục,24 tháng,LightGBM,28,2933.5229,33804.0
+GD1351_R hồi phục,24 tháng,LightGBM,29,3094.5532,32490.0
+GD1351_R hồi phục,24 tháng,LightGBM,30,9945.8361,43194.0
+GD1351_R hồi phục,24 tháng,LightGBM,31,5488.7581,37911.0
+GD1351_R hồi phục,24 tháng,LightGBM,32,4594.8342,31654.0
+GD1351_R hồi phục,24 tháng,LightGBM,33,8648.0087,41780.0
+GD1351_R hồi phục,24 tháng,LightGBM,34,7313.362,35076.0
+GD1351_R hồi phục,24 tháng,LightGBM,35,5295.6175,32337.0
+GD1351_R hồi phục,24 tháng,LightGBM,36,3675.1678,33408.0
+GD1351_R hồi phục,24 tháng,LightGBM,37,4538.6232,38235.0
+GD1351_R hồi phục,24 tháng,LightGBM,38,4119.9008,38169.0
+GD1351_R hồi phục,24 tháng,LightGBM,39,3462.965,37993.0
+GD1351_R hồi phục,24 tháng,LightGBM,40,2858.7944,36772.0
+GD1351_R hồi phục,24 tháng,LightGBM,41,3155.5068,37075.0
+GD1351_R hồi phục,24 tháng,LightGBM,42,6271.3118,31896.0
+GD1351_R hồi phục,24 tháng,LightGBM,43,7042.0559,31810.0
+GD1351_R hồi phục,24 tháng,LightGBM,44,8066.5121,39911.0
+GD1351_R hồi phục,24 tháng,LightGBM,45,7181.0608,43959.0
+GD1351_R hồi phục,24 tháng,LightGBM,46,6433.3065,43396.0
+GD1351_R hồi phục,24 tháng,LightGBM,47,6090.9314,41992.0
+GD1351_R hồi phục,24 tháng,LightGBM,48,5709.1454,39555.0
+GD1351_R hồi phục,24 tháng,LightGBM,49,6183.8945,35451.0
+GD1351_R hồi phục,24 tháng,LightGBM,50,6806.8586,31513.0
+GD1351_R hồi phục,24 tháng,LightGBM,51,4207.4211,35655.0
+GD1351_R hồi phục,24 tháng,LightGBM,52,392.3407,4916.0
+GD1351_R hồi phục,12 tháng,LightGBM,0,2978.7677,30413.0
+GD1351_R hồi phục,12 tháng,LightGBM,1,7014.7416,19752.0
+GD1351_R hồi phục,12 tháng,LightGBM,2,7666.807,27944.0
+GD1351_R hồi phục,12 tháng,LightGBM,3,6479.7835,32300.0
+GD1351_R hồi phục,12 tháng,LightGBM,4,4983.793,30789.0
+GD1351_R hồi phục,12 tháng,LightGBM,5,3932.9622,30200.0
+GD1351_R hồi phục,12 tháng,LightGBM,6,2890.5036,31175.0
+GD1351_R hồi phục,12 tháng,LightGBM,7,3208.9182,32624.0
+GD1351_R hồi phục,12 tháng,LightGBM,8,4008.7952,35367.0
+GD1351_R hồi phục,12 tháng,LightGBM,9,3582.2742,32723.0
+GD1351_R hồi phục,12 tháng,LightGBM,10,2902.2979,33568.0
+GD1351_R hồi phục,12 tháng,LightGBM,11,2435.1984,27812.0
+GD1351_R hồi phục,12 tháng,LightGBM,12,2610.7113,32263.0
+GD1351_R hồi phục,12 tháng,LightGBM,13,2486.7174,32667.0
+GD1351_R hồi phục,12 tháng,LightGBM,14,2325.0349,33047.0
+GD1351_R hồi phục,12 tháng,LightGBM,15,5608.4842,31751.0
+GD1351_R hồi phục,12 tháng,LightGBM,16,4664.8959,32013.0
+GD1351_R hồi phục,12 tháng,LightGBM,17,3690.7581,30148.0
+GD1351_R hồi phục,12 tháng,LightGBM,18,3393.3787,27943.0
+GD1351_R hồi phục,12 tháng,LightGBM,19,5984.6191,32975.0
+GD1351_R hồi phục,12 tháng,LightGBM,20,7296.0108,36526.0
+GD1351_R hồi phục,12 tháng,LightGBM,21,3487.43,33297.0
+GD1351_R hồi phục,12 tháng,LightGBM,22,3224.3453,33709.0
+GD1351_R hồi phục,12 tháng,LightGBM,23,9983.7429,28030.0
+GD1351_R hồi phục,12 tháng,LightGBM,24,6811.1657,36340.0
+GD1351_R hồi phục,12 tháng,LightGBM,25,3515.3559,33705.0
+GD1351_R hồi phục,12 tháng,LightGBM,26,2539.222,33064.0
+GD1351_R hồi phục,12 tháng,LightGBM,27,2621.0487,33378.0
+GD1351_R hồi phục,12 tháng,LightGBM,28,2843.6816,33804.0
+GD1351_R hồi phục,12 tháng,LightGBM,29,3937.3335,32490.0
+GD1351_R hồi phục,12 tháng,LightGBM,30,11895.07,43194.0
+GD1351_R hồi phục,12 tháng,LightGBM,31,5446.4715,37911.0
+GD1351_R hồi phục,12 tháng,LightGBM,32,4942.769,31654.0
+GD1351_R hồi phục,12 tháng,LightGBM,33,9244.8504,41780.0
+GD1351_R hồi phục,12 tháng,LightGBM,34,7172.2904,35076.0
+GD1351_R hồi phục,12 tháng,LightGBM,35,5654.4435,32337.0
+GD1351_R hồi phục,12 tháng,LightGBM,36,3802.4577,33408.0
+GD1351_R hồi phục,12 tháng,LightGBM,37,4712.7563,38235.0
+GD1351_R hồi phục,12 tháng,LightGBM,38,4149.6572,38169.0
+GD1351_R hồi phục,12 tháng,LightGBM,39,3787.9775,37993.0
+GD1351_R hồi phục,12 tháng,LightGBM,40,3196.9459,36772.0
+GD1351_R hồi phục,12 tháng,LightGBM,41,3482.3378,37075.0
+GD1351_R hồi phục,12 tháng,LightGBM,42,6343.4284,31896.0
+GD1351_R hồi phục,12 tháng,LightGBM,43,7369.8734,31810.0
+GD1351_R hồi phục,12 tháng,LightGBM,44,8001.2268,39911.0
+GD1351_R hồi phục,12 tháng,LightGBM,45,8588.2887,43959.0
+GD1351_R hồi phục,12 tháng,LightGBM,46,7093.9646,43396.0
+GD1351_R hồi phục,12 tháng,LightGBM,47,5762.2006,41992.0
+GD1351_R hồi phục,12 tháng,LightGBM,48,5430.8708,39555.0
+GD1351_R hồi phục,12 tháng,LightGBM,49,7661.571,35451.0
+GD1351_R hồi phục,12 tháng,LightGBM,50,7048.7402,31513.0
+GD1351_R hồi phục,12 tháng,LightGBM,51,3940.1933,35655.0
+GD1351_R hồi phục,12 tháng,LightGBM,52,1031.3758,4916.0
+GD1351_R hồi phục,6 tháng,LightGBM,0,3045.0592,30413.0
+GD1351_R hồi phục,6 tháng,LightGBM,1,7741.1738,19752.0
+GD1351_R hồi phục,6 tháng,LightGBM,2,5649.7,27944.0
+GD1351_R hồi phục,6 tháng,LightGBM,3,6224.6215,32300.0
+GD1351_R hồi phục,6 tháng,LightGBM,4,5363.7076,30789.0
+GD1351_R hồi phục,6 tháng,LightGBM,5,4173.1611,30200.0
+GD1351_R hồi phục,6 tháng,LightGBM,6,3451.6679,31175.0
+GD1351_R hồi phục,6 tháng,LightGBM,7,4183.6866,32624.0
+GD1351_R hồi phục,6 tháng,LightGBM,8,4192.7672,35367.0
+GD1351_R hồi phục,6 tháng,LightGBM,9,3928.1814,32723.0
+GD1351_R hồi phục,6 tháng,LightGBM,10,2620.9999,33568.0
+GD1351_R hồi phục,6 tháng,LightGBM,11,2264.7103,27812.0
+GD1351_R hồi phục,6 tháng,LightGBM,12,2615.8434,32263.0
+GD1351_R hồi phục,6 tháng,LightGBM,13,2285.756,32667.0
+GD1351_R hồi phục,6 tháng,LightGBM,14,2148.2572,33047.0
+GD1351_R hồi phục,6 tháng,LightGBM,15,5649.7999,31751.0
+GD1351_R hồi phục,6 tháng,LightGBM,16,4412.5771,32013.0
+GD1351_R hồi phục,6 tháng,LightGBM,17,3920.3027,30148.0
+GD1351_R hồi phục,6 tháng,LightGBM,18,3468.0265,27943.0
+GD1351_R hồi phục,6 tháng,LightGBM,19,5764.9028,32975.0
+GD1351_R hồi phục,6 tháng,LightGBM,20,6952.9621,36526.0
+GD1351_R hồi phục,6 tháng,LightGBM,21,3313.241,33297.0
+GD1351_R hồi phục,6 tháng,LightGBM,22,3198.197,33709.0
+GD1351_R hồi phục,6 tháng,LightGBM,23,9755.9837,28030.0
+GD1351_R hồi phục,6 tháng,LightGBM,24,6797.9367,36340.0
+GD1351_R hồi phục,6 tháng,LightGBM,25,4043.6802,33705.0
+GD1351_R hồi phục,6 tháng,LightGBM,26,2986.4973,33064.0
+GD1351_R hồi phục,6 tháng,LightGBM,27,2716.7946,33378.0
+GD1351_R hồi phục,6 tháng,LightGBM,28,3118.9643,33804.0
+GD1351_R hồi phục,6 tháng,LightGBM,29,3864.3217,32490.0
+GD1351_R hồi phục,6 tháng,LightGBM,30,11390.6037,43194.0
+GD1351_R hồi phục,6 tháng,LightGBM,31,6035.5099,37911.0
+GD1351_R hồi phục,6 tháng,LightGBM,32,5368.5995,31654.0
+GD1351_R hồi phục,6 tháng,LightGBM,33,9609.5938,41780.0
+GD1351_R hồi phục,6 tháng,LightGBM,34,7107.3542,35076.0
+GD1351_R hồi phục,6 tháng,LightGBM,35,6243.1398,32337.0
+GD1351_R hồi phục,6 tháng,LightGBM,36,4207.8724,33408.0
+GD1351_R hồi phục,6 tháng,LightGBM,37,6871.8495,38235.0
+GD1351_R hồi phục,6 tháng,LightGBM,38,6167.0337,38169.0
+GD1351_R hồi phục,6 tháng,LightGBM,39,4168.3189,37993.0
+GD1351_R hồi phục,6 tháng,LightGBM,40,3032.047,36772.0
+GD1351_R hồi phục,6 tháng,LightGBM,41,3364.9102,37075.0
+GD1351_R hồi phục,6 tháng,LightGBM,42,6277.4435,31896.0
+GD1351_R hồi phục,6 tháng,LightGBM,43,8413.1397,31810.0
+GD1351_R hồi phục,6 tháng,LightGBM,44,8013.2233,39911.0
+GD1351_R hồi phục,6 tháng,LightGBM,45,9943.4008,43959.0
+GD1351_R hồi phục,6 tháng,LightGBM,46,6822.4182,43396.0
+GD1351_R hồi phục,6 tháng,LightGBM,47,5619.2632,41992.0
+GD1351_R hồi phục,6 tháng,LightGBM,48,6297.9994,39555.0
+GD1351_R hồi phục,6 tháng,LightGBM,49,8872.3353,35451.0
+GD1351_R hồi phục,6 tháng,LightGBM,50,7502.3538,31513.0
+GD1351_R hồi phục,6 tháng,LightGBM,51,4498.6362,35655.0
+GD1351_R hồi phục,6 tháng,LightGBM,52,507.7787,4916.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,0,3014.7218,30413.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,1,7504.2251,19752.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,2,7887.9711,27944.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,3,7147.6336,32300.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,4,4962.8361,30789.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,5,4098.4267,30200.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,6,3234.7431,31175.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,7,3014.574,32624.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,8,4257.024,35367.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,9,3786.1278,32723.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,10,3420.6506,33568.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,11,2583.786,27812.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,12,2847.6816,32263.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,13,2687.2504,32667.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,14,2340.4758,33047.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,15,5406.3404,31751.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,16,4348.3819,32013.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,17,3806.3152,30148.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,18,3629.4148,27943.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,19,5229.9742,32975.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,20,7695.4012,36526.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,21,3414.4216,33297.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,22,3764.1285,33709.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,23,10555.2186,28030.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,24,6410.7392,36340.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,25,2982.2565,33705.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,26,2475.7141,33064.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,27,2740.875,33378.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,28,2933.5229,33804.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,29,3094.5532,32490.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,30,9945.8361,43194.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,31,5488.7581,37911.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,32,4594.8342,31654.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,33,8648.0087,41780.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,34,7313.362,35076.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,35,5295.6175,32337.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,36,3612.8213,33408.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,37,4892.4866,38235.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,38,3932.1026,38169.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,39,3265.5286,37993.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,40,2869.5894,36772.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,41,3137.5955,37075.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,42,6007.6106,31896.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,43,7028.7649,31810.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,44,8028.8379,39911.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,45,7019.6806,43959.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,46,6638.2075,43396.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,47,6047.3857,41992.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,48,5968.5057,39555.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,49,6418.1596,35451.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,50,6720.9569,31513.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,51,4112.6251,35655.0
+GD1351_R hồi phục,Toàn bộ lịch sử,LightGBM,52,601.4035,4916.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,0,2942.264,30413.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,1,7245.72,19752.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,2,7796.5502,27944.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,3,7161.7416,32300.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,4,4878.7555,30789.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,5,3912.5305,30200.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,6,3427.0587,31175.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,7,3221.6538,32624.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,8,4047.9275,35367.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,9,3762.9095,32723.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,10,2821.0437,33568.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,11,2530.7622,27812.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,12,2582.4101,32263.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,13,2324.6696,32667.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,14,2115.2804,33047.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,15,5183.8832,31751.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,16,4512.1223,32013.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,17,3699.0375,30148.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,18,4060.7378,27943.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,19,6149.1783,32975.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,20,7641.8655,36526.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,21,3138.0963,33297.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,22,3567.5895,33709.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,23,10477.0155,28030.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,24,7142.0401,36340.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,25,3169.6114,33705.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,26,2459.838,33064.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,27,2501.7633,33378.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,28,2667.2448,33804.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,29,2937.1729,32490.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,30,10134.3356,43194.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,31,5182.7799,37911.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,32,4513.8796,31654.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,33,8256.4446,41780.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,34,7026.7663,35076.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,35,5501.1966,32337.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,36,3418.7944,33408.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,37,4798.7702,38235.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,38,4222.1046,38169.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,39,3388.8144,37993.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,40,2969.5797,36772.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,41,2967.6204,37075.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,42,5963.5994,31896.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,43,7523.815,31810.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,44,7626.9572,39911.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,45,7441.0929,43959.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,46,6707.658,43396.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,47,6205.3317,41992.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,48,6121.1998,39555.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,49,6495.7805,35451.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,50,6726.6028,31513.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,51,3968.8438,35655.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,52,719.7574,4916.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,0,3021.9347,30413.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,1,7276.6293,19752.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,2,7002.9113,27944.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,3,6732.8017,32300.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,4,5114.461,30789.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,5,3954.4584,30200.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,6,3478.85,31175.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,7,3484.2615,32624.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,8,4019.6465,35367.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,9,3440.0447,32723.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,10,2806.5075,33568.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,11,2411.5913,27812.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,12,2606.2094,32263.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,13,2210.2104,32667.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,14,1975.1392,33047.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,15,5546.1589,31751.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,16,4567.0209,32013.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,17,3741.1218,30148.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,18,3877.6953,27943.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,19,6184.0767,32975.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,20,7390.7747,36526.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,21,3182.1302,33297.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,22,3312.4608,33709.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,23,9783.6028,28030.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,24,7336.8488,36340.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,25,3422.1928,33705.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,26,2568.1235,33064.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,27,2729.8964,33378.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,28,3024.288,33804.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,29,3710.1461,32490.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,30,10070.0942,43194.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,31,4863.54,37911.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,32,4886.9983,31654.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,33,8434.9997,41780.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,34,6954.2485,35076.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,35,5963.6021,32337.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,36,3689.3447,33408.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,37,5003.1244,38235.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,38,4263.0056,38169.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,39,3483.9298,37993.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,40,3201.5975,36772.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,41,2872.9361,37075.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,42,5875.5762,31896.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,43,7452.38,31810.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,44,7897.7308,39911.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,45,8593.6602,43959.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,46,6933.0181,43396.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,47,6200.1777,41992.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,48,5739.5851,39555.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,49,6905.7127,35451.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,50,7185.0293,31513.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,51,4007.8051,35655.0
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,52,694.0479,4916.0
+GD0801 hồi phục,24 tháng,LightGBM,0,2457.4293,31385.0
+GD0801 hồi phục,24 tháng,LightGBM,1,2731.8219,31534.0
+GD0801 hồi phục,24 tháng,LightGBM,2,2939.2839,32193.0
+GD0801 hồi phục,24 tháng,LightGBM,3,2950.9902,31375.0
+GD0801 hồi phục,24 tháng,LightGBM,4,6483.286,33618.0
+GD0801 hồi phục,24 tháng,LightGBM,5,3791.5993,30027.0
+GD0801 hồi phục,24 tháng,LightGBM,6,3409.906,30577.0
+GD0801 hồi phục,24 tháng,LightGBM,7,2304.8863,31584.0
+GD0801 hồi phục,24 tháng,LightGBM,8,3777.4537,34043.0
+GD0801 hồi phục,24 tháng,LightGBM,9,3077.191,32026.0
+GD0801 hồi phục,24 tháng,LightGBM,10,2406.8308,31639.0
+GD0801 hồi phục,24 tháng,LightGBM,11,2024.1736,26677.0
+GD0801 hồi phục,24 tháng,LightGBM,12,4945.899,27170.0
+GD0801 hồi phục,24 tháng,LightGBM,13,8034.3269,20813.0
+GD0801 hồi phục,24 tháng,LightGBM,14,8323.3439,16596.0
+GD0801 hồi phục,24 tháng,LightGBM,15,6788.9791,18300.0
+GD0801 hồi phục,24 tháng,LightGBM,16,6764.462,17067.0
+GD0801 hồi phục,24 tháng,LightGBM,17,7045.3839,14163.0
+GD0801 hồi phục,24 tháng,LightGBM,18,6416.219,17034.0
+GD0801 hồi phục,24 tháng,LightGBM,19,6893.0984,18303.0
+GD0801 hồi phục,24 tháng,LightGBM,20,6661.7076,19551.0
+GD0801 hồi phục,24 tháng,LightGBM,21,5797.0002,16199.0
+GD0801 hồi phục,24 tháng,LightGBM,22,4485.4287,13222.0
+GD0801 hồi phục,24 tháng,LightGBM,23,6540.3412,19831.0
+GD0801 hồi phục,24 tháng,LightGBM,24,5233.712,16144.0
+GD0801 hồi phục,24 tháng,LightGBM,25,4779.0212,15449.0
+GD0801 hồi phục,24 tháng,LightGBM,26,6059.3561,18272.0
+GD0801 hồi phục,24 tháng,LightGBM,27,5683.7118,17941.0
+GD0801 hồi phục,24 tháng,LightGBM,28,6857.3897,22541.0
+GD0801 hồi phục,24 tháng,LightGBM,29,4424.5026,19266.0
+GD0801 hồi phục,24 tháng,LightGBM,30,3743.6585,20638.0
+GD0801 hồi phục,24 tháng,LightGBM,31,4576.7765,22164.0
+GD0801 hồi phục,24 tháng,LightGBM,32,3279.1506,19971.0
+GD0801 hồi phục,24 tháng,LightGBM,33,4125.1719,21912.0
+GD0801 hồi phục,24 tháng,LightGBM,34,4416.1275,25421.0
+GD0801 hồi phục,24 tháng,LightGBM,35,5371.1117,21293.0
+GD0801 hồi phục,24 tháng,LightGBM,36,3185.4718,21706.0
+GD0801 hồi phục,24 tháng,LightGBM,37,3209.7681,20809.0
+GD0801 hồi phục,24 tháng,LightGBM,38,3088.7774,21092.0
+GD0801 hồi phục,24 tháng,LightGBM,39,3358.9467,22504.0
+GD0801 hồi phục,24 tháng,LightGBM,40,2663.5818,20820.0
+GD0801 hồi phục,24 tháng,LightGBM,41,2374.5214,20305.0
+GD0801 hồi phục,24 tháng,LightGBM,42,3504.7648,17255.0
+GD0801 hồi phục,24 tháng,LightGBM,43,4779.3347,19895.0
+GD0801 hồi phục,24 tháng,LightGBM,44,8499.8591,28843.0
+GD0801 hồi phục,24 tháng,LightGBM,45,5850.9508,29041.0
+GD0801 hồi phục,24 tháng,LightGBM,46,5009.3082,31237.0
+GD0801 hồi phục,24 tháng,LightGBM,47,4229.0149,31349.0
+GD0801 hồi phục,24 tháng,LightGBM,48,4339.3686,32005.0
+GD0801 hồi phục,24 tháng,LightGBM,49,6132.5068,27090.0
+GD0801 hồi phục,24 tháng,LightGBM,50,7238.7011,22844.0
+GD0801 hồi phục,24 tháng,LightGBM,51,4550.9949,25334.0
+GD0801 hồi phục,24 tháng,LightGBM,52,386.9697,2984.0
+GD0801 hồi phục,12 tháng,LightGBM,0,2843.2561,31385.0
+GD0801 hồi phục,12 tháng,LightGBM,1,2835.2294,31534.0
+GD0801 hồi phục,12 tháng,LightGBM,2,3856.3447,32193.0
+GD0801 hồi phục,12 tháng,LightGBM,3,3318.2039,31375.0
+GD0801 hồi phục,12 tháng,LightGBM,4,6310.2584,33618.0
+GD0801 hồi phục,12 tháng,LightGBM,5,3701.9783,30027.0
+GD0801 hồi phục,12 tháng,LightGBM,6,3350.3953,30577.0
+GD0801 hồi phục,12 tháng,LightGBM,7,2339.7182,31584.0
+GD0801 hồi phục,12 tháng,LightGBM,8,3792.7279,34043.0
+GD0801 hồi phục,12 tháng,LightGBM,9,3808.4653,32026.0
+GD0801 hồi phục,12 tháng,LightGBM,10,2497.5367,31639.0
+GD0801 hồi phục,12 tháng,LightGBM,11,1784.2508,26677.0
+GD0801 hồi phục,12 tháng,LightGBM,12,4759.7723,27170.0
+GD0801 hồi phục,12 tháng,LightGBM,13,8420.569,20813.0
+GD0801 hồi phục,12 tháng,LightGBM,14,9054.9571,16596.0
+GD0801 hồi phục,12 tháng,LightGBM,15,7033.0321,18300.0
+GD0801 hồi phục,12 tháng,LightGBM,16,6861.4102,17067.0
+GD0801 hồi phục,12 tháng,LightGBM,17,6476.1045,14163.0
+GD0801 hồi phục,12 tháng,LightGBM,18,6142.3667,17034.0
+GD0801 hồi phục,12 tháng,LightGBM,19,6867.2549,18303.0
+GD0801 hồi phục,12 tháng,LightGBM,20,6688.8345,19551.0
+GD0801 hồi phục,12 tháng,LightGBM,21,6050.6248,16199.0
+GD0801 hồi phục,12 tháng,LightGBM,22,4695.8237,13222.0
+GD0801 hồi phục,12 tháng,LightGBM,23,6531.6346,19831.0
+GD0801 hồi phục,12 tháng,LightGBM,24,5326.7873,16144.0
+GD0801 hồi phục,12 tháng,LightGBM,25,4255.6607,15449.0
+GD0801 hồi phục,12 tháng,LightGBM,26,6079.838,18272.0
+GD0801 hồi phục,12 tháng,LightGBM,27,5434.8304,17941.0
+GD0801 hồi phục,12 tháng,LightGBM,28,6580.5027,22541.0
+GD0801 hồi phục,12 tháng,LightGBM,29,4256.2729,19266.0
+GD0801 hồi phục,12 tháng,LightGBM,30,3673.8902,20638.0
+GD0801 hồi phục,12 tháng,LightGBM,31,4490.9784,22164.0
+GD0801 hồi phục,12 tháng,LightGBM,32,3246.5898,19971.0
+GD0801 hồi phục,12 tháng,LightGBM,33,4135.594,21912.0
+GD0801 hồi phục,12 tháng,LightGBM,34,4855.3398,25421.0
+GD0801 hồi phục,12 tháng,LightGBM,35,5397.8787,21293.0
+GD0801 hồi phục,12 tháng,LightGBM,36,2917.0068,21706.0
+GD0801 hồi phục,12 tháng,LightGBM,37,2991.6258,20809.0
+GD0801 hồi phục,12 tháng,LightGBM,38,2545.6128,21092.0
+GD0801 hồi phục,12 tháng,LightGBM,39,3141.0862,22504.0
+GD0801 hồi phục,12 tháng,LightGBM,40,2611.4176,20820.0
+GD0801 hồi phục,12 tháng,LightGBM,41,2448.049,20305.0
+GD0801 hồi phục,12 tháng,LightGBM,42,3410.9773,17255.0
+GD0801 hồi phục,12 tháng,LightGBM,43,4824.8937,19895.0
+GD0801 hồi phục,12 tháng,LightGBM,44,8683.1163,28843.0
+GD0801 hồi phục,12 tháng,LightGBM,45,5920.7634,29041.0
+GD0801 hồi phục,12 tháng,LightGBM,46,5019.437,31237.0
+GD0801 hồi phục,12 tháng,LightGBM,47,4570.458,31349.0
+GD0801 hồi phục,12 tháng,LightGBM,48,4099.737,32005.0
+GD0801 hồi phục,12 tháng,LightGBM,49,6051.7827,27090.0
+GD0801 hồi phục,12 tháng,LightGBM,50,5029.6706,22844.0
+GD0801 hồi phục,12 tháng,LightGBM,51,3649.2499,25334.0
+GD0801 hồi phục,12 tháng,LightGBM,52,314.7411,2984.0
+GD0801 hồi phục,6 tháng,LightGBM,0,2617.5124,31385.0
+GD0801 hồi phục,6 tháng,LightGBM,1,2823.2477,31534.0
+GD0801 hồi phục,6 tháng,LightGBM,2,3173.4901,32193.0
+GD0801 hồi phục,6 tháng,LightGBM,3,2860.0667,31375.0
+GD0801 hồi phục,6 tháng,LightGBM,4,6175.9884,33618.0
+GD0801 hồi phục,6 tháng,LightGBM,5,3841.0059,30027.0
+GD0801 hồi phục,6 tháng,LightGBM,6,3066.9575,30577.0
+GD0801 hồi phục,6 tháng,LightGBM,7,2204.6602,31584.0
+GD0801 hồi phục,6 tháng,LightGBM,8,3615.6876,34043.0
+GD0801 hồi phục,6 tháng,LightGBM,9,4274.6547,32026.0
+GD0801 hồi phục,6 tháng,LightGBM,10,2672.3583,31639.0
+GD0801 hồi phục,6 tháng,LightGBM,11,1820.1461,26677.0
+GD0801 hồi phục,6 tháng,LightGBM,12,5375.0726,27170.0
+GD0801 hồi phục,6 tháng,LightGBM,13,9236.36,20813.0
+GD0801 hồi phục,6 tháng,LightGBM,14,10274.3442,16596.0
+GD0801 hồi phục,6 tháng,LightGBM,15,9318.2831,18300.0
+GD0801 hồi phục,6 tháng,LightGBM,16,6528.1323,17067.0
+GD0801 hồi phục,6 tháng,LightGBM,17,6931.9443,14163.0
+GD0801 hồi phục,6 tháng,LightGBM,18,6297.2352,17034.0
+GD0801 hồi phục,6 tháng,LightGBM,19,7000.244,18303.0
+GD0801 hồi phục,6 tháng,LightGBM,20,6392.2405,19551.0
+GD0801 hồi phục,6 tháng,LightGBM,21,5914.4932,16199.0
+GD0801 hồi phục,6 tháng,LightGBM,22,4283.8167,13222.0
+GD0801 hồi phục,6 tháng,LightGBM,23,6372.0896,19831.0
+GD0801 hồi phục,6 tháng,LightGBM,24,5417.9663,16144.0
+GD0801 hồi phục,6 tháng,LightGBM,25,4503.9238,15449.0
+GD0801 hồi phục,6 tháng,LightGBM,26,6180.6981,18272.0
+GD0801 hồi phục,6 tháng,LightGBM,27,5802.9684,17941.0
+GD0801 hồi phục,6 tháng,LightGBM,28,6913.1792,22541.0
+GD0801 hồi phục,6 tháng,LightGBM,29,4240.9027,19266.0
+GD0801 hồi phục,6 tháng,LightGBM,30,4220.834,20638.0
+GD0801 hồi phục,6 tháng,LightGBM,31,4522.144,22164.0
+GD0801 hồi phục,6 tháng,LightGBM,32,3504.7836,19971.0
+GD0801 hồi phục,6 tháng,LightGBM,33,4276.1026,21912.0
+GD0801 hồi phục,6 tháng,LightGBM,34,5190.6674,25421.0
+GD0801 hồi phục,6 tháng,LightGBM,35,4816.2051,21293.0
+GD0801 hồi phục,6 tháng,LightGBM,36,3328.9575,21706.0
+GD0801 hồi phục,6 tháng,LightGBM,37,3399.2701,20809.0
+GD0801 hồi phục,6 tháng,LightGBM,38,3219.7389,21092.0
+GD0801 hồi phục,6 tháng,LightGBM,39,3793.1966,22504.0
+GD0801 hồi phục,6 tháng,LightGBM,40,2465.9182,20820.0
+GD0801 hồi phục,6 tháng,LightGBM,41,2341.1916,20305.0
+GD0801 hồi phục,6 tháng,LightGBM,42,3379.7603,17255.0
+GD0801 hồi phục,6 tháng,LightGBM,43,4697.6887,19895.0
+GD0801 hồi phục,6 tháng,LightGBM,44,8241.3259,28843.0
+GD0801 hồi phục,6 tháng,LightGBM,45,6643.7156,29041.0
+GD0801 hồi phục,6 tháng,LightGBM,46,5957.3075,31237.0
+GD0801 hồi phục,6 tháng,LightGBM,47,4610.4441,31349.0
+GD0801 hồi phục,6 tháng,LightGBM,48,4478.7934,32005.0
+GD0801 hồi phục,6 tháng,LightGBM,49,7230.7275,27090.0
+GD0801 hồi phục,6 tháng,LightGBM,50,7304.1118,22844.0
+GD0801 hồi phục,6 tháng,LightGBM,51,5356.9601,25334.0
+GD0801 hồi phục,6 tháng,LightGBM,52,200.6925,2984.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,0,2457.4293,31385.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,1,2731.8219,31534.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,2,2939.2839,32193.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,3,2950.9902,31375.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,4,6483.286,33618.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,5,3791.5993,30027.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,6,3409.906,30577.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,7,2304.8863,31584.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,8,3777.4537,34043.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,9,3077.191,32026.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,10,2406.8308,31639.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,11,2024.1736,26677.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,12,4945.899,27170.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,13,8034.3269,20813.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,14,8323.3439,16596.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,15,6788.9791,18300.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,16,6764.462,17067.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,17,7045.3839,14163.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,18,6416.219,17034.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,19,6893.0984,18303.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,20,6661.7076,19551.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,21,5797.0002,16199.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,22,4485.4287,13222.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,23,6540.3412,19831.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,24,5233.712,16144.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,25,4779.0212,15449.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,26,6059.3561,18272.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,27,5683.7118,17941.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,28,6857.3897,22541.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,29,4424.5026,19266.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,30,3743.6585,20638.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,31,4576.7765,22164.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,32,3279.1506,19971.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,33,4125.1719,21912.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,34,4416.1275,25421.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,35,5371.1117,21293.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,36,3146.4311,21706.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,37,3223.5229,20809.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,38,2851.5766,21092.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,39,3360.2707,22504.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,40,2585.542,20820.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,41,2333.3805,20305.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,42,3335.5176,17255.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,43,5386.1739,19895.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,44,8584.4137,28843.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,45,5808.1963,29041.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,46,4944.8931,31237.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,47,4424.1703,31349.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,48,4100.3106,32005.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,49,6077.1582,27090.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,50,5539.5057,22844.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,51,4086.0885,25334.0
+GD0801 hồi phục,Toàn bộ lịch sử,LightGBM,52,371.9742,2984.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,0,3001.5295,31385.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,1,3197.4106,31534.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,2,3416.7193,32193.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,3,3410.4797,31375.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,4,6635.9256,33618.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,5,3783.626,30027.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,6,3366.9893,30577.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,7,2529.6626,31584.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,8,3455.6963,34043.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,9,3383.5698,32026.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,10,2297.6211,31639.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,11,1895.7068,26677.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,12,5150.3675,27170.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,13,8331.8395,20813.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,14,8611.3002,16596.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,15,6708.5511,18300.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,16,6382.403,17067.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,17,6768.9342,14163.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,18,7036.6498,17034.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,19,7041.4146,18303.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,20,6436.2539,19551.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,21,5845.6776,16199.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,22,4576.7875,13222.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,23,6432.1648,19831.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,24,5548.4433,16144.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,25,4370.0953,15449.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,26,6218.8143,18272.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,27,5324.4012,17941.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,28,6833.3733,22541.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,29,4212.2342,19266.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,30,3744.2913,20638.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,31,4441.0289,22164.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,32,3406.3375,19971.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,33,4061.2755,21912.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,34,4285.4939,25421.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,35,5159.7791,21293.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,36,2907.8862,21706.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,37,3066.5085,20809.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,38,2952.9241,21092.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,39,3054.9935,22504.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,40,2310.8108,20820.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,41,2501.2827,20305.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,42,3123.7325,17255.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,43,5093.8988,19895.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,44,7767.4484,28843.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,45,5877.8896,29041.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,46,4827.325,31237.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,47,4536.313,31349.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,48,4091.2105,32005.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,49,6291.1809,27090.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,50,6460.3446,22844.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,51,3845.7878,25334.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",LightGBM,52,335.6513,2984.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,0,2922.1124,31385.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,1,2915.5317,31534.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,2,3273.6149,32193.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,3,3121.6208,31375.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,4,6884.7045,33618.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,5,3657.3552,30027.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,6,3354.7428,30577.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,7,2191.9827,31584.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,8,3781.0551,34043.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,9,3517.0035,32026.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,10,2505.5996,31639.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,11,1878.2869,26677.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,12,5067.0187,27170.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,13,8330.3083,20813.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,14,8793.8567,16596.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,15,7050.3893,18300.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,16,6188.9593,17067.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,17,7277.8678,14163.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,18,7489.3343,17034.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,19,6747.0719,18303.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,20,6735.3747,19551.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,21,5890.2754,16199.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,22,4492.9625,13222.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,23,6428.91,19831.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,24,5700.6839,16144.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,25,4487.0399,15449.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,26,6230.0381,18272.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,27,5546.3546,17941.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,28,6912.9655,22541.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,29,4398.565,19266.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,30,3829.1857,20638.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,31,4457.5492,22164.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,32,3669.7119,19971.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,33,4080.1579,21912.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,34,4512.497,25421.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,35,5398.9303,21293.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,36,3023.7995,21706.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,37,2883.2855,20809.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,38,2551.3901,21092.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,39,3040.6302,22504.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,40,2383.6012,20820.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,41,2481.746,20305.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,42,3497.3533,17255.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,43,5281.7112,19895.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,44,8368.5068,28843.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,45,5648.5469,29041.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,46,5055.9161,31237.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,47,4019.5575,31349.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,48,4271.2852,32005.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,49,6419.8898,27090.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,50,5991.1647,22844.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,51,3521.4048,25334.0
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",LightGBM,52,340.6828,2984.0

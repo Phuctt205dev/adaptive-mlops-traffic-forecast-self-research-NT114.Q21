@@ -61,9 +61,64 @@
 - **Luôn ghi kèm:** phút tệ nhất và nó rơi vào bước nào, lượt chậm nhất, thời gian từ lúc bắt đầu tới lúc bản mới phục vụ.
 - **Giới hạn:** nội dung mỗi lần phát hành khác nhau (sửa ít hay nhiều phần), nên ghi rõ từng lần đã thay những gì.
 
-### Phép thử 4–7
+### Phép thử 4 — Ngắt mạng một bản sao API (đề xuất 25/12, chờ duyệt, chưa đo)
 
-Chưa khóa. Bảng dự kiến nằm trong kế hoạch; tiêu chí, lý do của các ngưỡng mới (5 s, 10 phút) và cách đo phải viết vào đây trước khi đo từng phép.
+- **Khác phép 2 ở đâu:** bản API vẫn chạy nhưng không ai liên lạc được với nó. Kubernetes phải tự nhận ra rồi ngừng gửi người xem tới đó.
+- **Cách đo:** 30 người xem liên tục. Cắt mọi kết nối vào và ra của một bản API trong 2 phút rồi nối lại; chờ bản đó sẵn sàng rồi thêm 90 giây mới cắt tiếp, đổi bản mỗi lần. Phải cắt được cả kết nối đang mở, không chỉ kết nối mới. Cách cắt cụ thể được thử trên pod nháp và ghi vào đây trước khi đo.
+- **Số lần cắt:** 5.
+
+| Tiêu chí | Ngưỡng | Nguồn |
+| --- | --- | --- |
+| Yêu cầu lỗi trong 2 phút sau khi cắt, gộp cả 5 lần | ≤ 1% | Giữ như phép 2. Cách đếm và lý do gộp giống phép 2 |
+| Hệ thống ngừng gửi người xem tới bản bị cắt | ≤ 60 s ở từng lần | Giữ mức 60 s của phép 2: đây là lúc người xem hết bị ảnh hưởng |
+| Bản bị cắt sẵn sàng lại sau khi nối mạng | ≤ 60 s ở từng lần | Như trên |
+
+- **Đoán trước:** tiêu chí lỗi có nguy cơ không đạt. Kubernetes hỏi thăm mỗi 5 giây và chỉ rút một bản sau 3 lần hỏng, nên trong khoảng 15–30 giây đầu một nửa yêu cầu vẫn tới bản bị cắt.
+- **Cách cắt đã thử trên pod nháp (26/12, 14:54–14:58, chưa phải lần đo):** gắn một container phụ vào mạng của bản API, bỏ mọi gói tin vào và ra (`iptables`), hết giờ thì tự nối lại nên laptop rớt mạng cũng không làm bản đó kẹt. Cắt được cả kết nối đang mở lẫn kết nối mới; pod nháp bị rút sau 18–22 giây.
+- **Điều mới biết từ lần thử:** cắt khoảng 60 giây thì Kubernetes tưởng bản đó hỏng và **khởi động lại nó**. Với API thật, bản đó phải nạp lại model sau khi có mạng, nên tiêu chí thứ ba (sẵn sàng lại ≤ 60 giây) cũng có nguy cơ không đạt. Ngưỡng giữ nguyên như đề xuất ngày 25/12.
+- Mã thử: `results/ops-round2-20261224/pod-nhap/thu_cat_mang.py`.
+
+### Phép thử 5 — Người xem dùng mạng chậm, chập chờn (đề xuất 25/12, chờ duyệt, chưa đo)
+
+- **Cách đo:** 30 người xem ở mọi vùng, đi qua một chương trình trung gian trên laptop để làm chậm mạng. Không đụng vào hệ thống. Mỗi lần 6 phút:
+  - **Phút 1–3, mạng chậm:** thêm 150 ms cho mỗi lượt đi và về, mỗi người tải xuống tối đa 1,6 Mbps, tải lên 750 Kbps. Đây là hồ sơ "Slow 4G" của [Lighthouse](https://github.com/GoogleChrome/lighthouse/blob/main/docs/throttling.md), tương ứng khoảng 25% kết nối 4G chậm nhất.
+  - **Phút 4–6, thêm chập chờn:** vẫn chậm như trên, và mỗi phút mất mạng hẳn 5 giây. Con số 5 giây do nhóm tự chọn, không có nguồn.
+- **Số lần:** 5.
+
+| Tiêu chí (từng lần) | Ngưỡng | Nguồn |
+| --- | --- | --- |
+| Yêu cầu thành công, cả 6 phút | ≥ 99% | Cùng mức với phép 1 |
+| 95% lượt mở cả trang, từng phút ở phút 1–3 | ≤ 5 s | Mới: 3 s của phép 1, cộng 2 s cho phần mạng chậm |
+| Thời gian mở trang ở phút 4–6 | Chỉ ghi, không chấm | Mất mạng 5 giây thì lượt mở trang lúc đó chắc chắn lâu hơn 5 giây, dù hệ thống tốt tới đâu |
+
+- **Giới hạn:** làm chậm ở mức kết nối, không ở mức gói tin; chưa giả lập gói tin bị mất.
+
+### Phép thử 6 — Tắt máy node-03 (đề xuất 25/12, chờ duyệt, chưa đo)
+
+- **Vì sao chọn máy này:** nó chạy Airflow và một bản API. Bản API còn lại, cơ sở dữ liệu và kho tệp ở máy khác, nên web phải tiếp tục chạy.
+- **Cách đo:** 30 người xem liên tục. Tắt máy ảo từ OpenStack, giữ tắt 5 phút, bật lại, chờ mọi thứ sẵn sàng rồi thêm 2 phút.
+- **Số lần:** 3.
+
+| Tiêu chí | Ngưỡng | Nguồn |
+| --- | --- | --- |
+| Yêu cầu lỗi trong 2 phút sau khi tắt, gộp cả 3 lần | ≤ 1% | Giữ như phép 2 |
+| Web vẫn xem được trong lúc máy tắt, sau 2 phút đầu | 0 yêu cầu lỗi | Mới: khi hệ thống đã biết máy tắt thì không còn lý do để lỗi |
+| Mọi thứ sẵn sàng lại sau khi bật máy | ≤ 10 phút ở từng lần | Mới, giải thích ở phép 7 |
+
+- **Đoán trước:** tiêu chí đầu có nguy cơ không đạt nếu máy tắt đột ngột, vì Kubernetes cần một lúc mới coi một máy là đã mất.
+
+### Phép thử 7 — Tắt máy node-01 và node-02 (đề xuất 25/12, chờ duyệt, chưa đo)
+
+- **Biết trước:** node-01 là đường vào duy nhất, node-02 giữ cơ sở dữ liệu và kho tệp duy nhất. Tắt máy nào thì web cũng ngừng. Phép này đo xem hệ thống có **tự** hồi phục không.
+- **Điều kiện bắt buộc trước khi đo:** sao lưu cơ sở dữ liệu và kho tệp ra ngoài cụm; đã thử khôi phục được; người dùng đồng ý lại ngay trước khi tắt.
+- **Cách đo:** tắt máy ảo từ OpenStack 5 phút rồi bật lại, không sửa gì bằng tay.
+- **Số lần:** mỗi máy 1 lần. Quá ít để kết luận chung, chỉ cho biết lần đó diễn ra thế nào.
+
+| Tiêu chí | Ngưỡng | Nguồn |
+| --- | --- | --- |
+| (a) Web không gián đoạn | 0 yêu cầu lỗi | Biết trước là **không đạt**, vẫn ghi vào bảng |
+| (b) Tự chạy lại sau khi bật máy | ≤ 10 phút | Mới: riêng bản API được phép khởi động tối đa 5 phút (60 lần hỏi × 5 giây trong cấu hình), cộng khoảng 5 phút cho máy ảo, Kubernetes và cơ sở dữ liệu |
+| (b) Không mất dữ liệu | Số dòng của mọi bảng và danh sách tệp trước và sau giống nhau | Mới |
 
 ## 3. Kết quả
 
@@ -178,7 +233,7 @@ Phát hành PR #65 (run 196, thay cả API và hai phần train, mang theo PR #6
   - **Hạ tầng cloud nghẽn.** Trong 17:53–18:05, cả ba máy chủ ảo bị mất 48–57% lượng CPU chúng xin dùng (CPU steal), so với 23–26% ở lần 1 và 30–34% ở lần 2; đây gần mức cao nhất trong 6 ngày. Lần đo này vẫn được tính, vì công cụ đo không hỏng và người dùng thật cũng sẽ gặp như vậy.
   - **Model GRU của vùng Washington chạy lãng phí.** Lúc 18:03 hai người cùng mở Washington, và mọi yêu cầu khác tới bản đó phải chờ chúng xong.
   - **Một trong hai bản mới chưa được làm nóng.** CI/CD kiểm qua địa chỉ chung nên chỉ một bản trả lời; bản kia mất 5,1 giây cho lượt Washington đầu tiên, ngay sau khi chuyển người xem.
-- **Đã sửa (25/12, đo trên pod nháp ở mục 3.6, chưa đo khi phát hành thật):** chạy chương trình theo dõi ở pod riêng; biên dịch sẵn model GRU; làm nóng cả hai bản mới. Vì cách sửa đổi tiếp nên **đếm lại từ đầu: cần 3 lần phát hành mới**, cùng tiêu chí.
+- **Đã sửa (25/12, đo trên pod nháp ở mục 3.6, đo khi phát hành thật ở mục 3.7):** chạy chương trình theo dõi ở pod riêng; biên dịch sẵn model GRU; làm nóng cả hai bản mới. Vì cách sửa đổi tiếp nên **đếm lại từ đầu: cần 3 lần phát hành mới**, cùng tiêu chí.
 - Số liệu gốc: `cluster-performance-check/runs/20261225-174211-release`; điểm và CPU: `results/ops-round2-20261224/thu-3-lan-3.json`, `thu-3-lan-3-cpu.json`.
 
 ### 3.6 Thử bản sửa trên pod nháp (25/12, 20:12–20:47) — không dùng để chấm phép 3
@@ -208,3 +263,42 @@ Phát hành PR #65 (run 196, thay cả API và hai phần train, mang theo PR #6
 - **Giới hạn:** ít lượt đo; mỗi lượt nửa lõi chỉ có 5 lượt mở phải tính thật, 5 lượt kia lấy kết quả lưu tạm. Chưa đo tác dụng của việc làm nóng cả hai bản khi phát hành thật. Nếu cloud nghẽn nặng hơn nữa thì vẫn có thể vượt 3 s.
 - **Lượt bị bỏ:** một lượt lúc 20:33 (mã biên dịch sẵn, kiểm tra ở pod riêng), vì laptop mất kết nối tới cụm; đã đo lại.
 - Số liệu gốc: `results/ops-round2-20261224/pod-nhap/` (`so-sanh-*.json`, `chuoi-do.log`, `chuoi-do-2.log`, `guard-that.log`).
+
+### 3.7 Phép thử 3 — lần 1 sau khi đếm lại: **ĐẠT** (25/12, 21:01–21:22)
+
+Phát hành PR #66 (run 198, thay cả API và hai phần train, CD ở chế độ Auto), 30 người xem ở cả 5 vùng.
+
+| Tiêu chí | Kết quả | Ngưỡng | |
+| --- | --- | --- | --- |
+| Phát hành thành công | Bản mới phục vụ từ 21:14:15, thay bản xong 21:19:03, không quay về bản cũ | Thành công | Đạt |
+| Yêu cầu lỗi | 0 / 1.248 | 0 | Đạt |
+| 95% lượt mở trang, phút tệ nhất | 1,46 s (phút 21:10, bản mới chưa nhận người xem) | ≤ 3 s | Đạt |
+
+- **21 trong 21 phút đạt.** Lượt chậm nhất 1,55 s. Từ lúc chuyển người xem, phút tệ nhất là 1,39 s (phút 21:19).
+- **Mốc thời gian:** gộp 21:01:12 → bắt đầu thay bản 21:08 → hai bản mới sẵn sàng 21:11:51 → chuyển người xem 21:14:15 → tắt hết bản cũ 21:16:57 → xong 21:19:03 → người xem dừng 21:22:20. Luôn có ít nhất 2 bản API sẵn sàng.
+- **Bản sửa chạy đúng khi phát hành thật:** chương trình kiểm tra nằm ở container `checks`; cả hai bản mới được kiểm đầy đủ trước khi nhận người xem (`api-preview-1`, `api-preview-2`, mỗi bản 22 yêu cầu, 0 lỗi); 21 lần theo dõi, 0 lỗi. Hai bản đang phục vụ bị kìm CPU trung bình 2–3% số chu kỳ, so với 12–46% ở bản bị chọn trong lần trước.
+- **Điều kiện lần này nhẹ hơn lần trước, phải nói rõ khi so sánh:** CPU steal tính trên 12 phút là 25–39%, so với 49–57% ở lần có phút 10,62 s. Mức này tương đương hoặc cao hơn hai lần không đạt đầu tiên (23–26% và 30–34%). Chưa có lần phát hành nào bằng bản sửa trong lúc cloud nghẽn nặng.
+- **Chưa kết luận phép 3:** còn **2 lần phát hành mới**, cả ba đều phải đạt.
+- Số liệu gốc: `cluster-performance-check/runs/20261225-210010-release`; điểm: `results/ops-round2-20261224/thu-3-lan-4-diem.txt`; biên nhận: `results/git-publish/20261225-separate-checker/receipt/`.
+
+### 3.8 Bật `APP_ENV=production`, và số đo bị chậm vì mạng của máy đo (26/12, 14:31–14:45) — không phải phép thử
+
+Bật chế độ `production` (API từ chối khởi động nếu còn khóa mặc định), thay lần lượt hai bản API tại chỗ, 30 người xem ở cả 5 vùng.
+
+- **Kết quả:** 0/358 yêu cầu lỗi; mỗi bản sẵn sàng lại sau khoảng 1 phút; luôn có ít nhất một bản phục vụ (14:33:38 → 14:36:05). Đây là đổi cấu hình, không phải phát hành, nên **không tính vào phép 3**.
+- **Phút tệ nhất là 3,15 s (14:32), xảy ra trước khi lệnh chạy.** Trong lúc thay bản, phút tệ nhất là 2,50 s.
+- **Đo lại 4 phút sau đó, không ai chạy lệnh gì (14:40:30–14:44:29):** 0/225 yêu cầu lỗi, phút tệ nhất 2,28 s, lượt chậm nhất 3,11 s. Vậy chậm không phải do chế độ mới.
+
+**Vì sao chậm hơn các lần trước:** hôm nay laptop chạy người xem giả lập dùng một mạng Wi-Fi công cộng đông người. Tách thời gian của từng yêu cầu ra thì thấy rõ:
+
+| 95% nhanh hơn mức này | Phép 1 (25/12, 00:04) | Phép 3 (25/12, 21:01) | Bật `production` (26/12, 14:31) | Đo lại (26/12, 14:40) |
+| --- | --- | --- | --- | --- |
+| Mở kết nối (chỉ phụ thuộc đường mạng) | 0,016 s | 0,016 s | 0,58 s | 1,08 s |
+| Tải nội dung trang chính về | 0,017 s | 0,019 s | 0,30 s | 0,53 s |
+| Phút tệ nhất của cả lượt mở trang | 0,38 s | 1,46 s | 3,15 s | 2,28 s |
+
+- **Mạng của máy đo là nguyên nhân chính.** Mở kết nối chậm gấp vài chục lần, trong khi ở phút 14:32 hai bản API gần như rảnh (0,03–0,12 lõi).
+- **Cloud cũng nghẽn hơn** (CPU bị lấy lại ở node-01 / 02 / 03 là 31% / 13% / 13%, so với 8% / 5% / 4% lúc đo phép 1). Phần này góp bao nhiêu thì chưa tách được.
+- **Việc rút ra:** không chấm phép thử nào khi máy đo dùng mạng công cộng. Trước mỗi phép đo, kiểm thời gian mở kết nối; 95% phải dưới 0,05 s thì mới đo. Hai lượt hôm nay không dùng để chấm phép nào.
+- **Giới hạn của phép 1:** năm lần đo đều vào nửa đêm, lúc cloud rảnh; khi ghi vào quyển phải nêu giờ đo.
+- Phần trăm CPU trong bảng là trung bình của `node_cpu_seconds_total{mode="steal"}` trên mỗi máy, tính khác với số ở mục 3.5 và 3.7 nên không so trực tiếp được. Số liệu gốc: `cluster-performance-check/runs/20261226-143118-release` và `20261226-144010-release`.

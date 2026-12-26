@@ -1,10 +1,12 @@
 import unittest
 from io import BytesIO
+from zipfile import ZIP_DEFLATED, ZipFile
 
 import pandas as pd
 
 from backend.app.core.errors import ApplicationError
-from backend.app.services.datasets import validate_training_csv
+from backend.app.services.datasets import scan_training_csv, validate_training_csv
+from src import problem_profiles
 
 
 def build_csv(rows: int = 4380, **overrides) -> bytes:
@@ -54,6 +56,45 @@ class DatasetValidationTests(unittest.TestCase):
             validate_training_csv(build_csv(humidity=[101] * 4380))
 
         self.assertEqual(context.exception.code, "dataset_range_invalid")
+
+    def test_text_that_is_not_utf8_says_how_to_save_it_again(self):
+        content = build_csv(weather_description=["18 °C"] * 4380).decode("utf-8").encode("cp1252")
+        problems, report, validation = scan_training_csv(content)
+
+        self.assertEqual([problem["code"] for problem in problems], ["dataset_csv_invalid"])
+        self.assertIn("not saved as UTF-8", problems[0]["message"])
+        self.assertIn("CSV UTF-8", problems[0]["message"])
+        self.assertEqual((report, validation), ({}, None))
+
+    def test_excel_workbook_named_csv_is_named_as_such(self):
+        workbook = BytesIO()
+        with ZipFile(workbook, "w", ZIP_DEFLATED) as archive:
+            archive.writestr("xl/workbook.xml", "<workbook/>" * 200)
+        problems, _report, validation = scan_training_csv(workbook.getvalue())
+
+        self.assertIsNone(validation)
+        self.assertEqual(problems[0]["code"], "dataset_csv_invalid")
+        self.assertIn("Excel workbook", problems[0]["message"])
+
+    def test_unknown_columns_in_a_new_region_name_every_problem(self):
+        content = b"Date,Rented Bike Count,Hour\n01/12/2017,254,0\n"
+        problems, _report, validation = scan_training_csv(content)
+
+        self.assertIsNone(validation)
+        self.assertEqual([problem["code"] for problem in problems], ["dataset_problem_unknown"])
+        for profile in (problem_profiles.TRAFFIC, problem_profiles.BIKE_RENTALS):
+            self.assertIn(f"{profile.title} needs: ", problems[0]["message"])
+            self.assertIn(profile.target_column, problems[0]["message"])
+
+    def test_columns_shared_by_both_problems_are_not_taken_for_traffic(self):
+        problems, _report, _validation = scan_training_csv(b"date_time,humidity\n2025-01-01 00:00:00,80\n")
+        self.assertEqual(problems[0]["code"], "dataset_problem_unknown")
+
+    def test_region_with_a_problem_still_lists_the_columns_of_its_own_problem(self):
+        problems, _report, _validation = scan_training_csv(b"Date,Hour\n01/12/2017,0\n", problem_profiles.BIKE_RENTALS)
+        self.assertEqual([problem["code"] for problem in problems], ["dataset_schema_invalid"])
+        self.assertIn("rentals", problems[0]["message"])
+        self.assertNotIn("traffic_volume", problems[0]["message"])
 
 
 if __name__ == "__main__":

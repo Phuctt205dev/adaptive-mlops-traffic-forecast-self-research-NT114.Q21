@@ -142,3 +142,39 @@ Tiêu chí 5 nới hơn vì mỗi mạng chỉ chạy một lượt, một seed.
 ### 3.9 Thay đổi so với thiết kế
 
 **26/12, sau bước dò và trước khi chấm: không đổi gì.** Luật ở 3.5 chọn **168 ngày**, và mức này nằm sát giới hạn: trung bình tăng 1,7% (giới hạn 2%), nơi tăng nhiều nhất 4,0% (giới hạn 5%). Vì vậy nó dễ trượt ở nhóm chấm. Đây là điểm yếu của luật "chọn mức thưa nhất còn qua", chưa lường trước khi viết. Nếu 168 ngày trượt thì kết luận chính thức vẫn là giữ 28 ngày như mục 3.7; các mức ở giữa chỉ được ghi vào bảng đánh đổi, không được đem ra thay.
+
+### 3.10 Đợt 2: kiểm lại mức 56 ngày trên dữ liệu mới
+
+*Viết 26/12, sau khi hai loại cây của đợt 1 chấm xong và **trước khi chạy đợt 2**.*
+
+**Vì sao có đợt 2.** Với LightGBM và XGBoost, 168 ngày làm sai số tăng 2,7%, quá giới hạn 2%. RandomForest đang chấm; nó phải tăng dưới 0,5% thì 168 ngày mới đạt. Trượt thì kết luận của đợt 1 là giữ 28 ngày (mục 3.7), và không đổi.
+
+Nhưng bảng của nhóm chấm còn cho thấy một điều: 56 ngày nằm gọn trong giới hạn, và bớt được hơn 40% số lần train. Điều này chỉ biết được **sau khi đã nhìn nhóm chấm**, nên nhóm chấm không còn là bằng chứng độc lập cho mức 56. Muốn dùng nó thì phải kiểm lại trên dữ liệu khác.
+
+- **Chỉ kiểm một mức:** 56 ngày. Mức 84 ngày đã vượt 2% ở nhóm chấm.
+- **Không có đợt 3.** Trượt thì giữ 28 ngày và dừng ở đây.
+- Đợt 2 chạy trong lúc chờ RandomForest của đợt 1. Kết quả chỉ được dùng nếu 168 ngày trượt.
+
+**Dữ liệu mới**, chưa thực nghiệm nào dùng để chọn lịch train hay chọn đầu vào cho mô hình:
+
+| Tình huống | Khoảng | Ghi chú |
+| --- | --- | --- |
+| GD1351_R, GD0801, GD1501_A | 03/2022 → 09/2022 | 7 tháng nằm giữa hai giai đoạn đã dùng; cửa sổ học 24 tháng chứa thời phong tỏa |
+| I‑94 | 10/2013 → 07/2014 | 10 tháng; trước đó chỉ có 12 tháng để học |
+| I‑94 | 07/2015 → 06/2016 | Một năm, thiếu khoảng 1/5 số giờ. Nửa đầu 2016 từng dùng để chỉnh ngưỡng ba mức (E9) |
+
+**Chạy:** ba loại cây trên 5 tình huống mới, bốn lượt lệch nhau như mục 3.2, gồm ba mức + 28 ngày, ba mức + 56 ngày, chỉ lịch 28 ngày, và lịch đều cùng số lần với 56 ngày. Trên nhóm chấm, chạy nốt những phần chưa từng chạy với 56 ngày: RandomForest, LSTM, GRU.
+
+**Đạt khi có đủ năm tiêu chí của mục 3.6**, chặt hơn ở chỗ **cả hai nhóm đều phải qua**:
+
+| # | Tiêu chí | Đạt khi |
+| --- | --- | --- |
+| 1 | Sai số gần như không đổi | Trung bình tăng ≤ 2% ở nhóm mới, và ở nhóm chấm |
+| 2 | Không làm hại nơi nào | Không tình huống nào của hai nhóm tăng quá 5% |
+| 3 | Không chậm hơn sau biến cố | 11 tuần sau phong tỏa: cả GD1351_R và GD0801 tăng ≤ 5% (dữ liệu mới không có biến cố nào) |
+| 4 | Bớt được đáng kể | Số lần train lại giảm ≥ 1/3 ở mỗi nhóm |
+| 5 | Đúng cả với LSTM, GRU | Trung bình 7 tình huống của nhóm chấm, mỗi mạng tăng ≤ 5% |
+
+Đạt thì đổi `drift_scheduled_retrain_days` từ 28 sang 56.
+
+**Dự đoán:** nhóm mới tăng 1–1,5%, giống nhóm chấm. Dễ trượt nhất là I‑94 07/2015 vì thiếu nhiều giờ.

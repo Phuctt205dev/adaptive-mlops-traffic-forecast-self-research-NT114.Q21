@@ -1,6 +1,8 @@
 # E14 — Lịch train lại dự phòng nên cách nhau bao lâu?
 
-> **Cập nhật:** 26/12/2026 · **Trạng thái:** thiết kế (mục 1–3) viết xong **trước khi chạy**; chưa có kết quả.
+> **Cập nhật:** 26/12/2026 · **Trạng thái:** đã chạy, đã kiểm.
+> **Kết luận ngắn:** nới lịch dự phòng từ 28 lên **56 ngày**. Số lần train lại giảm 42% trên nhóm chấm và 49% trên dữ liệu mới; sai số chỉ tăng 1,2% và 0,7%. Thưa tới 168 ngày thì quá tay: sai số tăng 2,7%.
+> **Ba mức có ích lúc nào:** ngay sau biến cố. Trong 11 tuần sau phong tỏa, lịch cố định 56 ngày sai nhiều hơn 9,1% so với cách cũ (ba mức + 28 ngày), còn ba mức + 56 ngày chỉ 1,1%. Tính cả năm thì ba mức **không** sai ít hơn một lịch cố định có cùng số lần train.
 
 Mục 1–3 được chốt **trước khi chạy**. Sau khi chạy, nếu phải đổi điều gì ở đây thì ghi thêm ở mục 3.9, không sửa âm thầm.
 
@@ -178,3 +180,160 @@ Nhưng bảng của nhóm chấm còn cho thấy một điều: 56 ngày nằm g
 Đạt thì đổi `drift_scheduled_retrain_days` từ 28 sang 56.
 
 **Dự đoán:** nhóm mới tăng 1–1,5%, giống nhóm chấm. Dễ trượt nhất là I‑94 07/2015 vì thiếu nhiều giờ.
+
+## 4. Kết quả
+
+### 4.1 Bước 1 — kiểm máy mô phỏng: đạt
+
+Cả 20 ô so sánh (5 tình huống × 4 cách của E10) cho đúng số cũ: WAPE lệch dưới 0,001 điểm, số lần train lại trùng hết ([step1_check.csv](outputs/e14/step1_check.csv)). E14 tính PSI bằng cách nhanh hơn E9 và ra đúng số của E9 ở 1.000/1.000 lần thử.
+
+### 4.2 Bước 2 — dò: luật chọn 168 ngày
+
+Sai số thay đổi bao nhiêu phần trăm so với cách đang chạy, số dương là kém hơn (LightGBM và XGBoost, [step2_probe.csv](outputs/e14/step2_probe.csv)):
+
+| Lịch dự phòng | Số lần train mỗi năm | GD1501_A COVID | GD1501_A hồi phục | GD1501_A ổn định | I‑94 07/2016 | Trung bình |
+| --- | --- | --- | --- | --- | --- | --- |
+| 28 ngày (mốc) | 15,1 | — | — | — | — | — |
+| 42 ngày | 10,7 | −0,6 | +0,4 | 0 | +0,3 | **0** |
+| 56 ngày | 8,7 | +0,4 | +0,8 | −0,2 | −0,2 | **+0,2** |
+| 84 ngày | 7,0 | +0,1 | +1,4 | +0,2 | +0,2 | **+0,5** |
+| 112 ngày | 6,0 | +1,5 | +2,8 | +0,2 | +0,4 | **+1,2** |
+| 168 ngày | 4,9 | +2,7 | +4,0 | 0 | +0,3 | **+1,7** |
+| Không có lịch | 2,5 | +6,1 | +10,4 | +0,5 | +1,6 | **+4,6** |
+
+Mọi mức có lịch đều qua, nên luật chọn mức thưa nhất: **168 ngày**.
+
+### 4.3 Bước 3 và 4 — chấm một lần: 168 ngày trượt
+
+| # | Tiêu chí | Kết quả của 168 ngày |  |
+| --- | --- | --- | --- |
+| 1 | Trung bình 7 tình huống tăng ≤ 2% | Tăng 2,7% (khoảng tin cậy 95%: 2,4 đến 3,1) | **Không đạt** |
+| 2 | Không nơi nào tăng quá 5% | Nhiều nhất 5,04% (GD0801 COVID) | **Không đạt** |
+| 3 | 11 tuần sau phong tỏa: cả hai trạm tăng ≤ 5% | GD1351_R −0,4% · GD0801 +4,0% | Đạt |
+| 4 | Số lần train lại giảm ≥ 1/3 | 101,2 → 36,2 lần, giảm 64% | Đạt |
+| 5 | LSTM, GRU: mỗi mạng tăng ≤ 5% | LSTM +4,5% · GRU +1,1% | Đạt |
+
+Theo mục 3.7, kết luận của đợt 1 là **giữ 28 ngày** ([step3_verdict.json](outputs/e14/step3_verdict.json)).
+
+**Bảng đánh đổi** của cả bảy mức trên nhóm chấm (LightGBM và XGBoost, [step3_scores.csv](outputs/e14/step3_scores.csv)):
+
+| Lịch dự phòng | Số lần train mỗi năm | GD1351_R COVID | GD1351_R hồi phục | GD1351_R ổn định | GD0801 COVID | GD0801 hồi phục | GD0801 ổn định | I‑94 07/2017 | Trung bình | Khoảng tin cậy 95% |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 28 ngày (mốc) | 14,5 | — | — | — | — | — | — | — | — | — |
+| 42 ngày | 10,8 | +1,7 | +0,9 | +0,6 | +0,7 | +1,0 | +0,7 | −0,1 | **+0,8** | 0,5 đến 1,1 |
+| 56 ngày | 8,4 | +2,2 | +1,4 | +1,1 | +2,0 | +0,6 | +1,5 | +0,3 | **+1,3** | 1,0 đến 1,6 |
+| 84 ngày | 6,5 | +3,6 | +2,2 | +1,9 | +2,9 | +2,4 | +1,9 | −0,4 | **+2,1** | 1,7 đến 2,5 |
+| 112 ngày | 6,1 | +1,6 | +2,8 | +2,6 | +5,0 | +3,1 | +2,4 | +0,1 | **+2,5** | 2,1 đến 3,0 |
+| 168 ngày | 5,2 | +1,6 | +3,5 | +3,4 | +4,8 | +2,9 | +3,1 | −0,1 | **+2,7** | 2,3 đến 3,2 |
+| Không có lịch | 3,9 | +1,6 | +5,6 | +10,5 | +5,3 | +2,8 | +3,8 | −0,3 | **+4,2** | 3,6 đến 4,9 |
+
+- Lịch càng thưa thì sai càng nhiều, nhưng tăng chậm. Ở mức 56 ngày, nơi tăng nhiều nhất là 2,2%.
+- Từ 84 ngày trở đi, sai số trung bình vượt 2%. Số lần train cũng bớt chậm dần, vì ba mức vẫn tự gọi train lại.
+- Nhóm dò cho kết quả đẹp hơn nhóm chấm (1,7% so với 2,7%). Ở trạm GD1501_A năm ổn định, lịch thưa hay dày gần như không khác; ở hai trạm của nhóm chấm thì có khác.
+
+### 4.4 Đợt 2 — kiểm lại 56 ngày: đạt cả năm tiêu chí
+
+Trung bình ba loại cây, trong ngoặc là khoảng tin cậy 95% ([step6_verdict.json](outputs/e14/step6_verdict.json)):
+
+| # | Tiêu chí | Dữ liệu mới (5 tình huống) | Nhóm chấm (7 tình huống) |  |
+| --- | --- | --- | --- | --- |
+| 1 | Trung bình tăng ≤ 2% | +0,7% (0,5 đến 0,9) | +1,2% (0,9 đến 1,4) | Đạt |
+| 2 | Không nơi nào tăng quá 5% | Nhiều nhất +1,3% (I‑94 10/2013) | Nhiều nhất +2,0% (GD0801 COVID) | Đạt |
+| 3 | 11 tuần sau phong tỏa: cả hai trạm tăng ≤ 5% | Không có biến cố | GD1351_R −0,3% · GD0801 +2,6% | Đạt |
+| 4 | Số lần train lại giảm ≥ 1/3 | 46,5 → 23,8 lần, giảm 49% | 101,2 → 58,8 lần, giảm 42% | Đạt |
+| 5 | LSTM, GRU: mỗi mạng tăng ≤ 5% | Không chạy | LSTM +1,4% · GRU +0,6% | Đạt |
+
+Từng tình huống mới ([step6_scores.csv](outputs/e14/step6_scores.csv)):
+
+| Tình huống mới | WAPE lịch 28 ngày | WAPE lịch 56 ngày | Thay đổi (%) | Số lần train lại |
+| --- | --- | --- | --- | --- |
+| GD1351_R 03/2022 | 10,3% | 10,4% | +0,9 | 7,5 → 3,8 |
+| GD0801 03/2022 | 19,6% | 19,8% | +0,9 | 7,8 → 4,0 |
+| GD1501_A 03/2022 | 15,5% | 15,5% | 0 | 7,5 → 4,2 |
+| I‑94 10/2013 | 9,2% | 9,3% | +1,3 | 10,8 → 5,2 |
+| I‑94 07/2015 | 8,2% | 8,2% | +0,2 | 13,0 → 6,5 |
+
+Dữ liệu mới chưa từng dùng để chọn lịch, và kết quả ở đó còn tốt hơn nhóm chấm. Theo luật viết sẵn ở mục 3.10: **đổi lịch dự phòng từ 28 sang 56 ngày**.
+
+### 4.5 Ba mức có hơn một lịch cố định không? (câu hỏi Q2)
+
+![Số lần train và sai số](figures/E14-1-danh-doi.png)
+
+*Cách đọc hình:* mỗi chấm là một lịch. Càng xuống dưới thì sai càng ít, càng sang trái thì càng ít lần train lại. Hình trái, hai đường gần chồng lên nhau: tính cả năm, sai số do **số lần train** quyết định, không do cách chọn ngày. Hình phải, đường xanh nằm dưới hẳn: ngay sau biến cố, train đúng lúc mới quan trọng.
+
+Thay đổi so với ba mức + lịch 28 ngày, trên nhóm chấm (LightGBM và XGBoost, hai loại có chạy đủ các cách):
+
+| Cách quyết định | Số lần train mỗi năm | Sai số cả năm (%) | Riêng 11 tuần sau phong tỏa (%) |
+| --- | --- | --- | --- |
+| Ba mức + lịch 28 ngày (trước đây) | 14,5 | 0 | 0 |
+| **Ba mức + lịch 56 ngày (mới)** | 8,4 | +1,3 | +1,1 |
+| Lịch đều, cùng số lần với dòng trên | 8,4 | +1,3 | +4,3 |
+| Chỉ lịch 28 ngày | 13,0 | +0,2 | +4,4 |
+| Chỉ lịch 42 ngày | 8,5 | +1,1 | +6,9 |
+| Chỉ lịch 56 ngày | 6,5 | +1,9 | +9,1 |
+
+Chấm theo hai luật viết sẵn ở mục 3.6 (ba loại cây):
+
+| Luật | Kết quả của ba mức + 56 ngày | |
+| --- | --- | --- |
+| *Ít hơn mà không kém* lịch cố định 28 ngày: số lần train giảm ≥ 1/3, sai số tăng ≤ 2% | Nhóm chấm: 91 → 59 lần (giảm 35%), sai số tăng 0,9%. Nhóm mới: giảm 49%, sai số tăng 0,6% | **Đúng** |
+| *Chọn đúng lúc*: so với lịch đều cùng số lần, hai năm COVID thấp hơn ≥ 2% | +0,2% | **Ngang** |
+
+**Viết được trong khóa luận:** với lịch dự phòng 56 ngày, cơ chế ba mức dùng ít lần train hơn lịch cố định 28 ngày từ một phần ba đến một nửa, sai số cả năm tăng dưới 1%. Bớt được là nhờ lịch thưa hơn. Vai trò của ba mức là giữ cho lịch thưa vẫn an toàn khi có biến cố.
+
+**Không viết được:** "ba mức chọn đúng lúc nên sai ít hơn lịch cố định". Tính cả năm thì không đúng.
+
+![Ngày train lại](figures/E14-2-ngay-train.png)
+
+*Cách đọc hình:* mỗi chấm là một lần train lại. Năm có phong tỏa, ba mức gọi train dồn dập từ ngày 24/03/2020, còn lịch cố định vẫn đều đều. Năm ổn định gần như chỉ còn lịch gọi, nên nới lịch bớt được hơn một nửa.
+
+### 4.6 Hiểu kết quả thế nào
+
+**Mô hình cũ đi chậm.** Bảng dưới so một mô hình cũ với mô hình vừa train, trên cùng bốn tuần dữ liệu (sai thêm bao nhiêu phần trăm; LightGBM, XGBoost):
+
+| Mô hình cũ hơn bao nhiêu tuần | 4 | 8 | 12 | 16 | 24 |
+| --- | --- | --- | --- | --- | --- |
+| Glasgow, năm phong tỏa | +6,2 | +9,9 | +11,9 | +15,0 | +18,0 |
+| Glasgow, năm hồi phục | +3,2 | +5,9 | +6,8 | +7,7 | +7,8 |
+| Glasgow, năm ổn định | +2,7 | +3,6 | +4,6 | +6,0 | +5,0 |
+| I‑94 | −0,8 | −1,1 | −0,9 | −1,1 | −0,5 |
+
+- Lúc ổn định, để mô hình cũ thêm vài tuần chỉ sai thêm vài phần trăm. Vì vậy train dày hơn 56 ngày không thêm được bao nhiêu.
+- Năm phong tỏa, mô hình cũ đi nhanh gấp đôi. Vì vậy vẫn cần ba mức để gọi train sớm.
+- **Vì sao tính cả năm ba mức không hơn lịch đều cùng số lần:** ba mức dồn nhiều lần train vào vài tuần đầu, nên phần còn lại của năm dùng mô hình cũ hơn. Với lịch 56 ngày, trung bình hai trạm, ba mức sai ít hơn 2,9% trong 11 tuần sau phong tỏa, nhưng sai nhiều hơn 1,0% ở bốn tháng kế tiếp và 2,6% ở năm tháng cuối.
+
+**So với dự đoán** (mục 3.8 và 3.10):
+
+- Đúng: I‑94 gần như không đổi; Glasgow ổn định và hồi phục tăng 1–2% ở 56 ngày.
+- Sai: năm COVID cũng tăng sai số, bằng hoặc hơn các năm khác; 84 ngày chỉ tăng khoảng 2%, không phải 3–5%; ba mức không hơn lịch đều ở cả năm COVID, chỉ hơn trong 11 tuần đầu.
+- Dữ liệu mới tăng ít hơn dự đoán (dưới 1%). Nơi lo nhất là I‑94 07/2015 lại gần như không đổi.
+
+## 5. Đề xuất
+
+| # | Đề xuất | Trạng thái |
+| --- | --- | --- |
+| 1 | Đổi `drift_scheduled_retrain_days` từ 28 sang 56 | Làm trong cùng PR |
+| 2 | Tách thời gian chờ Activate thành cài đặt riêng, giữ 28 ngày (`drift_pending_candidate_days`) | Làm trong cùng PR. Trước đây hai việc dùng chung một số: nới lịch mà không tách thì sau một biến cố, hệ thống sẽ ngừng gọi train lại tới 56 ngày nếu mô hình mới chưa được bật |
+| 3 | Vùng ít biến động như I‑94 có thể dùng lịch thưa hơn nữa | Để sau. Mới thấy ở một nơi, và cần cách nhận ra vùng nào như vậy |
+
+**Lợi ích thực tế:** mỗi vùng bớt khoảng 6 lượt train một năm (14,5 → 8,4), tức là bớt 6 lần dùng Kaggle và 6 lần người quản trị phải xem rồi bấm Activate.
+
+## 6. Giới hạn
+
+- Chỉ có **một** biến cố thật (phong tỏa 2020) ở hai trạm cùng thành phố. Phần "ngay sau biến cố" dựa trên đó.
+- Mức 56 ngày được chú ý sau khi nhìn nhóm chấm, nên số của nhóm chấm có thể hơi đẹp. Bằng chứng độc lập là 5 tình huống mới.
+- Ba trạm Glasgow của nhóm mới vẫn là các trạm cũ, chỉ khác thời gian.
+- LSTM, GRU chỉ chạy một lượt, một seed, và không chạy trên nhóm mới.
+- Mô phỏng coi mô hình mới được dùng ngay. Trên hệ thống thật, bấm Activate trễ bao nhiêu thì mô hình đang dùng cũ thêm bấy nhiêu.
+- Chưa thử với dữ liệu tự tạo (TP.HCM, Hà Nội) và thuê xe Washington: hai nơi đầu không có biến động thật, nơi sau quá ngắn.
+
+## 7. Chạy lại
+
+Từ thư mục gốc của repo, `python experiments/scripts/` rồi:
+
+1. `e14_step1_check.py` → `e14_step2_probe.py` (9 phút)
+2. `e14_step3_score.py run LightGBM`, `run XGBoost`, `run RandomForest` (7, 13 và 98 phút) → `e14_step4_networks.py` (84 phút) → `e14_step3_score.py verdict`
+3. `e14_step6_confirm.py trees` với từng loại cây (4, 6 và 69 phút), `networks` (12 phút), rồi `verdict`
+4. `e14_tables.py` in mọi bảng ở mục 4; `e14_figure.py` vẽ hai hình
+
+Thời gian đo trên máy 8 luồng (i5‑10210U), có lúc nhiều bước chạy cùng nhau. Python 3.11, LightGBM 4.6.0, XGBoost 3.2.0, scikit-learn 1.9.0; seed 42.

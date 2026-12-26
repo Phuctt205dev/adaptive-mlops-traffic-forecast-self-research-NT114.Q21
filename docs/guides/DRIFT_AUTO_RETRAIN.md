@@ -51,20 +51,21 @@ Từ bản này, **drift được quyết định bằng chính số xe**:
 | --- | --- | --- |
 | PSI của `traffic_volume` (hàm `calculate_traffic_drift` trong `src/feature_drift.py`) | **Cảnh báo và retrain** | cảnh báo 1,0; retrain 1,5 (ba mức ở trên) |
 | PSI/JS của 13 cột thời tiết, ngày lễ | Chỉ **hiển thị tham khảo** | như cũ (0,2 / 0,15, ≥ 2 cột) |
-| Tuổi dữ liệu của model active (ngày kiểm − `train_end_date`) | **Retrain định kỳ** | `drift_scheduled_retrain_days = 28` (0 = tắt) |
+| Tuổi dữ liệu của model active (ngày kiểm − `train_end_date`) | **Retrain định kỳ** | `drift_scheduled_retrain_days = 56` (0 = tắt) |
 
 Lý do và số đo ở [E3](../../experiments/E3-drift-retrain.md): tín hiệu thời tiết
 báo ≈ 98% kể cả khi chắc chắn không có drift (điểm J = 0); PSI số xe > 1,0 báo
 nhầm 5%, phát hiện giảm đột ngột 30% sau 5 ngày; với model hiện tại sai số giảm
-đều theo số lần retrain nên cần thêm retrain định kỳ.
+đều theo số lần retrain nên cần thêm retrain định kỳ. [E14](../../experiments/E14-lich-train-du-phong.md)
+(26/12/2026) nới lịch từ 28 thành **56 ngày**: số lần train lại giảm gần một nửa, sai số chỉ tăng khoảng 1%.
 
 Quy tắc tự retrain (chỉ khi vùng bật **Auto retrain** và công tắc toàn hệ thống bật):
 
 1. **Mức Retrain** → retrain, lý do `traffic_drift`. Bỏ qua (`candidate_pending`)
-   nếu trong 28 ngày qua đã có lượt retrain tự động **từ chính model active này**
+   nếu trong 28 ngày qua (`drift_pending_candidate_days`, không phụ thuộc lịch) đã có lượt retrain tự động **từ chính model active này**
    — model mới của lượt đó đang chờ Activate, retrain lại chỉ lặp cùng việc.
    Admin bấm Check now kèm force vẫn retrain được.
-2. Chưa tới mức Retrain, **dữ liệu của model active đã cũ ≥ 28 ngày** và 28 ngày qua chưa
+2. Chưa tới mức Retrain, **dữ liệu của model active đã cũ ≥ 56 ngày** và 56 ngày qua chưa
    có lượt retrain tự động nào (không tính lượt lỗi/hủy) → retrain, lý do `scheduled`.
 3. Các chặn cũ giữ nguyên: đang có training chạy (`training_already_running`),
    thời gian chờ 72 giờ (`cooldown_active`).

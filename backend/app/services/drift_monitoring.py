@@ -163,18 +163,18 @@ def _retrain_reason(db: Session, region_id: uuid.UUID, model_id, train_end, curr
     """Return (reason, skip_reason) for an automatic retrain, before running/cooldown guards.
 
     - traffic drift (level "retrain", not "warning"): retrain, unless a drift retrain from
-      this same active model is still recent (its candidate is waiting for Activate;
-      retraining again would only repeat the same work every cooldown period);
+      this same active model ran in the last `drift_pending_candidate_days` (its candidate is
+      waiting for Activate; retraining again would only repeat the same work every cooldown period);
     - otherwise scheduled: when the active model's data ends `drift_scheduled_retrain_days`
       or more before the check and no drift retrain ran in that period.
     """
-    days = int(settings.drift_scheduled_retrain_days)
-    recent = _recent_drift_retrains(db, region_id, days) if days > 0 else []
     if traffic_drift:
-        if any((run.configuration_json or {}).get("retrain_source_model_id") == str(model_id) for run in recent):
+        pending = _recent_drift_retrains(db, region_id, settings.drift_pending_candidate_days)
+        if any((run.configuration_json or {}).get("retrain_source_model_id") == str(model_id) for run in pending):
             return None, "candidate_pending"
         return REASON_TRAFFIC, None
-    if days > 0 and current_end - train_end >= pd.Timedelta(days=days) and not recent:
+    days = int(settings.drift_scheduled_retrain_days)
+    if days > 0 and current_end - train_end >= pd.Timedelta(days=days) and not _recent_drift_retrains(db, region_id, days):
         return REASON_SCHEDULED, None
     return None, None
 

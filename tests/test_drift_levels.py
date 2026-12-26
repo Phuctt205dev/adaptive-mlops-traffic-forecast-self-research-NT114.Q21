@@ -186,7 +186,7 @@ class DailyCheckTests(unittest.TestCase):
                 self.assertEqual((result[1]["error_growth"]["value"], result[1]["error_growth"]["reason"]), (None, reason))
 
     def test_schedule_still_retrains_during_a_warning(self):
-        check, summary = self.check("2026-03-30", 1.2)   # 29 days after training
+        check, summary = self.check("2026-03-30", 1.2, drift_scheduled_retrain_days=28)   # 29 days after training
         self.assertEqual(check.status, DriftCheckStatus.RETRAIN_TRIGGERED)
         self.assertEqual(summary["drift_level"], "warning")
         self.assertEqual(check.feature_drift_json["retrain_reason"], "scheduled")

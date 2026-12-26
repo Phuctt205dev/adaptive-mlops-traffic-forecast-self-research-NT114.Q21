@@ -181,6 +181,16 @@ Nhưng bảng của nhóm chấm còn cho thấy một điều: 56 ngày nằm g
 
 **Dự đoán:** nhóm mới tăng 1–1,5%, giống nhóm chấm. Dễ trượt nhất là I‑94 07/2015 vì thiếu nhiều giờ.
 
+### 3.11 Kiểm thêm hai vùng dữ liệu tự tạo
+
+*Viết 26/12, sau khi đợt 2 đạt và **trước khi chạy** phép kiểm này.*
+
+**Vì sao.** Việc kiểm hằng ngày của hệ thống lấy mốc là hôm nay. Vùng nào dữ liệu đã dừng từ trước thì bị bỏ qua: Glasgow, I‑94 và thuê xe đều dừng trong khoảng 2012–2023. Vì vậy trên hệ thống hiện nay, lịch mới chỉ tác động tới hai vùng dữ liệu tự tạo là TP.HCM và Hà Nội, mà E14 chưa chạy hai vùng này.
+
+- **Chạy:** TP.HCM cả năm 2026, Hà Nội cả năm 2027 (dữ liệu Hà Nội bắt đầu từ 01/2026, cần 12 tháng để học). Ba loại cây, bốn lượt lệch nhau, ba mức + 28 ngày và ba mức + 56 ngày.
+- **Không dùng để chọn:** kết luận của đợt 2 giữ nguyên. Nhưng nếu một trong hai vùng tăng quá 5% thì chưa đưa lịch mới lên hệ thống.
+- **Dự đoán:** chênh dưới 1%, vì trong dữ liệu tự tạo các ngày độc lập với nhau ([E10](E10-dau-vao-nhom-cay.md), mục 4.7), nên mô hình mới không biết thêm điều gì.
+
 ## 4. Kết quả
 
 ### 4.1 Bước 1 — kiểm máy mô phỏng: đạt

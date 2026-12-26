@@ -153,6 +153,30 @@ class RetrainDecisionTests(unittest.TestCase):
         self.assertEqual(result["drift_report"]["retrain_skip_reason"], "candidate_pending")
         trigger.assert_not_called()
 
+    def test_the_schedule_does_not_change_how_long_a_candidate_blocks_drift(self):
+        # E14 widened the schedule. One setting used to serve both: 84 days would have blocked drift retrains for 84 days.
+        self.add_run(days_ago=29, source_model=self.model_id)
+        for scheduled_days in (0, 28, 56, 84):
+            with self.subTest(scheduled_days=scheduled_days):
+                result, trigger = self.check(traffic=True, scheduled_days=scheduled_days)
+                self.assertEqual(result["drift_report"]["retrain_reason"], "traffic_drift")
+                trigger.assert_called_once()
+        self.add_run(days_ago=27, source_model=self.model_id)
+        for scheduled_days in (0, 28, 56, 84):
+            with self.subTest(scheduled_days=scheduled_days, waiting=True):
+                result, trigger = self.check(traffic=True, scheduled_days=scheduled_days)
+                self.assertEqual(result["drift_report"]["retrain_skip_reason"], "candidate_pending")
+                trigger.assert_not_called()
+
+    def test_default_schedule_is_the_one_confirmed_in_e14(self):
+        days = Settings().drift_scheduled_retrain_days
+        self.assertEqual((days, Settings().drift_pending_candidate_days), (56, 28))
+        start = pd.Timestamp("2026-01-03")
+        for age, expected in ((days - 1, None), (days, "scheduled")):
+            with self.subTest(age=age):
+                result, _ = self.check(train_end="2026-01-03", current_end=str(start + pd.Timedelta(days=age)), scheduled_days=days)
+                self.assertEqual(result["drift_report"].get("retrain_reason"), expected)
+
     def test_traffic_drift_after_a_new_model_is_activated_retrains(self):
         self.add_run(days_ago=4, source_model=uuid.uuid4())   # retrain came from the previous active model
         result, trigger = self.check(traffic=True)

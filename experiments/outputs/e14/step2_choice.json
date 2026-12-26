@@ -1,0 +1,35 @@
+{
+  "every": 168,
+  "levels": {
+    "42": {
+      "mean": 0.02,
+      "worst": 0.37,
+      "passes": true
+    },
+    "56": {
+      "mean": 0.21,
+      "worst": 0.79,
+      "passes": true
+    },
+    "84": {
+      "mean": 0.47,
+      "worst": 1.43,
+      "passes": true
+    },
+    "112": {
+      "mean": 1.21,
+      "worst": 2.78,
+      "passes": true
+    },
+    "168": {
+      "mean": 1.73,
+      "worst": 3.98,
+      "passes": true
+    },
+    "không có lịch": {
+      "mean": 4.64,
+      "worst": 10.42,
+      "passes": false
+    }
+  }
+}

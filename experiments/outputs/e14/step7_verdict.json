@@ -1,0 +1,24 @@
+{
+  "mean": -0.04,
+  "worst": -0.0,
+  "by_situation": {
+    "TP.HCM 2026": -0.07,
+    "Hà Nội 2027": -0.0
+  },
+  "interval_95": [
+    -0.3,
+    0.24
+  ],
+  "retrains": {
+    "28 days": {
+      "TP.HCM 2026": 13.0,
+      "Hà Nội 2027": 13.0
+    },
+    "56 days": {
+      "TP.HCM 2026": 6.5,
+      "Hà Nội 2027": 6.5
+    }
+  },
+  "from_drift": 0,
+  "no city more than 5% worse": true
+}

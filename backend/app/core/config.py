@@ -102,8 +102,11 @@ class Settings(BaseSettings):
     drift_warning_checks: int = 3
     # ... or when the last week's error is this much larger than the model's first week (.5 = 50%).
     drift_error_growth_threshold: float = .5
-    # Automatic retrain when the active model's training data is this old (0 disables). E3: 28 days.
-    drift_scheduled_retrain_days: int = 28
+    # Automatic retrain when the active model's training data is this old (0 disables). E3: 28 days, E14: 56.
+    drift_scheduled_retrain_days: int = 56
+    # After a drift retrain, the same active model is not retrained again for this long: the new model waits for
+    # Activate. Separate from the schedule, so that a wider schedule never slows the reaction to drift.
+    drift_pending_candidate_days: int = 28
     drift_auto_retrain: bool = True
     drift_auto_promote: bool = False
     drift_retrain_window_months: int = 24

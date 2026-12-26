@@ -170,7 +170,7 @@ WAPE cả năm (số lần retrain):
 | Thành phần | Thay đổi |
 | --- | --- |
 | `src/feature_drift.py` | Thêm `calculate_traffic_drift` (PSI của `traffic_volume`) |
-| `backend/app/core/config.py` | `drift_traffic_psi_threshold = 1.0`, `drift_scheduled_retrain_days = 28` |
+| `backend/app/core/config.py` | `drift_traffic_psi_threshold = 1.0`, `drift_scheduled_retrain_days = 28` ([E14](E14-lich-train-du-phong.md), 26/12/2026, nới thành 56) |
 | `backend/app/services/drift_monitoring.py` | Drift = PSI số xe > 1,0 (thời tiết chỉ lưu tham khảo); retrain định kỳ khi dữ liệu model ≥ 28 ngày; bỏ qua `candidate_pending` khi lượt retrain từ chính model active còn chờ Activate; ghi `trigger_reason`; không đổi schema DB |
 | Tab Drift (`frontend/src/main.jsx`, `driftText.js`, `styles.css`) | Ô Traffic change (PSI); thời tiết ghi "(reference)"; trạng thái Scheduled retrain nền xanh dương; lý do retrain/bỏ qua bằng lời; lịch sử có cột Traffic PSI và lý do; lần kiểm cũ hiển thị như trước |
 | Kiểm tra | 16 test backend mới (`tests/test_drift_traffic_decision.py`), 8 test chữ (`frontend/tests/driftText.test.js`), 7 ca trình duyệt (`frontend/tests/check_drift_ui.py`); toàn bộ 1.051 test Python và 45 test frontend đạt; `scripts/drift/check_auto_retrain_ui.py` vẫn 10/10 |

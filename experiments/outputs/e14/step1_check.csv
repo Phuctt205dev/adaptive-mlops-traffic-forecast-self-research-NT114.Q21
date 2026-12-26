@@ -1,0 +1,21 @@
+scenario,policy,wape,wape_e10,retrains,retrains_e10,from_schedule,from_schedule_e10
+Glasgow COVID,Không cập nhật,20.1055,20.1055,0,0,0,0
+Glasgow COVID,Theo lịch 28 ngày,16.9554,16.9554,13,13,13,13
+Glasgow COVID,Ba mức,16.564,16.564,18,18,8,8
+Glasgow COVID,Đối chứng: lịch cùng số lần,16.4566,16.4566,18,18,18,18
+Glasgow ổn định,Không cập nhật,9.9891,9.9891,0,0,0,0
+Glasgow ổn định,Theo lịch 28 ngày,8.9627,8.9627,13,13,13,13
+Glasgow ổn định,Ba mức,8.951,8.951,14,14,12,12
+Glasgow ổn định,Đối chứng: lịch cùng số lần,8.8696,8.8696,14,14,14,14
+I-94 (M0 đến 07/2016),Không cập nhật,8.2386,8.2387,0,0,0,0
+I-94 (M0 đến 07/2016),Theo lịch 28 ngày,8.1095,8.1096,13,13,13,13
+I-94 (M0 đến 07/2016),Ba mức,8.0842,8.0844,13,13,12,12
+I-94 (M0 đến 07/2016),Đối chứng: lịch cùng số lần,8.0582,8.0582,13,13,13,13
+I-94 (M0 đến 01/2017),Không cập nhật,6.6773,6.6773,0,0,0,0
+I-94 (M0 đến 01/2017),Theo lịch 28 ngày,6.5924,6.5924,13,13,13,13
+I-94 (M0 đến 01/2017),Ba mức,6.5924,6.5924,13,13,13,13
+I-94 (M0 đến 01/2017),Đối chứng: lịch cùng số lần,6.5601,6.5601,13,13,13,13
+I-94 (M0 đến 07/2017),Không cập nhật,7.1416,7.1416,0,0,0,0
+I-94 (M0 đến 07/2017),Theo lịch 28 ngày,7.1906,7.1906,13,13,13,13
+I-94 (M0 đến 07/2017),Ba mức,7.1906,7.1906,13,13,13,13
+I-94 (M0 đến 07/2017),Đối chứng: lịch cùng số lần,7.123,7.1232,13,13,13,13

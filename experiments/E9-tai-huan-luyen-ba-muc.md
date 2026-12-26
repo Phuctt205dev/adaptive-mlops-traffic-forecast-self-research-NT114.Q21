@@ -388,7 +388,7 @@ Lượt chạy đầu lộ ra một lỗi hiển thị: số ngày liên tiếp 
 | --- | --- | --- |
 | 1 | **Huấn luyện bản cuối trên 100% cửa sổ**, sau khi đã chấm điểm trên 15% cuối | Cải thiện lớn nhất và đều nhất, ở cả model cây, LSTM và GRU |
 | 2 | **Đưa ba mức lên với 1,0 / 1,5 / 3 lần kiểm / 50%** | Đủ ba tiêu chí của đề cương, có bước chỉ cảnh báo, sai số không tệ hơn. Ghi rõ hạn chế: bắt giảm 30% trong 7 ngày là 82%, cách cũ 88% |
-| 3 | **Giữ lịch 28 ngày** | Ở nơi ổn định, phần lớn lợi ích đến từ việc retrain đều đặn |
+| 3 | **Giữ lịch 28 ngày** ([E14](E14-lich-train-du-phong.md), 26/12/2026, nới thành 56 ngày) | Ở nơi ổn định, phần lớn lợi ích đến từ việc retrain đều đặn |
 
 **So với dự đoán ở mục 3.9:** dự đoán 1, 2, 4 đúng. Dự đoán 3 **sai**: "sai số tăng" không bắt được ca mùa vắng, vì nó chỉ được xét khi PSI đã vượt ngưỡng cảnh báo.
 

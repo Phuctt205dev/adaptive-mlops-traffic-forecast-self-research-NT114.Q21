@@ -1,0 +1,757 @@
+week,error,actual,situation,algorithm,way,every
+0,3070.2,37045.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,28
+1,3061.6,35689.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,28
+2,2799.4,36086.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,28
+3,4092.1,37944.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,28
+4,5793.3,35843.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,28
+5,2411.8,22135.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,28
+6,4248.8,33042.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,28
+7,3681.3,36023.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,28
+8,3190.9,34732.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,28
+9,3809.7,37460.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,28
+10,3137.3,36408.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,28
+11,4014.1,36662.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,28
+12,2994.4,34974.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,28
+13,5328.3,36023.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,28
+14,3441.6,36746.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,28
+15,3052.0,37669.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,28
+16,7809.7,42380.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,28
+17,4474.0,35506.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,28
+18,5791.9,37127.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,28
+19,2759.1,35033.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,28
+20,3555.0,36967.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,28
+21,2930.7,38182.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,28
+22,2810.0,38723.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,28
+23,3554.9,39856.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,28
+24,3991.3,40689.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,28
+25,3139.2,40872.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,28
+26,3228.9,38495.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,28
+27,2489.2,38081.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,28
+28,3985.8,36815.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,28
+29,3160.5,36522.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,28
+30,2359.7,22213.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,28
+0,3070.2,37045.0,GD1351_R 03/2022,RandomForest,chỉ lịch,28
+1,3061.6,35689.0,GD1351_R 03/2022,RandomForest,chỉ lịch,28
+2,2799.4,36086.0,GD1351_R 03/2022,RandomForest,chỉ lịch,28
+3,4092.1,37944.0,GD1351_R 03/2022,RandomForest,chỉ lịch,28
+4,5793.3,35843.0,GD1351_R 03/2022,RandomForest,chỉ lịch,28
+5,2411.8,22135.0,GD1351_R 03/2022,RandomForest,chỉ lịch,28
+6,4248.8,33042.0,GD1351_R 03/2022,RandomForest,chỉ lịch,28
+7,3681.3,36023.0,GD1351_R 03/2022,RandomForest,chỉ lịch,28
+8,3190.9,34732.0,GD1351_R 03/2022,RandomForest,chỉ lịch,28
+9,3809.7,37460.0,GD1351_R 03/2022,RandomForest,chỉ lịch,28
+10,3137.3,36408.0,GD1351_R 03/2022,RandomForest,chỉ lịch,28
+11,4014.1,36662.0,GD1351_R 03/2022,RandomForest,chỉ lịch,28
+12,2994.4,34974.0,GD1351_R 03/2022,RandomForest,chỉ lịch,28
+13,5328.3,36023.0,GD1351_R 03/2022,RandomForest,chỉ lịch,28
+14,3441.6,36746.0,GD1351_R 03/2022,RandomForest,chỉ lịch,28
+15,3052.0,37669.0,GD1351_R 03/2022,RandomForest,chỉ lịch,28
+16,7809.7,42380.0,GD1351_R 03/2022,RandomForest,chỉ lịch,28
+17,4474.0,35506.0,GD1351_R 03/2022,RandomForest,chỉ lịch,28
+18,5791.9,37127.0,GD1351_R 03/2022,RandomForest,chỉ lịch,28
+19,2759.1,35033.0,GD1351_R 03/2022,RandomForest,chỉ lịch,28
+20,3555.0,36967.0,GD1351_R 03/2022,RandomForest,chỉ lịch,28
+21,2930.7,38182.0,GD1351_R 03/2022,RandomForest,chỉ lịch,28
+22,2810.0,38723.0,GD1351_R 03/2022,RandomForest,chỉ lịch,28
+23,3554.9,39856.0,GD1351_R 03/2022,RandomForest,chỉ lịch,28
+24,3991.3,40689.0,GD1351_R 03/2022,RandomForest,chỉ lịch,28
+25,3139.2,40872.0,GD1351_R 03/2022,RandomForest,chỉ lịch,28
+26,3228.9,38495.0,GD1351_R 03/2022,RandomForest,chỉ lịch,28
+27,2489.2,38081.0,GD1351_R 03/2022,RandomForest,chỉ lịch,28
+28,3985.8,36815.0,GD1351_R 03/2022,RandomForest,chỉ lịch,28
+29,3160.5,36522.0,GD1351_R 03/2022,RandomForest,chỉ lịch,28
+30,2359.7,22213.0,GD1351_R 03/2022,RandomForest,chỉ lịch,28
+0,3070.2,37045.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,56
+1,3064.3,35689.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,56
+2,2814.2,36086.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,56
+3,4155.3,37944.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,56
+4,5819.4,35843.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,56
+5,2396.9,22135.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,56
+6,4295.1,33042.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,56
+7,3687.6,36023.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,56
+8,3214.5,34732.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,56
+9,3837.3,37460.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,56
+10,3228.7,36408.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,56
+11,4105.4,36662.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,56
+12,3019.2,34974.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,56
+13,5422.4,36023.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,56
+14,3434.3,36746.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,56
+15,3067.4,37669.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,56
+16,7899.6,42380.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,56
+17,4421.1,35506.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,56
+18,5749.4,37127.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,56
+19,2866.7,35033.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,56
+20,3535.7,36967.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,56
+21,2998.9,38182.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,56
+22,2815.4,38723.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,56
+23,3644.9,39856.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,56
+24,4014.2,40689.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,56
+25,3198.9,40872.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,56
+26,3322.2,38495.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,56
+27,2513.7,38081.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,56
+28,3975.0,36815.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,56
+29,3154.7,36522.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,56
+30,2380.7,22213.0,GD1351_R 03/2022,RandomForest,ba mức + lịch,56
+0,3070.2,37045.0,GD1351_R 03/2022,RandomForest,lịch đều cùng số lần,56
+1,3064.3,35689.0,GD1351_R 03/2022,RandomForest,lịch đều cùng số lần,56
+2,2837.3,36086.0,GD1351_R 03/2022,RandomForest,lịch đều cùng số lần,56
+3,4186.2,37944.0,GD1351_R 03/2022,RandomForest,lịch đều cùng số lần,56
+4,5823.1,35843.0,GD1351_R 03/2022,RandomForest,lịch đều cùng số lần,56
+5,2381.0,22135.0,GD1351_R 03/2022,RandomForest,lịch đều cùng số lần,56
+6,4259.2,33042.0,GD1351_R 03/2022,RandomForest,lịch đều cùng số lần,56
+7,3733.4,36023.0,GD1351_R 03/2022,RandomForest,lịch đều cùng số lần,56
+8,3151.8,34732.0,GD1351_R 03/2022,RandomForest,lịch đều cùng số lần,56
+9,3806.5,37460.0,GD1351_R 03/2022,RandomForest,lịch đều cùng số lần,56
+10,3250.9,36408.0,GD1351_R 03/2022,RandomForest,lịch đều cùng số lần,56
+11,4144.6,36662.0,GD1351_R 03/2022,RandomForest,lịch đều cùng số lần,56
+12,3031.7,34974.0,GD1351_R 03/2022,RandomForest,lịch đều cùng số lần,56
+13,5300.5,36023.0,GD1351_R 03/2022,RandomForest,lịch đều cùng số lần,56
+14,3379.3,36746.0,GD1351_R 03/2022,RandomForest,lịch đều cùng số lần,56
+15,3092.2,37669.0,GD1351_R 03/2022,RandomForest,lịch đều cùng số lần,56
+16,8155.1,42380.0,GD1351_R 03/2022,RandomForest,lịch đều cùng số lần,56
+17,4355.0,35506.0,GD1351_R 03/2022,RandomForest,lịch đều cùng số lần,56
+18,5698.0,37127.0,GD1351_R 03/2022,RandomForest,lịch đều cùng số lần,56
+19,2706.7,35033.0,GD1351_R 03/2022,RandomForest,lịch đều cùng số lần,56
+20,3480.4,36967.0,GD1351_R 03/2022,RandomForest,lịch đều cùng số lần,56
+21,2946.8,38182.0,GD1351_R 03/2022,RandomForest,lịch đều cùng số lần,56
+22,2854.4,38723.0,GD1351_R 03/2022,RandomForest,lịch đều cùng số lần,56
+23,3614.2,39856.0,GD1351_R 03/2022,RandomForest,lịch đều cùng số lần,56
+24,4097.0,40689.0,GD1351_R 03/2022,RandomForest,lịch đều cùng số lần,56
+25,3283.3,40872.0,GD1351_R 03/2022,RandomForest,lịch đều cùng số lần,56
+26,3256.4,38495.0,GD1351_R 03/2022,RandomForest,lịch đều cùng số lần,56
+27,2537.3,38081.0,GD1351_R 03/2022,RandomForest,lịch đều cùng số lần,56
+28,3949.9,36815.0,GD1351_R 03/2022,RandomForest,lịch đều cùng số lần,56
+29,3084.3,36522.0,GD1351_R 03/2022,RandomForest,lịch đều cùng số lần,56
+30,2379.4,22213.0,GD1351_R 03/2022,RandomForest,lịch đều cùng số lần,56
+0,3133.3,25162.0,GD0801 03/2022,RandomForest,ba mức + lịch,28
+1,2834.6,24808.0,GD0801 03/2022,RandomForest,ba mức + lịch,28
+2,2963.6,23950.0,GD0801 03/2022,RandomForest,ba mức + lịch,28
+3,3201.0,23058.0,GD0801 03/2022,RandomForest,ba mức + lịch,28
+4,3910.0,23915.0,GD0801 03/2022,RandomForest,ba mức + lịch,28
+5,2134.7,15076.0,GD0801 03/2022,RandomForest,ba mức + lịch,28
+6,2885.9,23173.0,GD0801 03/2022,RandomForest,ba mức + lịch,28
+7,3614.2,25268.0,GD0801 03/2022,RandomForest,ba mức + lịch,28
+8,2649.2,25556.0,GD0801 03/2022,RandomForest,ba mức + lịch,28
+9,2640.6,26244.0,GD0801 03/2022,RandomForest,ba mức + lịch,28
+10,1984.4,25765.0,GD0801 03/2022,RandomForest,ba mức + lịch,28
+11,3847.7,26225.0,GD0801 03/2022,RandomForest,ba mức + lịch,28
+12,2291.2,24969.0,GD0801 03/2022,RandomForest,ba mức + lịch,28
+13,3628.7,25755.0,GD0801 03/2022,RandomForest,ba mức + lịch,28
+14,5997.8,24687.0,GD0801 03/2022,RandomForest,ba mức + lịch,28
+15,5569.8,25532.0,GD0801 03/2022,RandomForest,ba mức + lịch,28
+16,8071.7,25155.0,GD0801 03/2022,RandomForest,ba mức + lịch,28
+17,7773.0,21986.0,GD0801 03/2022,RandomForest,ba mức + lịch,28
+18,6530.6,17472.0,GD0801 03/2022,RandomForest,ba mức + lịch,28
+19,5486.7,20253.0,GD0801 03/2022,RandomForest,ba mức + lịch,28
+20,6276.0,19772.0,GD0801 03/2022,RandomForest,ba mức + lịch,28
+21,6154.2,20869.0,GD0801 03/2022,RandomForest,ba mức + lịch,28
+22,6341.2,20153.0,GD0801 03/2022,RandomForest,ba mức + lịch,28
+23,6143.0,22718.0,GD0801 03/2022,RandomForest,ba mức + lịch,28
+24,5527.3,21773.0,GD0801 03/2022,RandomForest,ba mức + lịch,28
+25,5727.5,22684.0,GD0801 03/2022,RandomForest,ba mức + lịch,28
+26,5567.5,21507.0,GD0801 03/2022,RandomForest,ba mức + lịch,28
+27,5507.7,23197.0,GD0801 03/2022,RandomForest,ba mức + lịch,28
+28,4858.8,25067.0,GD0801 03/2022,RandomForest,ba mức + lịch,28
+29,5370.8,25599.0,GD0801 03/2022,RandomForest,ba mức + lịch,28
+30,1892.1,15366.0,GD0801 03/2022,RandomForest,ba mức + lịch,28
+0,3133.3,25162.0,GD0801 03/2022,RandomForest,chỉ lịch,28
+1,2834.6,24808.0,GD0801 03/2022,RandomForest,chỉ lịch,28
+2,2963.6,23950.0,GD0801 03/2022,RandomForest,chỉ lịch,28
+3,3201.0,23058.0,GD0801 03/2022,RandomForest,chỉ lịch,28
+4,3910.0,23915.0,GD0801 03/2022,RandomForest,chỉ lịch,28
+5,2134.7,15076.0,GD0801 03/2022,RandomForest,chỉ lịch,28
+6,2885.9,23173.0,GD0801 03/2022,RandomForest,chỉ lịch,28
+7,3614.2,25268.0,GD0801 03/2022,RandomForest,chỉ lịch,28
+8,2649.2,25556.0,GD0801 03/2022,RandomForest,chỉ lịch,28
+9,2640.6,26244.0,GD0801 03/2022,RandomForest,chỉ lịch,28
+10,1984.4,25765.0,GD0801 03/2022,RandomForest,chỉ lịch,28
+11,3847.7,26225.0,GD0801 03/2022,RandomForest,chỉ lịch,28
+12,2291.2,24969.0,GD0801 03/2022,RandomForest,chỉ lịch,28
+13,3628.7,25755.0,GD0801 03/2022,RandomForest,chỉ lịch,28
+14,5997.8,24687.0,GD0801 03/2022,RandomForest,chỉ lịch,28
+15,5569.8,25532.0,GD0801 03/2022,RandomForest,chỉ lịch,28
+16,8071.7,25155.0,GD0801 03/2022,RandomForest,chỉ lịch,28
+17,7773.0,21986.0,GD0801 03/2022,RandomForest,chỉ lịch,28
+18,6530.6,17472.0,GD0801 03/2022,RandomForest,chỉ lịch,28
+19,5486.7,20253.0,GD0801 03/2022,RandomForest,chỉ lịch,28
+20,6276.0,19772.0,GD0801 03/2022,RandomForest,chỉ lịch,28
+21,6154.2,20869.0,GD0801 03/2022,RandomForest,chỉ lịch,28
+22,6341.2,20153.0,GD0801 03/2022,RandomForest,chỉ lịch,28
+23,6143.0,22718.0,GD0801 03/2022,RandomForest,chỉ lịch,28
+24,5527.3,21773.0,GD0801 03/2022,RandomForest,chỉ lịch,28
+25,5727.5,22684.0,GD0801 03/2022,RandomForest,chỉ lịch,28
+26,5567.5,21507.0,GD0801 03/2022,RandomForest,chỉ lịch,28
+27,5507.7,23197.0,GD0801 03/2022,RandomForest,chỉ lịch,28
+28,4858.8,25067.0,GD0801 03/2022,RandomForest,chỉ lịch,28
+29,5373.5,25599.0,GD0801 03/2022,RandomForest,chỉ lịch,28
+30,1899.8,15366.0,GD0801 03/2022,RandomForest,chỉ lịch,28
+0,3133.3,25162.0,GD0801 03/2022,RandomForest,ba mức + lịch,56
+1,2898.1,24808.0,GD0801 03/2022,RandomForest,ba mức + lịch,56
+2,3001.0,23950.0,GD0801 03/2022,RandomForest,ba mức + lịch,56
+3,3228.9,23058.0,GD0801 03/2022,RandomForest,ba mức + lịch,56
+4,3934.4,23915.0,GD0801 03/2022,RandomForest,ba mức + lịch,56
+5,2160.9,15076.0,GD0801 03/2022,RandomForest,ba mức + lịch,56
+6,2935.1,23173.0,GD0801 03/2022,RandomForest,ba mức + lịch,56
+7,3715.9,25268.0,GD0801 03/2022,RandomForest,ba mức + lịch,56
+8,2676.8,25556.0,GD0801 03/2022,RandomForest,ba mức + lịch,56
+9,2725.8,26244.0,GD0801 03/2022,RandomForest,ba mức + lịch,56
+10,2016.9,25765.0,GD0801 03/2022,RandomForest,ba mức + lịch,56
+11,3825.7,26225.0,GD0801 03/2022,RandomForest,ba mức + lịch,56
+12,2367.3,24969.0,GD0801 03/2022,RandomForest,ba mức + lịch,56
+13,3677.4,25755.0,GD0801 03/2022,RandomForest,ba mức + lịch,56
+14,6002.9,24687.0,GD0801 03/2022,RandomForest,ba mức + lịch,56
+15,5553.8,25532.0,GD0801 03/2022,RandomForest,ba mức + lịch,56
+16,8133.6,25155.0,GD0801 03/2022,RandomForest,ba mức + lịch,56
+17,7910.3,21986.0,GD0801 03/2022,RandomForest,ba mức + lịch,56
+18,6545.0,17472.0,GD0801 03/2022,RandomForest,ba mức + lịch,56
+19,5457.8,20253.0,GD0801 03/2022,RandomForest,ba mức + lịch,56
+20,6316.5,19772.0,GD0801 03/2022,RandomForest,ba mức + lịch,56
+21,6190.5,20869.0,GD0801 03/2022,RandomForest,ba mức + lịch,56
+22,6338.0,20153.0,GD0801 03/2022,RandomForest,ba mức + lịch,56
+23,6221.5,22718.0,GD0801 03/2022,RandomForest,ba mức + lịch,56
+24,5581.2,21773.0,GD0801 03/2022,RandomForest,ba mức + lịch,56
+25,5881.0,22684.0,GD0801 03/2022,RandomForest,ba mức + lịch,56
+26,5650.2,21507.0,GD0801 03/2022,RandomForest,ba mức + lịch,56
+27,5579.7,23197.0,GD0801 03/2022,RandomForest,ba mức + lịch,56
+28,4853.7,25067.0,GD0801 03/2022,RandomForest,ba mức + lịch,56
+29,5418.2,25599.0,GD0801 03/2022,RandomForest,ba mức + lịch,56
+30,1888.5,15366.0,GD0801 03/2022,RandomForest,ba mức + lịch,56
+0,3133.3,25162.0,GD0801 03/2022,RandomForest,lịch đều cùng số lần,56
+1,2898.1,24808.0,GD0801 03/2022,RandomForest,lịch đều cùng số lần,56
+2,3060.9,23950.0,GD0801 03/2022,RandomForest,lịch đều cùng số lần,56
+3,3286.8,23058.0,GD0801 03/2022,RandomForest,lịch đều cùng số lần,56
+4,3967.0,23915.0,GD0801 03/2022,RandomForest,lịch đều cùng số lần,56
+5,2160.9,15076.0,GD0801 03/2022,RandomForest,lịch đều cùng số lần,56
+6,2965.9,23173.0,GD0801 03/2022,RandomForest,lịch đều cùng số lần,56
+7,3592.7,25268.0,GD0801 03/2022,RandomForest,lịch đều cùng số lần,56
+8,2572.9,25556.0,GD0801 03/2022,RandomForest,lịch đều cùng số lần,56
+9,2628.0,26244.0,GD0801 03/2022,RandomForest,lịch đều cùng số lần,56
+10,2011.5,25765.0,GD0801 03/2022,RandomForest,lịch đều cùng số lần,56
+11,3822.0,26225.0,GD0801 03/2022,RandomForest,lịch đều cùng số lần,56
+12,2395.3,24969.0,GD0801 03/2022,RandomForest,lịch đều cùng số lần,56
+13,3676.4,25755.0,GD0801 03/2022,RandomForest,lịch đều cùng số lần,56
+14,6050.7,24687.0,GD0801 03/2022,RandomForest,lịch đều cùng số lần,56
+15,5623.8,25532.0,GD0801 03/2022,RandomForest,lịch đều cùng số lần,56
+16,8091.1,25155.0,GD0801 03/2022,RandomForest,lịch đều cùng số lần,56
+17,7920.0,21986.0,GD0801 03/2022,RandomForest,lịch đều cùng số lần,56
+18,6425.4,17472.0,GD0801 03/2022,RandomForest,lịch đều cùng số lần,56
+19,5496.1,20253.0,GD0801 03/2022,RandomForest,lịch đều cùng số lần,56
+20,6347.8,19772.0,GD0801 03/2022,RandomForest,lịch đều cùng số lần,56
+21,6188.0,20869.0,GD0801 03/2022,RandomForest,lịch đều cùng số lần,56
+22,6322.8,20153.0,GD0801 03/2022,RandomForest,lịch đều cùng số lần,56
+23,6159.4,22718.0,GD0801 03/2022,RandomForest,lịch đều cùng số lần,56
+24,5550.9,21773.0,GD0801 03/2022,RandomForest,lịch đều cùng số lần,56
+25,5749.9,22684.0,GD0801 03/2022,RandomForest,lịch đều cùng số lần,56
+26,5595.8,21507.0,GD0801 03/2022,RandomForest,lịch đều cùng số lần,56
+27,5592.5,23197.0,GD0801 03/2022,RandomForest,lịch đều cùng số lần,56
+28,4893.1,25067.0,GD0801 03/2022,RandomForest,lịch đều cùng số lần,56
+29,5454.7,25599.0,GD0801 03/2022,RandomForest,lịch đều cùng số lần,56
+30,1970.6,15366.0,GD0801 03/2022,RandomForest,lịch đều cùng số lần,56
+0,4404.9,33512.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,28
+1,4636.4,32398.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,28
+2,3745.0,32431.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,28
+3,4879.6,31876.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,28
+4,6468.9,31386.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,28
+5,2841.4,19227.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,28
+6,9780.0,39890.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,28
+7,9058.7,41772.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,28
+8,8007.4,34906.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,28
+9,6506.2,37349.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,28
+10,5116.1,33595.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,28
+11,4206.4,33130.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,28
+12,5170.0,29411.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,28
+13,5100.6,29851.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,28
+14,4400.2,32453.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,28
+15,4155.8,33911.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,28
+16,3745.9,32424.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,28
+17,4133.8,29419.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,28
+18,4483.7,25012.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,28
+19,4136.7,23681.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,28
+20,4570.8,29683.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,28
+21,3782.1,31308.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,28
+22,4028.2,33467.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,28
+23,4524.6,33498.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,28
+24,4622.2,36923.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,28
+25,3960.6,34805.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,28
+26,3916.3,34815.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,28
+27,4785.5,34614.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,28
+28,5826.4,31292.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,28
+29,6006.5,32209.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,28
+30,3542.4,22396.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,28
+0,4404.9,33512.0,GD1501_A 03/2022,RandomForest,chỉ lịch,28
+1,4636.4,32398.0,GD1501_A 03/2022,RandomForest,chỉ lịch,28
+2,3745.0,32431.0,GD1501_A 03/2022,RandomForest,chỉ lịch,28
+3,4879.6,31876.0,GD1501_A 03/2022,RandomForest,chỉ lịch,28
+4,6468.9,31386.0,GD1501_A 03/2022,RandomForest,chỉ lịch,28
+5,2841.4,19227.0,GD1501_A 03/2022,RandomForest,chỉ lịch,28
+6,9780.0,39890.0,GD1501_A 03/2022,RandomForest,chỉ lịch,28
+7,9058.7,41772.0,GD1501_A 03/2022,RandomForest,chỉ lịch,28
+8,8007.4,34906.0,GD1501_A 03/2022,RandomForest,chỉ lịch,28
+9,6506.2,37349.0,GD1501_A 03/2022,RandomForest,chỉ lịch,28
+10,5116.1,33595.0,GD1501_A 03/2022,RandomForest,chỉ lịch,28
+11,4206.4,33130.0,GD1501_A 03/2022,RandomForest,chỉ lịch,28
+12,5156.2,29411.0,GD1501_A 03/2022,RandomForest,chỉ lịch,28
+13,5121.4,29851.0,GD1501_A 03/2022,RandomForest,chỉ lịch,28
+14,4414.6,32453.0,GD1501_A 03/2022,RandomForest,chỉ lịch,28
+15,4207.2,33911.0,GD1501_A 03/2022,RandomForest,chỉ lịch,28
+16,3748.4,32424.0,GD1501_A 03/2022,RandomForest,chỉ lịch,28
+17,4147.1,29419.0,GD1501_A 03/2022,RandomForest,chỉ lịch,28
+18,4432.5,25012.0,GD1501_A 03/2022,RandomForest,chỉ lịch,28
+19,4147.6,23681.0,GD1501_A 03/2022,RandomForest,chỉ lịch,28
+20,4596.3,29683.0,GD1501_A 03/2022,RandomForest,chỉ lịch,28
+21,3693.7,31308.0,GD1501_A 03/2022,RandomForest,chỉ lịch,28
+22,4033.8,33467.0,GD1501_A 03/2022,RandomForest,chỉ lịch,28
+23,4477.8,33498.0,GD1501_A 03/2022,RandomForest,chỉ lịch,28
+24,4712.3,36923.0,GD1501_A 03/2022,RandomForest,chỉ lịch,28
+25,3931.5,34805.0,GD1501_A 03/2022,RandomForest,chỉ lịch,28
+26,3909.2,34815.0,GD1501_A 03/2022,RandomForest,chỉ lịch,28
+27,4748.7,34614.0,GD1501_A 03/2022,RandomForest,chỉ lịch,28
+28,5781.4,31292.0,GD1501_A 03/2022,RandomForest,chỉ lịch,28
+29,5949.4,32209.0,GD1501_A 03/2022,RandomForest,chỉ lịch,28
+30,3536.7,22396.0,GD1501_A 03/2022,RandomForest,chỉ lịch,28
+0,4404.9,33512.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,56
+1,4661.1,32398.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,56
+2,3740.6,32431.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,56
+3,4822.6,31876.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,56
+4,6478.8,31386.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,56
+5,2820.9,19227.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,56
+6,9785.0,39890.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,56
+7,9102.0,41772.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,56
+8,8073.9,34906.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,56
+9,6569.8,37349.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,56
+10,5161.2,33595.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,56
+11,4079.1,33130.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,56
+12,5179.3,29411.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,56
+13,5127.3,29851.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,56
+14,4387.6,32453.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,56
+15,4167.7,33911.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,56
+16,3728.1,32424.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,56
+17,4198.1,29419.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,56
+18,4495.8,25012.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,56
+19,4137.5,23681.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,56
+20,4648.5,29683.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,56
+21,3733.4,31308.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,56
+22,3993.0,33467.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,56
+23,4584.4,33498.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,56
+24,4663.6,36923.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,56
+25,3900.3,34805.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,56
+26,3960.7,34815.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,56
+27,4691.3,34614.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,56
+28,5756.6,31292.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,56
+29,6008.5,32209.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,56
+30,3484.3,22396.0,GD1501_A 03/2022,RandomForest,ba mức + lịch,56
+0,4404.9,33512.0,GD1501_A 03/2022,RandomForest,lịch đều cùng số lần,56
+1,4661.1,32398.0,GD1501_A 03/2022,RandomForest,lịch đều cùng số lần,56
+2,3747.9,32431.0,GD1501_A 03/2022,RandomForest,lịch đều cùng số lần,56
+3,4783.0,31876.0,GD1501_A 03/2022,RandomForest,lịch đều cùng số lần,56
+4,6448.7,31386.0,GD1501_A 03/2022,RandomForest,lịch đều cùng số lần,56
+5,2838.2,19227.0,GD1501_A 03/2022,RandomForest,lịch đều cùng số lần,56
+6,9622.6,39890.0,GD1501_A 03/2022,RandomForest,lịch đều cùng số lần,56
+7,9004.9,41772.0,GD1501_A 03/2022,RandomForest,lịch đều cùng số lần,56
+8,8087.0,34906.0,GD1501_A 03/2022,RandomForest,lịch đều cùng số lần,56
+9,6445.8,37349.0,GD1501_A 03/2022,RandomForest,lịch đều cùng số lần,56
+10,5167.1,33595.0,GD1501_A 03/2022,RandomForest,lịch đều cùng số lần,56
+11,4140.1,33130.0,GD1501_A 03/2022,RandomForest,lịch đều cùng số lần,56
+12,5225.3,29411.0,GD1501_A 03/2022,RandomForest,lịch đều cùng số lần,56
+13,5141.4,29851.0,GD1501_A 03/2022,RandomForest,lịch đều cùng số lần,56
+14,4398.9,32453.0,GD1501_A 03/2022,RandomForest,lịch đều cùng số lần,56
+15,4127.1,33911.0,GD1501_A 03/2022,RandomForest,lịch đều cùng số lần,56
+16,3728.7,32424.0,GD1501_A 03/2022,RandomForest,lịch đều cùng số lần,56
+17,4174.8,29419.0,GD1501_A 03/2022,RandomForest,lịch đều cùng số lần,56
+18,4476.8,25012.0,GD1501_A 03/2022,RandomForest,lịch đều cùng số lần,56
+19,4201.7,23681.0,GD1501_A 03/2022,RandomForest,lịch đều cùng số lần,56
+20,4597.0,29683.0,GD1501_A 03/2022,RandomForest,lịch đều cùng số lần,56
+21,3682.0,31308.0,GD1501_A 03/2022,RandomForest,lịch đều cùng số lần,56
+22,4115.3,33467.0,GD1501_A 03/2022,RandomForest,lịch đều cùng số lần,56
+23,4582.8,33498.0,GD1501_A 03/2022,RandomForest,lịch đều cùng số lần,56
+24,4770.7,36923.0,GD1501_A 03/2022,RandomForest,lịch đều cùng số lần,56
+25,3952.9,34805.0,GD1501_A 03/2022,RandomForest,lịch đều cùng số lần,56
+26,3905.1,34815.0,GD1501_A 03/2022,RandomForest,lịch đều cùng số lần,56
+27,4757.7,34614.0,GD1501_A 03/2022,RandomForest,lịch đều cùng số lần,56
+28,5746.4,31292.0,GD1501_A 03/2022,RandomForest,lịch đều cùng số lần,56
+29,5907.9,32209.0,GD1501_A 03/2022,RandomForest,lịch đều cùng số lần,56
+30,3559.9,22396.0,GD1501_A 03/2022,RandomForest,lịch đều cùng số lần,56
+0,34211.0,336839.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+1,27974.7,401535.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+2,26835.8,384797.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+3,20226.1,194117.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+5,102057.4,422436.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+6,97240.0,535429.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+7,37764.4,552347.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+8,56159.2,489849.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+9,53762.1,477678.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+10,38186.6,500610.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+11,29361.0,495992.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+12,57748.1,377377.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+13,63768.2,396491.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+14,74037.5,485175.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+15,45917.9,462544.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+16,49358.7,477962.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+17,58578.0,507203.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+18,36645.2,546367.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+19,44358.0,517054.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+20,94781.5,467824.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+21,43410.9,534845.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+22,47733.4,546420.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+23,33601.6,562971.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+24,34118.4,545870.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+25,31454.6,567397.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+26,48934.1,531323.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+27,36050.1,587494.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+28,38428.6,560299.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+29,55578.0,540907.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+30,14237.0,168515.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+31,45858.9,557868.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+32,36210.5,601351.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+33,38212.3,527672.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+34,32759.9,583334.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+35,27165.0,556782.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+36,7457.4,150228.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+37,6312.5,112480.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+38,15985.9,103461.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+39,104691.1,402542.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+40,51505.1,568786.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+41,26776.2,596563.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+42,16559.6,384742.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+43,6852.4,167569.0,I-94 10/2013,RandomForest,ba mức + lịch,28
+0,34211.0,336839.0,I-94 10/2013,RandomForest,chỉ lịch,28
+1,27974.7,401535.0,I-94 10/2013,RandomForest,chỉ lịch,28
+2,26835.8,384797.0,I-94 10/2013,RandomForest,chỉ lịch,28
+3,20226.1,194117.0,I-94 10/2013,RandomForest,chỉ lịch,28
+5,102057.4,422436.0,I-94 10/2013,RandomForest,chỉ lịch,28
+6,97240.0,535429.0,I-94 10/2013,RandomForest,chỉ lịch,28
+7,37764.4,552347.0,I-94 10/2013,RandomForest,chỉ lịch,28
+8,56159.2,489849.0,I-94 10/2013,RandomForest,chỉ lịch,28
+9,53762.1,477678.0,I-94 10/2013,RandomForest,chỉ lịch,28
+10,38644.3,500610.0,I-94 10/2013,RandomForest,chỉ lịch,28
+11,29127.4,495992.0,I-94 10/2013,RandomForest,chỉ lịch,28
+12,57329.7,377377.0,I-94 10/2013,RandomForest,chỉ lịch,28
+13,63590.7,396491.0,I-94 10/2013,RandomForest,chỉ lịch,28
+14,73042.0,485175.0,I-94 10/2013,RandomForest,chỉ lịch,28
+15,46642.9,462544.0,I-94 10/2013,RandomForest,chỉ lịch,28
+16,49310.4,477962.0,I-94 10/2013,RandomForest,chỉ lịch,28
+17,59159.2,507203.0,I-94 10/2013,RandomForest,chỉ lịch,28
+18,36787.9,546367.0,I-94 10/2013,RandomForest,chỉ lịch,28
+19,44420.0,517054.0,I-94 10/2013,RandomForest,chỉ lịch,28
+20,95432.6,467824.0,I-94 10/2013,RandomForest,chỉ lịch,28
+21,44804.5,534845.0,I-94 10/2013,RandomForest,chỉ lịch,28
+22,47334.4,546420.0,I-94 10/2013,RandomForest,chỉ lịch,28
+23,33505.3,562971.0,I-94 10/2013,RandomForest,chỉ lịch,28
+24,33772.3,545870.0,I-94 10/2013,RandomForest,chỉ lịch,28
+25,31328.9,567397.0,I-94 10/2013,RandomForest,chỉ lịch,28
+26,48737.2,531323.0,I-94 10/2013,RandomForest,chỉ lịch,28
+27,36066.7,587494.0,I-94 10/2013,RandomForest,chỉ lịch,28
+28,38696.4,560299.0,I-94 10/2013,RandomForest,chỉ lịch,28
+29,55713.3,540907.0,I-94 10/2013,RandomForest,chỉ lịch,28
+30,14355.9,168515.0,I-94 10/2013,RandomForest,chỉ lịch,28
+31,46408.8,557868.0,I-94 10/2013,RandomForest,chỉ lịch,28
+32,36244.5,601351.0,I-94 10/2013,RandomForest,chỉ lịch,28
+33,37673.9,527672.0,I-94 10/2013,RandomForest,chỉ lịch,28
+34,32622.0,583334.0,I-94 10/2013,RandomForest,chỉ lịch,28
+35,27331.7,556782.0,I-94 10/2013,RandomForest,chỉ lịch,28
+36,7356.5,150228.0,I-94 10/2013,RandomForest,chỉ lịch,28
+37,6343.3,112480.0,I-94 10/2013,RandomForest,chỉ lịch,28
+38,15831.8,103461.0,I-94 10/2013,RandomForest,chỉ lịch,28
+39,103335.7,402542.0,I-94 10/2013,RandomForest,chỉ lịch,28
+40,52858.2,568786.0,I-94 10/2013,RandomForest,chỉ lịch,28
+41,26743.3,596563.0,I-94 10/2013,RandomForest,chỉ lịch,28
+42,16780.3,384742.0,I-94 10/2013,RandomForest,chỉ lịch,28
+43,6527.8,167569.0,I-94 10/2013,RandomForest,chỉ lịch,28
+0,34211.0,336839.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+1,28139.0,401535.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+2,26683.6,384797.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+3,20384.8,194117.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+5,107274.4,422436.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+6,98360.7,535429.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+7,38834.3,552347.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+8,55970.5,489849.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+9,54081.4,477678.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+10,38439.1,500610.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+11,29300.2,495992.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+12,58613.8,377377.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+13,64436.0,396491.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+14,73138.2,485175.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+15,45920.5,462544.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+16,51084.2,477962.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+17,59408.9,507203.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+18,37126.2,546367.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+19,46022.0,517054.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+20,94518.7,467824.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+21,43824.2,534845.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+22,48008.3,546420.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+23,33539.2,562971.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+24,34558.1,545870.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+25,31196.9,567397.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+26,48263.1,531323.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+27,36434.5,587494.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+28,39016.9,560299.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+29,55508.0,540907.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+30,13794.6,168515.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+31,46102.2,557868.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+32,36767.3,601351.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+33,37770.8,527672.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+34,33171.8,583334.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+35,27638.2,556782.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+36,7685.9,150228.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+37,6208.5,112480.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+38,16086.4,103461.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+39,104768.8,402542.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+40,54387.2,568786.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+41,26743.4,596563.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+42,17159.3,384742.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+43,6581.5,167569.0,I-94 10/2013,RandomForest,ba mức + lịch,56
+0,34211.0,336839.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+1,28139.0,401535.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+2,26611.9,384797.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+3,20482.7,194117.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+5,111463.8,422436.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+6,99722.3,535429.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+7,39174.7,552347.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+8,56013.7,489849.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+9,54860.7,477678.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+10,39310.3,500610.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+11,30281.9,495992.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+12,59237.9,377377.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+13,63893.4,396491.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+14,73574.8,485175.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+15,47258.7,462544.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+16,48461.7,477962.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+17,60458.3,507203.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+18,36408.0,546367.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+19,44895.7,517054.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+20,95076.4,467824.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+21,48289.8,534845.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+22,46663.4,546420.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+23,33673.8,562971.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+24,33240.8,545870.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+25,31106.4,567397.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+26,48807.7,531323.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+27,35892.1,587494.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+28,38334.3,560299.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+29,55181.3,540907.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+30,14193.8,168515.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+31,46497.2,557868.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+32,36226.7,601351.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+33,37128.4,527672.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+34,32426.0,583334.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+35,27275.8,556782.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+36,7642.8,150228.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+37,6384.4,112480.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+38,15925.9,103461.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+39,104723.3,402542.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+40,54593.7,568786.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+41,26420.6,596563.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+42,17156.6,384742.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+43,6602.0,167569.0,I-94 10/2013,RandomForest,lịch đều cùng số lần,56
+0,61256.8,502398.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+1,31452.8,550560.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+2,29732.7,561021.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+3,62092.6,515289.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+4,34463.6,539019.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+5,28666.9,560398.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+6,25759.1,562851.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+7,26800.0,567370.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+8,39148.6,521038.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+9,35579.0,544750.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+10,56954.7,543715.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+11,33682.1,507781.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+12,23112.9,466752.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+13,30500.5,490624.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+14,67650.1,458619.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+15,17853.6,336580.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+16,12401.0,223974.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+17,31348.9,297943.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+18,27642.5,308658.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+19,39366.2,290468.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+20,26786.5,301239.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+21,42336.6,252675.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+22,51111.8,294036.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+23,36147.8,308354.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+24,22888.0,323280.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+25,69816.7,277918.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+26,53672.1,327193.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+27,46274.9,308833.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+28,36795.3,299602.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+29,23073.7,302373.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+30,41919.3,362289.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+31,49591.4,482127.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+32,58059.3,403321.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+33,24773.0,349964.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+34,28460.1,340129.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+35,19727.9,299989.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+36,24804.3,354061.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+37,20974.3,421229.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+38,28571.5,361914.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+39,24851.1,395202.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+40,28127.9,471939.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+41,29491.1,521780.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+42,33248.9,513347.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+43,49011.6,537850.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+44,35885.4,589589.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+45,27840.9,567333.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+46,27445.3,564538.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+47,32789.9,440303.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+48,36253.4,557675.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+49,30372.0,579561.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+50,34046.9,612173.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+51,38579.2,571938.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+52,16118.2,160405.0,I-94 07/2015,RandomForest,ba mức + lịch,28
+0,61256.8,502398.0,I-94 07/2015,RandomForest,chỉ lịch,28
+1,31452.8,550560.0,I-94 07/2015,RandomForest,chỉ lịch,28
+2,29732.7,561021.0,I-94 07/2015,RandomForest,chỉ lịch,28
+3,62092.6,515289.0,I-94 07/2015,RandomForest,chỉ lịch,28
+4,34463.6,539019.0,I-94 07/2015,RandomForest,chỉ lịch,28
+5,28666.9,560398.0,I-94 07/2015,RandomForest,chỉ lịch,28
+6,25759.1,562851.0,I-94 07/2015,RandomForest,chỉ lịch,28
+7,26800.0,567370.0,I-94 07/2015,RandomForest,chỉ lịch,28
+8,39148.6,521038.0,I-94 07/2015,RandomForest,chỉ lịch,28
+9,35579.0,544750.0,I-94 07/2015,RandomForest,chỉ lịch,28
+10,56954.7,543715.0,I-94 07/2015,RandomForest,chỉ lịch,28
+11,33682.1,507781.0,I-94 07/2015,RandomForest,chỉ lịch,28
+12,23112.9,466752.0,I-94 07/2015,RandomForest,chỉ lịch,28
+13,30500.5,490624.0,I-94 07/2015,RandomForest,chỉ lịch,28
+14,67650.1,458619.0,I-94 07/2015,RandomForest,chỉ lịch,28
+15,17853.6,336580.0,I-94 07/2015,RandomForest,chỉ lịch,28
+16,12401.0,223974.0,I-94 07/2015,RandomForest,chỉ lịch,28
+17,31348.9,297943.0,I-94 07/2015,RandomForest,chỉ lịch,28
+18,27642.5,308658.0,I-94 07/2015,RandomForest,chỉ lịch,28
+19,39366.2,290468.0,I-94 07/2015,RandomForest,chỉ lịch,28
+20,26786.5,301239.0,I-94 07/2015,RandomForest,chỉ lịch,28
+21,42336.6,252675.0,I-94 07/2015,RandomForest,chỉ lịch,28
+22,51111.8,294036.0,I-94 07/2015,RandomForest,chỉ lịch,28
+23,36147.8,308354.0,I-94 07/2015,RandomForest,chỉ lịch,28
+24,22888.0,323280.0,I-94 07/2015,RandomForest,chỉ lịch,28
+25,69816.7,277918.0,I-94 07/2015,RandomForest,chỉ lịch,28
+26,53672.1,327193.0,I-94 07/2015,RandomForest,chỉ lịch,28
+27,46274.9,308833.0,I-94 07/2015,RandomForest,chỉ lịch,28
+28,36795.3,299602.0,I-94 07/2015,RandomForest,chỉ lịch,28
+29,23073.7,302373.0,I-94 07/2015,RandomForest,chỉ lịch,28
+30,41919.3,362289.0,I-94 07/2015,RandomForest,chỉ lịch,28
+31,49591.4,482127.0,I-94 07/2015,RandomForest,chỉ lịch,28
+32,58059.3,403321.0,I-94 07/2015,RandomForest,chỉ lịch,28
+33,24773.0,349964.0,I-94 07/2015,RandomForest,chỉ lịch,28
+34,28460.1,340129.0,I-94 07/2015,RandomForest,chỉ lịch,28
+35,19727.9,299989.0,I-94 07/2015,RandomForest,chỉ lịch,28
+36,24804.3,354061.0,I-94 07/2015,RandomForest,chỉ lịch,28
+37,20974.3,421229.0,I-94 07/2015,RandomForest,chỉ lịch,28
+38,28571.5,361914.0,I-94 07/2015,RandomForest,chỉ lịch,28
+39,24851.1,395202.0,I-94 07/2015,RandomForest,chỉ lịch,28
+40,28127.9,471939.0,I-94 07/2015,RandomForest,chỉ lịch,28
+41,29491.1,521780.0,I-94 07/2015,RandomForest,chỉ lịch,28
+42,33248.9,513347.0,I-94 07/2015,RandomForest,chỉ lịch,28
+43,49011.6,537850.0,I-94 07/2015,RandomForest,chỉ lịch,28
+44,35885.4,589589.0,I-94 07/2015,RandomForest,chỉ lịch,28
+45,27840.9,567333.0,I-94 07/2015,RandomForest,chỉ lịch,28
+46,27445.3,564538.0,I-94 07/2015,RandomForest,chỉ lịch,28
+47,32789.9,440303.0,I-94 07/2015,RandomForest,chỉ lịch,28
+48,36253.4,557675.0,I-94 07/2015,RandomForest,chỉ lịch,28
+49,30372.0,579561.0,I-94 07/2015,RandomForest,chỉ lịch,28
+50,34046.9,612173.0,I-94 07/2015,RandomForest,chỉ lịch,28
+51,38579.2,571938.0,I-94 07/2015,RandomForest,chỉ lịch,28
+52,16118.2,160405.0,I-94 07/2015,RandomForest,chỉ lịch,28
+0,61256.8,502398.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+1,31128.6,550560.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+2,29995.2,561021.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+3,62465.5,515289.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+4,35733.8,539019.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+5,28875.7,560398.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+6,25617.2,562851.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+7,26459.7,567370.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+8,38437.8,521038.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+9,36476.6,544750.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+10,56213.4,543715.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+11,33617.7,507781.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+12,23049.2,466752.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+13,30462.8,490624.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+14,68041.6,458619.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+15,18459.2,336580.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+16,12587.9,223974.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+17,30617.5,297943.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+18,28288.6,308658.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+19,38759.3,290468.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+20,26856.2,301239.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+21,41712.8,252675.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+22,50657.5,294036.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+23,34864.3,308354.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+24,22460.1,323280.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+25,66499.2,277918.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+26,55583.1,327193.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+27,48507.6,308833.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+28,38276.7,299602.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+29,22323.0,302373.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+30,41052.0,362289.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+31,50317.4,482127.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+32,58842.3,403321.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+33,25225.8,349964.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+34,29459.3,340129.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+35,19219.6,299989.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+36,24653.5,354061.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+37,21959.5,421229.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+38,29113.8,361914.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+39,25327.6,395202.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+40,28525.8,471939.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+41,29529.9,521780.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+42,33294.5,513347.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+43,50009.4,537850.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+44,36782.7,589589.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+45,27922.0,567333.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+46,27756.4,564538.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+47,32748.0,440303.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+48,36218.0,557675.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+49,29937.6,579561.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+50,33819.8,612173.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+51,39062.5,571938.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+52,15793.4,160405.0,I-94 07/2015,RandomForest,ba mức + lịch,56
+0,61256.8,502398.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+1,31128.6,550560.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+2,30127.5,561021.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+3,62881.8,515289.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+4,36897.6,539019.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+5,28998.7,560398.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+6,25046.2,562851.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+7,26864.7,567370.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+8,35734.0,521038.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+9,37325.4,544750.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+10,55336.6,543715.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+11,34148.1,507781.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+12,22974.8,466752.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+13,30812.1,490624.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+14,67542.9,458619.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+15,18067.4,336580.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+16,12194.3,223974.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+17,31407.6,297943.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+18,28731.6,308658.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+19,39812.7,290468.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+20,27446.6,301239.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+21,42126.1,252675.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+22,50029.4,294036.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+23,35671.5,308354.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+24,22721.2,323280.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+25,67355.9,277918.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+26,55058.7,327193.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+27,47434.8,308833.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+28,38663.5,299602.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+29,22275.3,302373.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+30,41818.8,362289.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+31,51268.8,482127.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+32,61865.4,403321.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+33,24904.4,349964.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+34,29379.8,340129.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+35,19081.2,299989.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+36,25030.7,354061.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+37,21713.9,421229.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+38,29017.8,361914.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+39,25041.0,395202.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+40,27688.8,471939.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+41,29033.7,521780.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+42,33926.7,513347.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+43,49780.4,537850.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+44,37455.4,589589.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+45,27377.1,567333.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+46,28127.6,564538.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+47,31847.8,440303.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+48,35488.9,557675.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+49,30690.4,579561.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+50,32510.1,612173.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+51,38520.6,571938.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56
+52,15162.5,160405.0,I-94 07/2015,RandomForest,lịch đều cùng số lần,56

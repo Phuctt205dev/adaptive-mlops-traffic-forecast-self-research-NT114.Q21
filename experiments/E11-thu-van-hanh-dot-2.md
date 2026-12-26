@@ -61,7 +61,7 @@
 - **Luôn ghi kèm:** phút tệ nhất và nó rơi vào bước nào, lượt chậm nhất, thời gian từ lúc bắt đầu tới lúc bản mới phục vụ.
 - **Giới hạn:** nội dung mỗi lần phát hành khác nhau (sửa ít hay nhiều phần), nên ghi rõ từng lần đã thay những gì.
 
-### Phép thử 4 — Ngắt mạng một bản sao API (đề xuất 25/12, chờ duyệt, chưa đo)
+### Phép thử 4 — Ngắt mạng một bản sao API (khóa 26/12 15:14, trước khi đo)
 
 - **Khác phép 2 ở đâu:** bản API vẫn chạy nhưng không ai liên lạc được với nó. Kubernetes phải tự nhận ra rồi ngừng gửi người xem tới đó.
 - **Cách đo:** 30 người xem liên tục. Cắt mọi kết nối vào và ra của một bản API trong 2 phút rồi nối lại; chờ bản đó sẵn sàng rồi thêm 90 giây mới cắt tiếp, đổi bản mỗi lần. Phải cắt được cả kết nối đang mở, không chỉ kết nối mới. Cách cắt cụ thể được thử trên pod nháp và ghi vào đây trước khi đo.
@@ -75,10 +75,10 @@
 
 - **Đoán trước:** tiêu chí lỗi có nguy cơ không đạt. Kubernetes hỏi thăm mỗi 5 giây và chỉ rút một bản sau 3 lần hỏng, nên trong khoảng 15–30 giây đầu một nửa yêu cầu vẫn tới bản bị cắt.
 - **Cách cắt đã thử trên pod nháp (26/12, 14:54–14:58, chưa phải lần đo):** gắn một container phụ vào mạng của bản API, bỏ mọi gói tin vào và ra (`iptables`), hết giờ thì tự nối lại nên laptop rớt mạng cũng không làm bản đó kẹt. Cắt được cả kết nối đang mở lẫn kết nối mới; pod nháp bị rút sau 18–22 giây.
-- **Điều mới biết từ lần thử:** cắt khoảng 60 giây thì Kubernetes tưởng bản đó hỏng và **khởi động lại nó**. Với API thật, bản đó phải nạp lại model sau khi có mạng, nên tiêu chí thứ ba (sẵn sàng lại ≤ 60 giây) cũng có nguy cơ không đạt. Ngưỡng giữ nguyên như đề xuất ngày 25/12.
+- **Điều mới biết từ lần thử:** cắt khoảng 60 giây thì Kubernetes tưởng bản đó hỏng và **khởi động lại nó**. Với API thật, bản đó phải nạp lại model sau khi có mạng, nên tiêu chí thứ ba (sẵn sàng lại ≤ 60 giây) cũng có nguy cơ không đạt. Ngưỡng vẫn giữ nguyên như đề xuất ngày 25/12, không nới ra sau khi biết điều này.
 - Mã thử: `results/ops-round2-20261224/pod-nhap/thu_cat_mang.py`.
 
-### Phép thử 5 — Người xem dùng mạng chậm, chập chờn (đề xuất 25/12, chờ duyệt, chưa đo)
+### Phép thử 5 — Người xem dùng mạng chậm, chập chờn (khóa 26/12 15:14, trước khi đo)
 
 - **Cách đo:** 30 người xem ở mọi vùng, đi qua một chương trình trung gian trên laptop để làm chậm mạng. Không đụng vào hệ thống. Mỗi lần 6 phút:
   - **Phút 1–3, mạng chậm:** thêm 150 ms cho mỗi lượt đi và về, mỗi người tải xuống tối đa 1,6 Mbps, tải lên 750 Kbps. Đây là hồ sơ "Slow 4G" của [Lighthouse](https://github.com/GoogleChrome/lighthouse/blob/main/docs/throttling.md), tương ứng khoảng 25% kết nối 4G chậm nhất.

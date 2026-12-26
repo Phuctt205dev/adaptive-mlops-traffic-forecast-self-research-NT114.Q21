@@ -76,7 +76,9 @@
 - **Đoán trước:** tiêu chí lỗi có nguy cơ không đạt. Kubernetes hỏi thăm mỗi 5 giây và chỉ rút một bản sau 3 lần hỏng, nên trong khoảng 15–30 giây đầu một nửa yêu cầu vẫn tới bản bị cắt.
 - **Cách cắt đã thử trên pod nháp (26/12, 14:54–14:58, chưa phải lần đo):** gắn một container phụ vào mạng của bản API, bỏ mọi gói tin vào và ra (`iptables`), hết giờ thì tự nối lại nên laptop rớt mạng cũng không làm bản đó kẹt. Cắt được cả kết nối đang mở lẫn kết nối mới; pod nháp bị rút sau 18–22 giây.
 - **Điều mới biết từ lần thử:** cắt khoảng 60 giây thì Kubernetes tưởng bản đó hỏng và **khởi động lại nó**. Với API thật, bản đó phải nạp lại model sau khi có mạng, nên tiêu chí thứ ba (sẵn sàng lại ≤ 60 giây) cũng có nguy cơ không đạt. Ngưỡng vẫn giữ nguyên như đề xuất ngày 25/12, không nới ra sau khi biết điều này.
-- Mã thử: `results/ops-round2-20261224/pod-nhap/thu_cat_mang.py`.
+- **Cách đếm, ghi trước khi đo:** "ngừng gửi" là lúc Kubernetes bỏ bản đó khỏi danh sách nhận người xem; "sẵn sàng lại" là lúc bản đó được đưa trở lại danh sách. Đồng hồ laptop lệch vài giây so với máy chủ, nên độ lệch được đo và trừ đi ở từng lần cắt.
+- **Mức tự dừng của công cụ đo:** bình thường công cụ dừng khi lỗi vượt 5%. Ở phép này lỗi đã được đoán trước nên mức dừng nâng lên 50%, nếu không sẽ không đủ 5 lần cắt. Đây là chốt an toàn, không phải tiêu chí; tiêu chí vẫn là ≤ 1%.
+- Mã đo: `results/ops-round2-20261224/thu_4_ngat_mang.py`; mã thử cách cắt: `pod-nhap/thu_cat_mang.py` cùng thư mục.
 
 ### Phép thử 5 — Người xem dùng mạng chậm, chập chờn (khóa 26/12 15:14, trước khi đo)
 
@@ -91,7 +93,9 @@
 | 95% lượt mở cả trang, từng phút ở phút 1–3 | ≤ 5 s | Mới: 3 s của phép 1, cộng 2 s cho phần mạng chậm |
 | Thời gian mở trang ở phút 4–6 | Chỉ ghi, không chấm | Mất mạng 5 giây thì lượt mở trang lúc đó chắc chắn lâu hơn 5 giây, dù hệ thống tốt tới đâu |
 
+- **Cách đếm, ghi trước khi đo:** công cụ mất 1 phút để tăng dần lên 30 người xem, nên 6 phút chấm điểm bắt đầu sau phút đó. Một lượt xem được tính vào phút nó bắt đầu, để lượt bị treo tới sau phút 6 không bị bỏ sót. Trong mỗi phút 4–6, mạng mất ở giây 30–35.
 - **Giới hạn:** làm chậm ở mức kết nối, không ở mức gói tin; chưa giả lập gói tin bị mất.
+- Mã đo: `results/ops-round2-20261224/thu_5_mang_cham.py`.
 
 ### Phép thử 6 — Tắt máy node-03 (đề xuất 25/12, chờ duyệt, chưa đo)
 

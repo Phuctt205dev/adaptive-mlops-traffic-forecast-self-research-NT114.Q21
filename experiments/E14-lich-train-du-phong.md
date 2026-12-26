@@ -141,4 +141,4 @@ Tiêu chí 5 nới hơn vì mỗi mạng chỉ chạy một lượt, một seed.
 
 ### 3.9 Thay đổi so với thiết kế
 
-Chưa có.
+**26/12, sau bước dò và trước khi chấm: không đổi gì.** Luật ở 3.5 chọn **168 ngày**, và mức này nằm sát giới hạn: trung bình tăng 1,7% (giới hạn 2%), nơi tăng nhiều nhất 4,0% (giới hạn 5%). Vì vậy nó dễ trượt ở nhóm chấm. Đây là điểm yếu của luật "chọn mức thưa nhất còn qua", chưa lường trước khi viết. Nếu 168 ngày trượt thì kết luận chính thức vẫn là giữ 28 ngày như mục 3.7; các mức ở giữa chỉ được ghi vào bảng đánh đổi, không được đem ra thay.

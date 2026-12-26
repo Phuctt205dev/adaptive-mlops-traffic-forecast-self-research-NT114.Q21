@@ -1,0 +1,20 @@
+{
+  "way": "Toàn bộ lịch sử",
+  "mean_change": -0.56,
+  "interval_95": [
+    -0.84,
+    -0.25
+  ],
+  "better_in": 3,
+  "situations": 8,
+  "worst_change": 2.36,
+  "where_it_differs": {
+    "situations": 5,
+    "mean_change": -0.9
+  },
+  "criteria": {
+    "1 mean <= -3%": false,
+    "2 better in >= 6/8": false,
+    "3 none worse by > 2%": false
+  }
+}

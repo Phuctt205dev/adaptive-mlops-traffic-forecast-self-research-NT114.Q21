@@ -118,7 +118,7 @@ Model còn sót khi giảm 30% với 126 giờ:
 
 1. **Câu 1.3 và câu 1.4 đòi hai việc ngược nhau** với cùng một chỉ số PSI số xe. Nâng ngưỡng hoặc làm PSI "mềm" đi thì bớt báo khi giảm 10%, nhưng cũng bỏ sót lần giảm 30% rơi vào mùa vắng. Đã thử 5 phương án, 2 kiểu PSI, 16 tổ hợp cửa sổ/số giờ và cả lưới ngưỡng; không có tổ hợp nào đạt hết.
 2. **Giữ ngưỡng 1,0 (theo E3).** Bỏ sót một lần giảm mạnh nghĩa là model dự báo sai nhiều tuần. Còn báo thừa khi giảm 10% chỉ tạo một model ứng viên: không tự Activate, và từ vòng 1 của E4, Activate có so sánh trước. Theo đáp án E3, chỉ 2/26 lần báo đầu khi giảm 10% ở I‑94 là đáng retrain ([q13_truth.json](outputs/k2b3/q13_truth.json)).
-3. **Đã áp dụng (nhánh `feat/e7-drift-min-hours`, chưa phát hành):** `drift_min_window_rows` 151 → 126. Tài liệu [DRIFT_AUTO_RETRAIN.md](../docs/guides/DRIFT_AUTO_RETRAIN.md) và test [test_drift_missing_hours.py](../tests/test_drift_missing_hours.py) đã sửa theo; E3 có ghi chú là E3 chạy với 151 giờ.
+3. **Đã áp dụng (đã phát hành, PR #45):** `drift_min_window_rows` 151 → 126. Tài liệu [DRIFT_AUTO_RETRAIN.md](../docs/guides/DRIFT_AUTO_RETRAIN.md) và test [test_drift_missing_hours.py](../tests/test_drift_missing_hours.py) đã sửa theo; E3 có ghi chú là E3 chạy với 151 giờ.
 
 Hướng để sau (người dùng: "Lưu lại để xem xét sau"): **phát hiện Drift bằng sai số của model** (MAE tăng) thay vì chỉ so phân bố số xe. Hướng này khớp tiêu chí "độ chính xác giảm" của retrain đa tiêu chí trong đề cương, và không bị chuyện mùa vắng che. Muốn thử nhanh thì dùng model thay thế là trung bình cùng giờ, cùng thứ.
 

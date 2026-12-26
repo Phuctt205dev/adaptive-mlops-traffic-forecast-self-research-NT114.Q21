@@ -155,7 +155,7 @@ WAPE cả năm (số lần retrain):
 1. **Tín hiệu drift tốt nhất** trong 5 tín hiệu là **PSI trên `traffic_volume`**, ngưỡng **1,0** (cùng hàm `_numeric_psi` hệ thống đã có, không cần model).
 2. **Khi nào nên retrain:** với model hiện tại, **định kỳ** (tần suất chọn theo chi phí: 4 tuần ≈ 13 lần/năm/vùng; 2 tuần ≈ 26) **và ngay khi PSI số xe > 1,0**. Tín hiệu thời tiết không nên là điều kiện retrain.
 
-**Đề xuất cho hệ thống** (đề xuất 1–3 đã áp dụng trong mã ngày 27/11 trên nhánh local `feat/traffic-psi-drift-scheduled-retrain`, **chưa phát hành**; giữ Activate thủ công; xem mục 5.1):
+**Đề xuất cho hệ thống** (đề xuất 1–3 đã áp dụng ngày 27/11, **đã phát hành (PR #34)**; từ 24/12 thay bằng ba mức của [E9](E9-tai-huan-luyen-ba-muc.md); giữ Activate thủ công; xem mục 5.1):
 
 | # | Đề xuất | Bằng chứng | Mức thay đổi |
 | --- | --- | --- | --- |
@@ -165,7 +165,7 @@ WAPE cả năm (số lần retrain):
 | 4 | Quyết định có **tự Activate** candidate khi đạt kiểm tra chất lượng hay không | Lợi ích retrain chỉ có khi model mới được dùng | Chính sách vận hành |
 | 5 | Trước mắt, nếu chưa đổi (1): **tắt tự retrain theo drift thời tiết** | Trên hệ thống thật 9/9 lần kiểm báo drift, đã kích hoạt 2 lần retrain | Bật/tắt có sẵn |
 
-### 5.1 Đã áp dụng vào mã (chưa phát hành)
+### 5.1 Đã áp dụng vào mã (đã phát hành, PR #34)
 
 | Thành phần | Thay đổi |
 | --- | --- |

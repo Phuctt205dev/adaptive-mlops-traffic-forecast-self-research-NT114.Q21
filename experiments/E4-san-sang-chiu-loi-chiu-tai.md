@@ -231,7 +231,7 @@ Mật khẩu tài khoản thử chỉ được đọc từ `cluster-performance-
 
 **Giới hạn của 6.2:** "pod Ready" là có pod sẵn sàng nhận việc, **chưa phải** tỉ lệ request thành công; khoảng hở ngắn hơn chu kỳ ghi (10–30 s) có thể không thấy; 7 ngày là toàn bộ dữ liệu Prometheus giữ; hai lần rollback nằm ngoài 7 ngày nên không đối chiếu được số pod Ready.
 
-### 4.2 Bước 6.3 — Áp dụng: để hệ thống tự đo (nhánh `feat/e4-availability-metrics`, chưa phát hành)
+### 4.2 Bước 6.3 — Áp dụng: để hệ thống tự đo (đã phát hành, PR #35 và #36)
 
 Bước 6.2 cho thấy hai lỗ hổng đo lường: chỉ biết "pod sẵn sàng" chứ không biết request có thành công và nhanh không; lần sự cố 08/11 không đo được thời lượng. Thay đổi:
 

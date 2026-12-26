@@ -1,0 +1,49 @@
+scenario,way,algorithm,wape,mae,retrains,mean_rows,last_week_wape
+GD1351_R COVID,24 tháng,RandomForest,17.5139,38.7145,5,6822.0,20.6737
+GD1351_R COVID,12 tháng,RandomForest,17.5114,38.7089,5,6286.0,20.6737
+GD1351_R COVID,6 tháng,RandomForest,17.7743,39.2901,5,4000.2,20.6737
+GD1351_R COVID,Toàn bộ lịch sử,RandomForest,17.5139,38.7145,5,6822.0,20.6737
+GD1351_R COVID,"24 tháng, ưu tiên mới (180 ngày)",RandomForest,17.6043,38.9143,5,6822.0,20.6737
+GD1351_R COVID,"24 tháng, ưu tiên mới (90 ngày)",RandomForest,17.6235,38.9566,5,6822.0,20.6737
+GD1351_R ổn định,24 tháng,RandomForest,9.1661,22.583,5,17299.6,11.3126
+GD1351_R ổn định,12 tháng,RandomForest,9.2557,22.804,5,8603.4,11.3126
+GD1351_R ổn định,6 tháng,RandomForest,9.6482,23.7709,5,4273.0,11.3126
+GD1351_R ổn định,Toàn bộ lịch sử,RandomForest,9.3462,23.0269,5,29228.4,11.3126
+GD1351_R ổn định,"24 tháng, ưu tiên mới (180 ngày)",RandomForest,9.2175,22.7099,5,17299.6,11.3126
+GD1351_R ổn định,"24 tháng, ưu tiên mới (90 ngày)",RandomForest,9.2851,22.8764,5,17299.6,11.3126
+GD0801 COVID,24 tháng,RandomForest,18.7074,30.4568,5,6822.0,20.3311
+GD0801 COVID,12 tháng,RandomForest,18.6719,30.399,5,6286.0,20.3311
+GD0801 COVID,6 tháng,RandomForest,18.6734,30.4014,5,4000.2,20.3311
+GD0801 COVID,Toàn bộ lịch sử,RandomForest,18.7074,30.4568,5,6822.0,20.3311
+GD0801 COVID,"24 tháng, ưu tiên mới (180 ngày)",RandomForest,18.7985,30.6052,5,6822.0,20.3311
+GD0801 COVID,"24 tháng, ưu tiên mới (90 ngày)",RandomForest,18.6615,30.3821,5,6822.0,20.3311
+GD0801 ổn định,24 tháng,RandomForest,21.4261,32.4841,5,17299.8,23.929
+GD0801 ổn định,12 tháng,RandomForest,21.8626,33.1459,5,8603.6,23.929
+GD0801 ổn định,6 tháng,RandomForest,21.205,32.1489,5,4273.2,23.929
+GD0801 ổn định,Toàn bộ lịch sử,RandomForest,20.9968,31.8332,5,29228.6,23.929
+GD0801 ổn định,"24 tháng, ưu tiên mới (180 ngày)",RandomForest,21.1582,32.078,5,17299.8,23.929
+GD0801 ổn định,"24 tháng, ưu tiên mới (90 ngày)",RandomForest,20.6929,31.3724,5,17299.8,23.929
+I-94 07/2017,24 tháng,RandomForest,7.2884,244.0115,5,16491.0,10.4203
+I-94 07/2017,12 tháng,RandomForest,7.6602,256.4593,5,8703.8,10.4203
+I-94 07/2017,6 tháng,RandomForest,8.322,278.6172,5,4357.0,10.4203
+I-94 07/2017,Toàn bộ lịch sử,RandomForest,6.8617,229.7252,5,33664.8,10.4203
+I-94 07/2017,"24 tháng, ưu tiên mới (180 ngày)",RandomForest,7.3357,245.5977,5,16491.0,10.4203
+I-94 07/2017,"24 tháng, ưu tiên mới (90 ngày)",RandomForest,7.348,246.0067,5,16491.0,10.4203
+Thuê xe 10-12/2012,24 tháng,RandomForest,24.273,53.2055,2,15959.0,32.1387
+Thuê xe 10-12/2012,12 tháng,RandomForest,24.1987,53.0427,2,8751.5,32.1387
+Thuê xe 10-12/2012,6 tháng,RandomForest,26.5337,58.1609,2,4383.0,32.1387
+Thuê xe 10-12/2012,Toàn bộ lịch sử,RandomForest,24.273,53.2055,2,15959.0,32.1387
+Thuê xe 10-12/2012,"24 tháng, ưu tiên mới (180 ngày)",RandomForest,24.2108,53.0691,2,15959.0,32.1387
+Thuê xe 10-12/2012,"24 tháng, ưu tiên mới (90 ngày)",RandomForest,24.1964,53.0377,2,15959.0,32.1387
+GD1351_R hồi phục,24 tháng,RandomForest,14.4736,29.4898,5,14997.6,16.6959
+GD1351_R hồi phục,12 tháng,RandomForest,14.501,29.5458,5,8711.6,16.6959
+GD1351_R hồi phục,6 tháng,RandomForest,14.7487,30.0504,5,4365.6,16.6959
+GD1351_R hồi phục,Toàn bộ lịch sử,RandomForest,14.5221,29.5888,5,15533.6,16.6959
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (180 ngày)",RandomForest,14.4089,29.358,5,14997.6,16.6959
+GD1351_R hồi phục,"24 tháng, ưu tiên mới (90 ngày)",RandomForest,14.4141,29.3687,5,14997.6,16.6959
+GD0801 hồi phục,24 tháng,RandomForest,20.5961,29.0967,5,14997.6,22.4028
+GD0801 hồi phục,12 tháng,RandomForest,21.0063,29.6762,5,8711.6,22.4028
+GD0801 hồi phục,6 tháng,RandomForest,21.8533,30.8728,5,4365.6,22.4028
+GD0801 hồi phục,Toàn bộ lịch sử,RandomForest,20.5869,29.0837,5,15533.6,22.4028
+GD0801 hồi phục,"24 tháng, ưu tiên mới (180 ngày)",RandomForest,20.5903,29.0885,5,14997.6,22.4028
+GD0801 hồi phục,"24 tháng, ưu tiên mới (90 ngày)",RandomForest,20.892,29.5147,5,14997.6,22.4028

@@ -43,7 +43,9 @@ Số đo ở [E9](../../experiments/E9-tai-huan-luyen-ba-muc.md): sai số cả 
 
 ## Khi nào hệ thống tự retrain (theo thực nghiệm E3)
 
-Mỗi ngày lúc 00:00 (DAG `traffic_region_drift_monitoring`), backend so **7 ngày
+Mỗi ngày lúc 00:00 (DAG `traffic_region_drift_monitoring`), backend kiểm lần lượt **mọi vùng** đang bật và có
+model active (`drift_max_regions_per_run = 0`). Trước 26/12/2026 giá trị này là 1, nên mỗi ngày chỉ một vùng được
+kiểm: có 6 vùng thì mỗi vùng 6 ngày mới tới lượt. Với mỗi vùng, backend so **7 ngày
 gần nhất** với **30 ngày ngay trước `train_end_date`** của model active, như cũ.
 Từ bản này, **drift được quyết định bằng chính số xe**:
 

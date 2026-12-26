@@ -324,11 +324,22 @@ def match_columns(columns) -> ProblemProfile | None:
     return max(matches, key=lambda profile: len(profile.required_columns)) if matches else None
 
 
-def closest(columns) -> ProblemProfile:
-    """The profile an unmatched file was most probably meant for, to name its missing columns."""
+def closest(columns) -> ProblemProfile | None:
+    """The profile an unmatched file was most probably meant for, to name its missing columns.
+
+    None when no profile shares more columns with the file than every other one: guessing
+    would explain a file of one problem with the columns of another.
+    """
     present = {str(column).strip() for column in columns}
-    return max(_REGISTRY.values(), key=lambda profile: (len(set(profile.required_columns) & present),
-                                                        profile is DEFAULT_PROFILE))
+    shared = {profile.key: len(set(profile.required_columns) & present) for profile in _REGISTRY.values()}
+    best = max(shared.values())
+    leaders = [profile for profile in _REGISTRY.values() if shared[profile.key] == best]
+    return leaders[0] if best and len(leaders) == 1 else None
+
+
+def all_profiles() -> list[ProblemProfile]:
+    """Every problem the website can forecast."""
+    return list(_REGISTRY.values())
 
 
 register(TRAFFIC)

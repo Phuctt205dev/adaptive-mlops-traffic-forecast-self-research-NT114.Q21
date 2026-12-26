@@ -275,6 +275,14 @@ def scan_training_csv(content: bytes, region_problem=None) -> tuple[list[dict], 
     """
     try:
         frame = pd.read_csv(BytesIO(content))
+    except UnicodeDecodeError:
+        if content.startswith(b"PK\x03\x04"):   # an Excel workbook is a ZIP archive
+            message = ("This is an Excel workbook with a .csv name, not a CSV file. Open it in Excel, choose "
+                       "File > Save As > \"CSV UTF-8 (Comma delimited)\", then choose the new file.")
+        else:
+            message = ("The file's text is not saved as UTF-8, so some characters cannot be read. Open it in Excel, "
+                       "choose File > Save As > \"CSV UTF-8 (Comma delimited)\", then choose the new file.")
+        return [_problem("dataset_csv_invalid", message)], {}, None
     except Exception:
         return [_problem(
             "dataset_csv_invalid",
@@ -290,6 +298,15 @@ def scan_training_csv(content: bytes, region_problem=None) -> tuple[list[dict], 
             f"{matched.title.lower()}. Save it in a region for that problem.",
         ))
     problem = matched or region_problem or problem_profiles.closest(frame.columns)
+    if problem is None:
+        # A new region accepts any problem, so name what each one needs instead of guessing.
+        needs = " ".join(f"{profile.title} needs: {', '.join(profile.required_columns)}."
+                         for profile in problem_profiles.all_profiles())
+        return [_problem(
+            "dataset_problem_unknown",
+            f"The column names do not match any problem this website can forecast. {needs} "
+            "Rename the columns in the file to one of these sets and choose it again.",
+        )], {}, None
     missing_columns = [column for column in problem.required_columns if column not in frame.columns]
     if missing_columns:
         problems.append(_problem(

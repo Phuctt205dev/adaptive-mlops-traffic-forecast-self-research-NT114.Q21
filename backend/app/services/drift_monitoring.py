@@ -691,7 +691,7 @@ def _regions_for_drift_check(db: Session, limit: int) -> list[Region]:
         for region in regions
     }
     regions.sort(key=lambda region: (last_checked[region.id] is not None, last_checked[region.id] or datetime.min))
-    return regions[:limit]
+    return regions[:limit] if limit else regions
 
 
 def check_drift_for_region(
